@@ -33,3 +33,7 @@ tmp/
 .env*.local
 .preview-data/
 .env*
+
+# Config locali di agenti e strumenti, non vanno nel repo
+.claude/
+.impeccable/
