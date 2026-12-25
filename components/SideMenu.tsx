@@ -31,7 +31,6 @@ const MENU_ITEMS = [
   { href: '/news',       icon: 'news', label: 'Community', labelEn: 'Community' },
   { href: '/classifica', icon: 'trophy', label: 'Classifica', labelEn: 'Leaderboard' },
   { href: '/cerca-spot', icon: 'search', label: 'Cerca spot', labelEn: 'Find spots' },
-  { href: '/sessioni',  icon: 'route', label: 'Sessioni', labelEn: 'Sessions', liveOnly: false },
   { divider: true },
   { href: LINKS.youtube, icon: 'play',   label: 'Tutorial', labelEn: 'Tutorials', external: true },
   { href: '/map/support',  icon: 'like', label: 'Supporta', labelEn: 'Support' },
@@ -43,26 +42,6 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
   const user = useUser();
   const menuRef = useRef<HTMLElement>(null);
   useDialogFocus(open, menuRef, onClose);
-
-  /* ── Rider in sessione adesso ──
-     Le sessioni scadono dopo 3 ore, quindi lo stato normale della sezione è
-     "vuota": una voce di menu che porta sempre a una pagina vuota comunica che
-     l'app non la usa nessuno. La mostriamo solo quando c'è davvero qualcuno
-     fuori, e in quel caso il numero diventa il messaggio. */
-  const [liveRiders, setLiveRiders] = useState<number | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    fetch('/api/sessions')
-      .then(r => r.json())
-      .then((j: { ok: boolean; data?: { riders: { username: string }[] }[] }) => {
-        if (cancelled || !j.ok) return;
-        const total = (j.data ?? []).reduce((n, g) => n + (g.riders?.length ?? 0), 0);
-        setLiveRiders(total);
-      })
-      .catch(() => { if (!cancelled) setLiveRiders(0); });
-    return () => { cancelled = true; };
-  }, [open]);
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
@@ -146,8 +125,6 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
             if ('divider' in item) {
               return <li key={idx}><div style={{ height: 1, background: 'var(--gray-700)', margin: '8px 20px' }} /></li>;
             }
-            /* Voce viva solo quando c'è qualcosa da vedere. */
-            if ('liveOnly' in item && item.liveOnly && !liveRiders) return null;
             return (
               <li key={item.href}>
                 <a
@@ -175,15 +152,6 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
                 >
                   <span aria-hidden="true" style={{ fontSize: 20, minWidth: 28 }}><MapIcon name={item.icon ?? 'pin'} /></span>
                   <span>{text(item.label, item.labelEn)}</span>
-                  {'liveOnly' in item && item.liveOnly && !!liveRiders && (
-                    <span style={{
-                      marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 14,
-                      color: '#000', background: '#ff3b30', borderRadius: 8,
-                      padding: '2px 8px', whiteSpace: 'nowrap',
-                    }}>
-                      {liveRiders} {text('ORA', 'NOW')}
-                    </span>
-                  )}
                   {'external' in item && item.external && (
                     <span style={{ marginLeft: 'auto', color: 'var(--gray-400)', fontSize: 13 }}>↗</span>
                   )}
@@ -200,11 +168,13 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
 
         {/* Footer */}
         <div style={{ padding: '16px 20px', borderTop: '1px solid var(--gray-700)', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.6 }}>
-          <div>Chrispy Maps v1.0 · beta</div>
+          <div>{text('RideLokals, un progetto di Chrispy', 'RideLokals, a Chrispy project')}</div>
           <div>{text('Community BMX, skate e scooter', 'BMX, skate and scooter community')}</div>
           <div style={{ marginTop: 8, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <a href="/regole" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Regole', 'Community rules')}</a>
+            <a href="/termini" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Termini d’uso', 'Terms of use')}</a>
             <a href="/privacy" style={{ color: 'var(--orange)', textDecoration: 'none' }}>Privacy Policy</a>
+            <a href="/segnala" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Segnala un contenuto', 'Report content')}</a>
             <Link href="/map/about" style={{ color: 'var(--gray-500)', textDecoration: 'none' }} prefetch={false}>{text('Contatti', 'Contact')}</Link>
           </div>
         </div>

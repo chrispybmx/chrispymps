@@ -24,7 +24,7 @@ function resend(): Resend {
   return _resend;
 }
 
-const FROM_EMAIL = 'ChrispyMPS <noreply@chrispybmx.com>';
+const FROM_EMAIL = 'RideLokals <noreply@chrispybmx.com>';
 
 // ===== EMAIL ALL'ADMIN: nuovo spot da moderare =====
 export async function sendAdminNotification(spot: Spot, contributor: Contributor): Promise<void> {
@@ -250,42 +250,46 @@ export async function sendEventSubmissionNotification(params: {
   });
 }
 
-// ===== EMAIL AL CONTRIBUTOR: spot rifiutato =====
-export async function sendRejectionEmail(
-  contributor: Contributor,
-  spot: Spot,
-  reason?: string
-): Promise<void> {
-  const eName = escapeHtml(spot.name);
-  const eContribName = escapeHtml(contributor.name);
-  const eReason = escapeHtml(reason);
+// ===== DECISIONI DI MODERAZIONE E SEGNALAZIONI =====
+const MAIL_STYLE = 'background:#0a0a0a;color:#f3ead8;font-family:Arial,sans-serif;margin:0;padding:20px;line-height:1.6;font-size:16px;';
+const CARD_STYLE = 'background:#1a1a1a;border:1px solid #3a3a3a;border-radius:4px;padding:24px;max-width:560px;margin:0 auto;';
 
-  await resend().emails.send({
-    from:    FROM_EMAIL,
-    to:      contributor.email,
-    subject: `Spot non approvato: ${eName}`,
-    html: `
-<!DOCTYPE html>
-<html lang="it">
-<head><meta charset="UTF-8"><style>
-  body { background:#0a0a0a; color:#f3ead8; font-family:'Courier New',monospace; margin:0; padding:20px; }
-  .card { background:#1a1a1a; border:1px solid #3a3a3a; border-radius:4px; padding:24px; max-width:560px; margin:0 auto; }
-  h1 { color:#888; font-size:22px; margin:0 0 12px; }
-  p { margin:8px 0; line-height:1.6; }
-  .reason { background:#0a0a0a; border-left:3px solid #ff6a00; padding:8px 12px; margin:12px 0; font-style:italic; }
-  .sig { margin-top:24px; color:#888; }
-</style></head>
-<body><div class="card">
-  <h1>SPOT NON APPROVATO</h1>
-  <p>Ciao ${eContribName},</p>
-  <p>ho dovuto scartare lo spot <strong>${eName}</strong>.</p>
-  ${eReason ? `<div class="reason">${eReason}</div>` : ''}
-  <p>Puoi riprovare con un altro spot: ogni contributo è benvenuto.</p>
-  <div class="sig">
-    <p>Chrispy<br>
-    <a href="https://www.instagram.com/chriceresato" style="color:#ff6a00;">@chriceresato</a></p>
-  </div>
-</div></body></html>
-    `.trim(),
+/** `html` deve arrivare gia' con i campi scritti dagli utenti passati da escapeHtml. */
+async function sendPlainMail(to: string, subject: string, title: string, html: string, replyTo: string = APP_CONFIG.adminEmail): Promise<void> {
+  const { error } = await resend().emails.send({
+    from: FROM_EMAIL, to, replyTo,
+    subject: subject.replace(/[\r\n]+/g, ' ').slice(0, 200),
+    html: `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"></head><body style="${MAIL_STYLE}"><div style="${CARD_STYLE}"><h1 style="font-size:22px;margin:0 0 12px;">${title}</h1>${html}</div></body></html>`,
   });
+  if (error) throw new Error(`Resend: ${error.message}`);
+}
+
+const quote = (text: string) => `<p style="background:#0a0a0a;padding:12px;border-radius:4px;">${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
+const link = (path: string, label: string) => `<a href="${APP_CONFIG.url}${path}" style="color:#ff6a00;">${label}</a>`;
+
+/** A chi ha pubblicato: cosa e' stato deciso, perche', su che base e come contestarlo. */
+export async function sendModerationDecision(p: { to: string; item: string; decision: string; reason: string }): Promise<void> {
+  await sendPlainMail(p.to, `${p.item}: ${p.decision}`, escapeHtml(`${p.item}: ${p.decision}`), `
+    <p>Motivo:</p>${quote(p.reason)}
+    <p>La decisione si basa sulle ${link('/regole', 'regole')} e sui ${link('/termini', 'Termini d’uso')}. L’ha presa una persona, non un sistema automatico.</p>
+    <p>Non sei d’accordo? Rispondi a questa email e la riguardo. Puoi comunque rivolgerti a un giudice.</p>
+    <p>Chrispy</p>`);
+}
+
+/** Avviso all'admin di una nuova segnalazione. */
+export async function sendReportNotification(p: { reason: string; details: string }): Promise<void> {
+  await sendPlainMail(APP_CONFIG.adminEmail, `Nuova segnalazione: ${p.reason}`, 'Nuova segnalazione',
+    `<p><strong>${escapeHtml(p.reason)}</strong></p>${quote(p.details)}<p>${link('/admin/segnalazioni', 'Apri le segnalazioni')}</p>`);
+}
+
+/** Ricevuta a chi segnala. Niente testo suo dentro: l'indirizzo non e' verificato. */
+export async function sendReportReceipt(to: string): Promise<void> {
+  await sendPlainMail(to, 'Segnalazione ricevuta', 'Segnalazione ricevuta',
+    '<p>La tua segnalazione è arrivata. La legge una persona e ti scrivo qui cosa ho deciso e perché.</p><p>Se non l’hai mandata tu, ignora questa email.</p><p>Chrispy</p>');
+}
+
+/** Esito a chi ha segnalato. */
+export async function sendReportOutcome(to: string, outcome: string): Promise<void> {
+  await sendPlainMail(to, 'Esito della tua segnalazione', 'Ho guardato la tua segnalazione',
+    `${quote(outcome)}<p>L’ha valutata una persona. Se non sei d’accordo rispondi a questa email. Puoi comunque rivolgerti a un giudice.</p><p>Chrispy</p>`);
 }

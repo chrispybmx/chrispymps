@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title:       APP_CONFIG.shareTagline,
     description: 'La mappa community per trovare spot BMX, skatepark e park scooter. Foto e informazioni aggiornate dai rider.',
     url:         APP_CONFIG.url,
-    images:      [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Chrispy Maps — la mappa freestyle' }],
+    images:      [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'RideLokals — la mappa freestyle' }],
   },
   twitter: {
     card:        'summary_large_image',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 const mapJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: 'Chrispy Maps',
+  name: 'RideLokals',
   url: APP_CONFIG.url,
   description: 'Mappa interattiva di spot BMX, skate e scooter condivisi dai rider.',
   applicationCategory: 'SportsApplication',
@@ -60,13 +60,13 @@ export default async function MapPage(
       />
       <noscript>
         <aside style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'var(--black)', color: 'var(--bone)', padding: '40px 24px', overflowY: 'auto' }}>
-          <h1>Chrispy Maps</h1>
+          <h1>RideLokals</h1>
           <p>La mappa interattiva richiede JavaScript. Puoi consultare fotografie, località e schede degli spot nell’elenco.</p>
           <p><Link href="/scopri">Scopri spot BMX, skate e scooter</Link></p>
           <p><Link href="/map/about">Il progetto e la community</Link></p>
         </aside>
       </noscript>
-      <MapClient initialSpots={[]} autoAdd={autoAdd} chooseSession={params.session === '1'} initialSpotSlug={typeof params.spot === 'string' ? params.spot : undefined} initialQuery={typeof params.q === 'string' ? params.q : undefined} />
+      <MapClient initialSpots={[]} autoAdd={autoAdd} initialSpotSlug={typeof params.spot === 'string' ? params.spot : undefined} initialQuery={typeof params.q === 'string' ? params.q : undefined} />
     </>
   );
 }

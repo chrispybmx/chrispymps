@@ -37,7 +37,7 @@ export default function PrivacySettings() {
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url; link.download = 'chrispy-maps-profilo-sessioni.json';
+      link.href = url; link.download = 'ridelokals-profilo-sessioni.json';
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage('Download avviato. Il file contiene dati personali: conservalo in un luogo sicuro.');
@@ -87,6 +87,6 @@ export default function PrivacySettings() {
         <Link className={styles.link} href={`/u/${encodeURIComponent(user.username)}/modifica#elimina-account`}>Elimina account</Link>
       </section>
     </>}
-    <section className={styles.section}><div className={styles.actions}><Link className={styles.link} href="/privacy">Informativa privacy</Link><Link className={styles.link} href="/regole">Regole della community</Link></div></section>
+    <section className={styles.section}><div className={styles.actions}><Link className={styles.link} href="/privacy">Informativa privacy</Link><Link className={styles.link} href="/regole">Regole della community</Link><Link className={styles.link} href="/termini">Termini d’uso</Link></div></section>
   </>;
 }

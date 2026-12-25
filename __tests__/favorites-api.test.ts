@@ -94,13 +94,10 @@ describe('favorites API auth, desired state and legacy compatibility', () => {
     expect(await response.json()).toEqual({ ok: true, ids: [SPOT] });
     expect(mock.spots).not.toHaveBeenCalled();
   });
-  it('preserves public profile favorites but returns approved spot ids only', async () => {
-    mock.favoriteRows.mockResolvedValue({ data: [{ spot_id: SPOT }, { spot_id: HIDDEN }], error: null });
+  it('never reveals the saved spots of another rider', async () => {
     const response = await GET(request('GET', undefined, `?user_id=${USER}`, null));
-    const body = await response.json();
-    expect(body.ids).toEqual([SPOT]);
-    expect(mock.getUser).not.toHaveBeenCalled();
-    expect(mock.filters).toContainEqual(['status', 'approved']);
+    expect(response.status).toBe(400);
+    expect(mock.favoriteRows).not.toHaveBeenCalled();
   });
   it('filters pending/rejected photos, preserves legacy approved photos, source and credits', async () => {
     mock.spots.mockResolvedValue({ data: [{ id: SPOT, spot_photos: [

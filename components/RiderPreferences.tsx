@@ -27,7 +27,7 @@ export default function RiderPreferences({token}:{token:string}) {
   finally{saving.current=false;setBusy(false);}
  }
  return <section aria-label="Sport e Paese" style={{padding:'24px 0',borderTop:'1px solid var(--gray-700)'}}>
-  <h2 style={{fontSize:18,margin:'0 0 16px'}}>Sport e Paese</h2>
+  <h2 style={{font:'var(--type-section)',margin:'0 0 16px'}}>Sport e Paese</h2>
   {loaded?<fieldset disabled={busy} style={{border:0,padding:0,margin:0}}>
    <label htmlFor="rider-country">Paese di residenza (privato)</label>
    <select id="rider-country" value={country} onChange={e=>setCountry(e.target.value)} style={{display:'block',width:'100%',height:44,padding:'0 8px',margin:'8px 0 16px',background:'var(--gray-800)',color:'var(--bone)',fontSize:16,border:'1px solid var(--gray-600)',borderRadius:4}}>

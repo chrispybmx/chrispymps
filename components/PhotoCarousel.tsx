@@ -1,9 +1,11 @@
 'use client';
 import MapIcon from '@/components/MapIcon';
+import { miniatura } from '@/lib/immagini';
 import type { SiteLanguage } from '@/lib/language';
 import { formatSpotDate } from '@/lib/spot-trust';
 import './spot-trust.css';
 
+import { usePathname } from 'next/navigation';
 import { useState, useRef, useEffect, useCallback } from 'react';
 
 interface Photo { url: string; credit_name?: string; source?: 'rider' | 'streetview'; created_at?: string }
@@ -15,8 +17,9 @@ const SWIPE_DISTANCE = 60;   // px minimi per cambiare foto
 const DISMISS_DISTANCE = 110; // px verso il basso per chiudere
 const VELOCITY = 0.5;         // px/ms: un flick veloce basta anche sotto soglia
 
-export default function PhotoCarousel({ photos, language = 'it' }: { photos: Photo[]; language?: SiteLanguage }) {
+export default function PhotoCarousel({ photos, spotName, language = 'it' }: { photos: Photo[]; spotName: string; language?: SiteLanguage }) {
   const text = (it: string, en: string) => language === 'en' ? en : it;
+  const pathname = usePathname() ?? '';
   const [idx,      setIdx]      = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const stripRef   = useRef<HTMLDivElement>(null);
@@ -48,9 +51,6 @@ export default function PhotoCarousel({ photos, language = 'it' }: { photos: Pho
 
   return (
     <>
-      <a href="/regole#segnalazioni" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 12px', color: 'var(--gray-400)', fontSize: 13 }}>
-        {text('Segnala una violazione dei diritti', 'Report a rights violation')}
-      </a>
       {lightbox && (
         <Lightbox
           photos={photos}
@@ -109,10 +109,13 @@ export default function PhotoCarousel({ photos, language = 'it' }: { photos: Pho
               }}
             >
               <img
-                src={p.url}
-                alt=""
+                src={miniatura(p.url, 1200)}
+                srcSet={`${miniatura(p.url, 800)} 800w, ${miniatura(p.url, 1200)} 1200w`}
+                sizes="(max-width: 800px) 100vw, 800px"
+                alt={text(`${spotName}, foto ${i + 1} di ${photos.length}`, `${spotName}, photo ${i + 1} of ${photos.length}`)}
                 style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block', pointerEvents: 'none' }}
                 loading={i === 0 ? 'eager' : 'lazy'}
+                fetchPriority={i === 0 ? 'high' : 'auto'}
               />
             </div>
           ))}
@@ -147,11 +150,15 @@ export default function PhotoCarousel({ photos, language = 'it' }: { photos: Pho
           {photos.map((p, i) => (
             <button key={p.url} onClick={() => scrollTo(i)} aria-label={text(`Mostra foto ${i + 1}`, `Show photo ${i + 1}`)} aria-pressed={i === idx}
               style={{ flexShrink: 0, width: 44, height: 34, border: `2px solid ${i === idx ? 'var(--orange)' : 'transparent'}`, borderRadius: 3, padding: 0, cursor: 'pointer', background: '#111', overflow: 'hidden', opacity: i === idx ? 1 : 0.55, transition: 'opacity 0.15s, border-color 0.15s' }}>
-              <img src={p.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
+              <img src={miniatura(p.url, 120)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
             </button>
           ))}
         </div>
       )}
+
+      <a href={`/segnala?url=${encodeURIComponent(pathname)}`} rel="nofollow" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 12px', color: 'var(--gray-400)', fontSize: 13 }}>
+        {text('Segnala questa pagina', 'Report this page')}
+      </a>
 
       {/* Frecce nascoste su touch (ridondanti col dito) + keyframe entrata lightbox */}
       <style dangerouslySetInnerHTML={{ __html: `

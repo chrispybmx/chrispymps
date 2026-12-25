@@ -21,7 +21,7 @@ export function formatSpotDate(value: string | null | undefined, language: SiteL
 
 export function conditionText(condition: SpotCondition, language: SiteLanguage = 'it'): string {
   const labels: Record<SpotCondition, [string, string]> = {
-    alive: ['Praticabile', 'Rideable'], bustato: ['Bustato', 'Access issues'], demolito: ['Demolito', 'Demolished'],
+    alive: ['Tutto ok', 'Rideable'], bustato: ['Bustato', 'Access issues'], demolito: ['Demolito', 'Demolished'],
   };
   return labels[condition]?.[language === 'en' ? 1 : 0] ?? condition;
 }

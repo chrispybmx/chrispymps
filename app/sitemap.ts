@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = APP_CONFIG.url;
   // Personal pages and short-lived live sessions have no search destination.
   // Static routes deliberately omit lastModified: request time is not an edit.
-  const paths = ['', '/scopri', '/classifica', '/events', '/news', '/newsletter', '/cerca-spot', '/skate-maps', '/map/about', '/map/support', '/regole', '/privacy'];
+  const paths = ['', '/scopri', '/classifica', '/events', '/news', '/newsletter', '/cerca-spot', '/skate-maps', '/map/about', '/map/support', '/regole', '/termini', '/privacy'];
   const pages: MetadataRoute.Sitemap = paths.map(path => ({ url: base + path }));
   const cities = new Map<string, string | undefined>();
   const sb = await supabaseServer();

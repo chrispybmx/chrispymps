@@ -144,6 +144,10 @@ async function sendJson(url: string, init: RequestInit): Promise<any> {
   catch { return { ok: false, error: 'Errore di rete. Riprova.' }; }
 }
 
+/** Il motivo e' obbligatorio: lo controlla il server e lo spedisce a chi ha pubblicato. */
+const askReason = (title: string) => window.prompt(`${title}\n\nMotivo (arriva per email a chi ha pubblicato):`);
+const withWarning = (message: string, warning?: string) => warning ? `${message} Attenzione: ${warning}.` : message;
+
 export default function AdminDashboard({ initialSpots, photoChecks = {} }: AdminDashboardProps) {
   const router = useRouter();
   const [tab, setTab]     = useState<Tab>('pending');
@@ -255,11 +259,13 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
   }, [tab]);
 
   const handlePhotoAction = async (photoId: string, action: 'approve' | 'reject') => {
+    const reason = action === 'reject' ? askReason('Rifiutare questa foto?') : undefined;
+    if (reason === null) return;
     try {
       const res = await fetch('/api/admin/pending-photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo_id: photoId, action }),
+        body: JSON.stringify({ photo_id: photoId, action, reason }),
       });
       const j = await res.json();
       if (j.ok) {
@@ -295,35 +301,38 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
 
   /* ── User moderation actions ── */
   const handleDeleteUserComments = useCallback(async (username: string) => {
-    if (!window.confirm(`Eliminare tutti i commenti di @${username}?`)) return;
-    const json = await sendJson('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'delete_comments' }) });
+    const reason = askReason(`Eliminare tutti i commenti di @${username}?`);
+    if (reason === null) return;
+    const json = await sendJson('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'delete_comments', reason }) });
     if (json.ok) {
       setAdminUsers(prev => prev.map(u => u.username === username ? { ...u, comment_count: 0 } : u));
       setAdminComments(prev => prev.filter(c => c.username !== username));
-      showMsg(`Commenti di @${username} eliminati.`);
+      showMsg(withWarning(`Commenti di @${username} eliminati.`, json.warning));
     } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   }, []);
 
   const handleSuspendUser = useCallback(async (username: string) => {
-    if (!window.confirm(`Sospendere @${username}?\n\nVerranno eliminati tutti i commenti e gli spot verranno rimessi in attesa di revisione.`)) return;
-    const json = await sendJson('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'suspend' }) });
+    const reason = askReason(`Sospendere @${username}?\n\nVerranno eliminati tutti i commenti e gli spot verranno rimessi in attesa di revisione.`);
+    if (reason === null) return;
+    const json = await sendJson('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'suspend', reason }) });
     if (json.ok) {
       setAdminUsers(prev => prev.map(u => u.username === username ? { ...u, comment_count: 0, pending_spots: u.spot_count } : u));
       setAdminComments(prev => prev.filter(c => c.username !== username));
-      showMsg(`@${username} sospeso.`);
+      showMsg(withWarning(`@${username} sospeso.`, json.warning));
     } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   }, []);
 
   const handleDeleteComment = useCallback(async (comment: AdminComment) => {
-    if (!window.confirm(`Eliminare il commento di @${comment.username}?\n\n"${comment.text.slice(0, 80)}${comment.text.length > 80 ? '…' : ''}"`)) return;
+    const reason = askReason(`Eliminare il commento di @${comment.username}?\n\n"${comment.text.slice(0, 80)}${comment.text.length > 80 ? '…' : ''}"`);
+    if (reason === null) return;
     const json = await sendJson('/api/admin/comments', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comment_id: comment.id }),
+      body: JSON.stringify({ comment_id: comment.id, reason }),
     });
     if (json.ok) {
       setAdminComments(prev => prev.filter(c => c.id !== comment.id));
-      showMsg('Commento eliminato.');
+      showMsg(withWarning('Commento eliminato.', json.warning));
     } else {
       showMsg(json.error ?? 'Operazione non riuscita. Riprova.');
     }
@@ -354,19 +363,20 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
   }, []);
 
   const handleReject = useCallback(async (id: string) => {
-    const reason = window.prompt('Motivo del rifiuto (opzionale):');
+    const reason = askReason('Rifiutare questo spot?');
     if (reason === null) return;
     setLoading(id);
-    const json = await sendJson('/api/admin/reject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id, reason: reason || undefined }) });
-    if (json.ok) { setPending(s => s.filter(x => x.id !== id)); showMsg('Spot rifiutato.'); }
+    const json = await sendJson('/api/admin/reject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id, reason }) });
+    if (json.ok) { setPending(s => s.filter(x => x.id !== id)); showMsg(withWarning('Spot rifiutato.', json.warning)); }
     else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setLoading(null);
   }, []);
 
   const handleDelete = useCallback(async (id: string, name: string) => {
-    if (!window.confirm(`Eliminare definitivamente "${name}"?\nQuesta azione non può essere annullata.`)) return;
+    const reason = askReason(`Eliminare definitivamente "${name}"?\nQuesta azione non può essere annullata.`);
+    if (reason === null) return;
     setLoading(id);
-    const json = await sendJson('/api/admin/delete-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id }) });
+    const json = await sendJson('/api/admin/delete-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id, reason }) });
     if (json.ok) {
       setAllSpots(s => s.filter(x => x.id !== id));
       setPending(s => s.filter(x => x.id !== id));
@@ -399,9 +409,10 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
   };
 
   const deleteEvent = async (id: string, title: string) => {
-    if (!window.confirm(`Eliminare l'evento "${title}"?`)) return;
-    const json = await sendJson('/api/admin/events', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
-    if (json.ok) { setEvents(s => s.filter(e => e.id !== id)); showMsg('Evento eliminato.'); }
+    const reason = askReason(`Eliminare l'evento "${title}"?`);
+    if (reason === null) return;
+    const json = await sendJson('/api/admin/events', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, reason }) });
+    if (json.ok) { setEvents(s => s.filter(e => e.id !== id)); showMsg(withWarning('Evento eliminato.', json.warning)); }
     else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   };
 
@@ -421,9 +432,10 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
   };
 
   const deleteNews = async (id: string, title: string) => {
-    if (!window.confirm(`Eliminare l'articolo "${title}"?`)) return;
-    const json = await sendJson('/api/admin/news', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
-    if (json.ok) { setNewsList(s => s.filter(n => n.id !== id)); showMsg('Articolo eliminato.'); }
+    const reason = askReason(`Eliminare l'articolo "${title}"?`);
+    if (reason === null) return;
+    const json = await sendJson('/api/admin/news', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, reason }) });
+    if (json.ok) { setNewsList(s => s.filter(n => n.id !== id)); showMsg(withWarning('Articolo eliminato.', json.warning)); }
     else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   };
 
@@ -474,7 +486,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
-            Chrispy Maps, admin
+            RideLokals, admin
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {/* Strumento contenuti: descrizioni + video sugli spot (peso SEO) */}

@@ -10,6 +10,7 @@ import { conditionText } from '@/lib/spot-trust';
 import { useFavorites } from '@/hooks/useFavorites';
 import MapIcon from '@/components/MapIcon';
 import page from '@/components/SecondaryPage.module.css';
+import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 /* ── Mini mappa Leaflet ── */
 function CityMiniMap({
@@ -34,12 +35,13 @@ function CityMiniMap({
       if (cancelled || !containerRef.current) return;
 
       const map = L.map(containerRef.current, {
-        zoomControl: false, attributionControl: false,
+        zoomControl: false,
         dragging: true, scrollWheelZoom: true,
         doubleClickZoom: true, touchZoom: true, keyboard: false,
       });
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer(OSM_TILES, {
+        attribution: OSM_CREDIT,
         maxZoom: 18, className: 'osm-tiles',
       }).addTo(map);
 
@@ -236,7 +238,7 @@ function SpotRow({ spot, isActive, saved, onSave, setRef }: {
   spot: Spot; isActive: boolean; saved: boolean; onSave: () => void; setRef: (el: Element | null) => void;
 }) {
   const cover = (spot.spot_photos ?? []).slice().sort((a, b) => a.position - b.position)[0]?.url;
-  const meta = [tipoSpot(spot.type).label, conditionText(spot.condition), spot.submitted_by_username ? `@${spot.submitted_by_username}` : null];
+  const meta = [tipoSpot(spot.type).label, spot.condition !== 'alive' ? conditionText(spot.condition) : null, spot.submitted_by_username ? `@${spot.submitted_by_username}` : null];
 
   return (
     <li ref={setRef} data-spot-id={spot.id} style={{ display: 'flex', alignItems: 'center', background: isActive ? 'var(--gray-800)' : undefined }}>

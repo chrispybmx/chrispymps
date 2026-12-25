@@ -1,4 +1,4 @@
-// ChrispyMPS — Tipi TypeScript
+// RideLokals — Tipi TypeScript
 
 /** DOVE sei. Un solo valore per spot.
  *

@@ -18,15 +18,15 @@ try {
   await notice.waitFor();
   const box=await notice.boundingBox(),nav=await page.getByRole('navigation',{name:'Navigazione principale'}).boundingBox();
   assert.ok(box&&nav&&box.y+box.height<=nav.y,'Cookie notice must leave navigation visible');
-  await notice.getByRole('button',{name:'Accetta',exact:true}).tap();
-  const welcome=page.getByRole('dialog',{name:'Benvenuto su Chrispy Maps'});
-  await welcome.waitFor();await welcome.getByRole('button',{name:'ESPLORO',exact:true}).tap();
-  await page.getByRole('button',{name:'Spot e sessioni',exact:true}).tap();
-  await page.getByRole('button',{name:'Vai in sessione',exact:true}).tap();
-  const panel=page.getByRole('region',{name:'Inizia una sessione'});await panel.waitFor();
-  await panel.getByRole('searchbox',{name:'Cerca uno spot'}).waitFor();
-  await panel.getByRole('button',{name:'Lo spot manca? Aggiungi spot',exact:true}).tap();
-  const login=page.getByRole('dialog',{name:'Accedi a Chrispy Maps'});await login.waitFor();
+  await notice.getByRole('button',{name:'Ho capito',exact:true}).tap();
+  const welcome=page.getByRole('dialog',{name:'Benvenuto su RideLokals'});
+  await welcome.waitFor();await welcome.getByRole('button',{name:'Esploro',exact:true}).tap();
+  await page.getByRole('button',{name:'Aggiungi spot',exact:true}).tap();
+  const form=page.getByRole('dialog',{name:'Aggiungi spot BMX'});await form.waitFor();
+  assert.equal(await form.locator('input[type=password]').count(),0,'A guest must reach the form without signing in');
+  await form.getByRole('button',{name:'Chiudi',exact:true}).first().tap();
+  await page.getByRole('button',{name:'Profilo',exact:true}).tap();
+  const login=page.getByRole('dialog',{name:'Accedi a RideLokals'});await login.waitFor();
   await login.locator('input[type=email]').fill('rider@example.invalid');
   await login.locator('input[type=password]').fill('not-submitted-test-only');
   const submit=login.getByRole('button',{name:'Accedi',exact:true}).last();
@@ -37,7 +37,7 @@ try {
   await page.screenshot({path:`/private/tmp/chrispy-first-visit-${engine}-${viewport.width}.png`});
   assert.deepEqual(analytics,[],'Accepting the notice must not enable analytics');
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${engine} ${viewport.width}px: fresh visit, cookie clear of nav, onboarding, GPS denied, Add spot sign-in, no analytics/overflow/errors`);
+  console.log(`PASS ${engine} ${viewport.width}px: fresh visit, cookie clear of nav, onboarding, GPS denied, Add spot form without account, sign-in from Profilo, no analytics/overflow/errors`);
   await page.close();
  }
 } finally {await browser.close();}

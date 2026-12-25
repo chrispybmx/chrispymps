@@ -51,7 +51,7 @@ function downloadICS(e: CalendarEvent) {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Chrispy Maps//Events//IT',
+    'PRODID:-//RideLokals//Events//IT',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${e.id}@chrispybmx.com`,
@@ -61,7 +61,7 @@ function downloadICS(e: CalendarEvent) {
     `SUMMARY:${icsText(e.title)}`,
     `LOCATION:${icsText([e.location, e.city, e.country].filter(Boolean).join(', '))}`,
     `URL:${url}`,
-    `DESCRIPTION:Evento BMX su Chrispy Maps. ${url}`,
+    `DESCRIPTION:Evento BMX su RideLokals. ${url}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');

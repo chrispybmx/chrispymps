@@ -6,18 +6,18 @@ import { LINKS } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title:       'Chi siamo',
-  description: 'Chrispy Maps è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
+  description: 'RideLokals è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
   alternates: { canonical: 'https://maps.chrispybmx.com/map/about' },
   openGraph: {
-    title: 'Chi siamo | Chrispy Maps',
-    description: 'Chrispy Maps è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
+    title: 'Chi siamo | RideLokals',
+    description: 'RideLokals è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
     url: 'https://maps.chrispybmx.com/map/about',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', title: 'Chi siamo | Chrispy Maps', description: 'Chrispy Maps è la mappa BMX street italiana, community-driven.' },
+  twitter: { card: 'summary_large_image', title: 'Chi siamo | RideLokals', description: 'RideLokals è la mappa BMX street italiana, community-driven.' },
 };
 
 export default function AboutPage() {
@@ -25,7 +25,7 @@ export default function AboutPage() {
     <SecondaryPage title="Chi siamo">
       <div style={{ display: 'grid', gap: 16, maxWidth: 640, lineHeight: 1.7 }}>
         <p style={{ margin: 0 }}>
-          Chrispy Maps è un progetto indipendente di{' '}
+          RideLokals è un progetto indipendente di{' '}
           <a href={LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--orange)' }}>Christian “Chrispy” Ceresato</a>, rider BMX con base a Merano.
         </p>
         <p style={{ margin: 0 }}>
@@ -40,7 +40,7 @@ export default function AboutPage() {
       <section className={page.section} style={{ marginTop: 40 }}>
         <h2 className={page.sectionHeading}>Privacy</h2>
         <p style={{ margin: '16px 0', lineHeight: 1.7 }}>
-          Raccogliamo solo quello che serve: nome, email e posizione degli spot inviati. Non vendiamo dati e non usiamo cookie di tracciamento. Per lasciare la newsletter basta il link in fondo a ogni messaggio.{' '}
+          Per l’account chiediamo email, username e data di nascita. Quello che pubblichi (spot, foto, commenti) lo vedono tutti. Non vendiamo dati e non usiamo cookie di tracciamento. Per lasciare la newsletter basta il link in fondo a ogni messaggio.{' '}
           <Link href="/privacy" style={{ color: 'var(--orange)' }}>Leggi l’informativa</Link>
         </p>
       </section>

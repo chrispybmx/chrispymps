@@ -107,7 +107,7 @@ export default function StatusConfirmModal({ open, onClose, spotId, spotName, cu
           borderBottom: '1px solid var(--gray-700)',
         }}>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--orange)', margin: 0 }}>
+            <h2 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', margin: 0 }}>
               {text('Come hai trovato lo spot?', 'How was the spot?')}
             </h2>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginTop: 2 }}>

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 const mock = vi.hoisted(() => ({ from: vi.fn(), getUser: vi.fn(), remove: vi.fn(), insert: vi.fn(), spot: vi.fn(), rows: vi.fn(), existing: vi.fn(), filters: [] as [string, unknown][] }));
 vi.mock('@/lib/supabase', () => ({ supabaseAdmin: () => ({ from: mock.from, auth: { getUser: mock.getUser } }) }));
+const sendMail = vi.hoisted(() => ({ admin: vi.fn(), receipt: vi.fn() }));
+vi.mock('@/lib/email', () => ({ sendReportNotification: sendMail.admin, sendReportReceipt: sendMail.receipt }));
 import { POST as flag } from '@/app/api/flag/route';
 import { DELETE as cancel, GET as attendees, POST as rsvp } from '@/app/api/events/jamroma/rsvp/route';
 const SPOT = '22222222-2222-4222-8222-222222222222';
@@ -34,20 +36,31 @@ async function expectFailure(response: Response) {
   expect(await response.json()).toMatchObject({ ok: false });
 }
 // Le sessioni GPS sono ritirate in produzione (app/api/sessions risponde 410): niente da testare qui.
-describe('flag existence check', () => {
+const report = { url: '/map/spot/park', reason: 'Altro', details: 'Il posto è chiuso da un anno.', good_faith: true };
+describe('content reports', () => {
   it('rejects a failed lookup instead of silently accepting an unrecorded flag', async () => {
     mock.spot.mockResolvedValue({ data: null, error: failure });
-    await expectFailure(await flag(request({ spot_id: SPOT, reason: 'broken' })));
+    await expectFailure(await flag(request(report)));
     expect(mock.insert).not.toHaveBeenCalled();
   });
-  it('preserves generic acceptance when the spot genuinely does not exist', async () => {
-    mock.spot.mockResolvedValue({ data: null, error: null });
-    const response = await flag(request({ spot_id: SPOT, reason: 'broken' }));
-    expect(response.status).toBe(201); expect(await response.json()).toEqual({ ok: true }); expect(mock.insert).not.toHaveBeenCalled();
+  it('links the report to the spot and keeps page, reason and contact', async () => {
+    expect((await flag(request({ ...report, reporter_name: 'Ada', reporter_email: 'ada@example.com' }))).status).toBe(201);
+    expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({ spot_id: SPOT, reason: 'Altro', reporter_email: 'ada@example.com' }));
+    expect(mock.insert.mock.calls[0][0].details).toContain('Pagina: /map/spot/park\nNome: Ada');
+    expect(sendMail.receipt).toHaveBeenCalledWith('ada@example.com');
   });
-  it('inserts a flag for an existing spot', async () => {
-    expect((await flag(request({ spot_id: SPOT, reason: 'broken' }))).status).toBe(201);
-    expect(mock.insert).toHaveBeenCalledOnce();
+  it('accepts pages that are not spots, without contact details', async () => {
+    expect((await flag(request({ ...report, url: 'http://localhost/u/rider' }))).status).toBe(201);
+    expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({ spot_id: null, reporter_email: null }));
+    expect(sendMail.receipt).not.toHaveBeenCalled();
+  });
+  it('is still saved when the email provider is down', async () => {
+    sendMail.admin.mockRejectedValue(new Error('down'));
+    expect((await flag(request(report))).status).toBe(201);
+  });
+  it.each([{ ...report, url: 'https://evil.example/map/spot/park' }, { ...report, url: 'javascript:alert(1)' }, { ...report, good_faith: false }, { ...report, details: 'no' }, { ...report, reason: 'inventato' }])('rejects an incomplete or foreign report', async body => {
+    expect((await flag(request(body))).status).toBe(422);
+    expect(mock.insert).not.toHaveBeenCalled();
   });
 });
 describe('RSVP database failures and migration compatibility', () => {

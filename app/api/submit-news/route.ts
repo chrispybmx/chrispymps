@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabase';
+import { isOwnUpload } from '@/lib/own-upload';
 
 const Schema = z.object({
   title:        z.string().min(3).max(200),
@@ -35,6 +36,10 @@ export async function POST(req: NextRequest) {
   const { data: { user }, error: authErr } = await sb.auth.getUser(body.access_token);
   if (authErr || !user) {
     return NextResponse.json({ ok: false, error: 'Non autenticato.' }, { status: 401 });
+  }
+
+  if (body.cover_url && !isOwnUpload(body.cover_url, 'news', user.id)) {
+    return NextResponse.json({ ok: false, error: 'La foto di copertina va caricata dal modulo.' }, { status: 400 });
   }
 
   const { data: profile } = await sb.from('profiles').select('username').eq('id', user.id).maybeSingle();

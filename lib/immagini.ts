@@ -18,7 +18,8 @@
  *   width=400 in WebP        83 KB
  *
  * Il ridimensionamento NON si applica dove la foto si guarda davvero: la
- * scheda spot e il lightbox restano a piena risoluzione. Una miniatura al
+ * il lightbox resta a piena risoluzione; la scheda spot chiede 1200 px, il
+ * triplo di uno schermo da telefono. Una miniatura al
  * posto di una foto vera sarebbe un peggioramento, non un'ottimizzazione.
  */
 

@@ -19,13 +19,13 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'Le regole della mappa',
   description:
-    'Come funziona Chrispy Maps: cosa entra in mappa, cosa no, e cosa succede quando uno spot viene rifiutato.',
+    'Come funziona RideLokals: cosa entra in mappa, cosa no, e cosa succede quando uno spot viene rifiutato.',
   alternates: { canonical: 'https://maps.chrispybmx.com/regole' },
   openGraph: {
     title: 'Le regole della mappa',
     description: 'Cosa entra in mappa, cosa no, e perché.',
     url: 'https://maps.chrispybmx.com/regole',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
@@ -58,11 +58,9 @@ const styles = {
   } as React.CSSProperties,
 
   h1: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 36,
-    color: 'var(--orange)',
+    font: 'var(--type-page)', letterSpacing: '-.01em',
+    color: 'var(--bone)',
     margin: '24px 0 8px',
-    lineHeight: 1.1,
   } as React.CSSProperties,
 
   subtitle: {
@@ -81,11 +79,9 @@ const styles = {
   } as React.CSSProperties,
 
   h2: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 22,
-    color: 'var(--orange)',
+    font: 'var(--type-section)',
+    color: 'var(--bone)',
     marginBottom: 14,
-    
   } as React.CSSProperties,
 
   p: {
@@ -105,11 +101,9 @@ const styles = {
   } as React.CSSProperties,
 
   regolaTitolo: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 18,
+    font: 'var(--type-item)',
     color: 'var(--bone)',
     marginBottom: 8,
-    lineHeight: 1.3,
   } as React.CSSProperties,
 
   regola: {
@@ -155,7 +149,7 @@ const regole = [
   {
     titolo: 'Foto tue, scattate lì',
     testo:
-      'La foto serve a far capire com’è messo lo spot: il terreno, gli ostacoli, lo spazio per rincorrere. Una foto presa da Google o da un edit di qualcun altro non lo dice, e non è tua da pubblicare.',
+      'La foto serve a far capire com’è messo lo spot: il terreno, gli ostacoli, lo spazio per rincorrere. Una foto presa da Google o da un edit di qualcun altro non lo dice, e non è tua da pubblicare. Meglio senza persone: se si riconosce qualcuno, chiedigli prima il permesso. Per un minorenne serve quello dei genitori. Le targhe coprile.',
   },
   {
     titolo: 'Informazioni giuste',
@@ -188,7 +182,7 @@ export default function RegolePage() {
 
         <h1 style={styles.h1}>Le regole</h1>
         <p style={styles.subtitle}>
-          Chrispy Maps la costruiscono i rider. Sei regole, tutte per lo stesso
+          RideLokals la costruiscono i rider. Sei regole, tutte per lo stesso
           motivo: che chi arriva dopo di te trovi quello che ha letto.
         </p>
 
@@ -230,7 +224,7 @@ export default function RegolePage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>Le tue foto restano tue</h2>
           <p style={styles.p}>
-            Caricando una foto mi dai il permesso di mostrarla su Chrispy Maps,
+            Caricando una foto mi dai il permesso di mostrarla su RideLokals,
             niente di più: resta tua, puoi usarla dove vuoi e puoi chiedermi di
             toglierla quando vuoi.
           </p>
@@ -250,26 +244,23 @@ export default function RegolePage() {
         {/*  Segnalazione contenuti altrui (Digital Services Act)     */}
         {/* -------------------------------------------------------- */}
         <section id="segnalazioni" style={styles.section}>
-          <h2 style={styles.h2}>Se una foto è tua e non l’hai caricata tu</h2>
+          <h2 style={styles.h2}>Se vedi qualcosa che non va</h2>
           <p style={styles.p}>
-            Se trovi sulla mappa una tua foto, o un contenuto che viola i tuoi
-            diritti o la legge,{' '}
-            <a href="mailto:christian.ceresato@gmail.com?subject=Segnalazione%20contenuto" style={styles.link}>
-              scrivimi
-            </a>{' '}
-            con il link dello spot, cosa va tolto e perché, e come contattarti.
+            Una foto tua caricata da altri, un volto, una targa, un posto vietato,
+            un’offesa:{' '}
+            <Link href="/segnala" style={styles.link}>segnalalo qui</Link>. Non
+            serve un account. Se riguarda un minore ha la precedenza.
           </p>
           <p style={styles.p}>
             Guardo ogni segnalazione entro pochi giorni. Se è fondata tolgo il
-            contenuto e avviso chi l’ha caricato; se non lo tolgo, ti spiego il
-            motivo. Chi ha caricato il contenuto può rispondermi allo stesso
-            indirizzo.
+            contenuto e spiego il motivo a chi l’ha caricato. Se lasci l’email,
+            ti dico cosa ho deciso anche quando non lo tolgo.
           </p>
           <p style={styles.p}>
-            Indica il contenuto originale, il link del contenuto contestato e se
-            sei il titolare dei diritti o una persona autorizzata a rappresentarlo.
-            Le segnalazioni vengono valutate caso per caso: in presenza di
-            violazioni ripetute, l&apos;account puo essere sospeso o chiuso.
+            Chi non è d’accordo può rispondere all’email e riguardo la decisione.
+            Con violazioni ripetute l’account può essere sospeso o chiuso, come
+            scritto nei{' '}
+            <Link href="/termini" style={styles.link}>Termini d’uso</Link>.
           </p>
         </section>
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { notifyModeration, readReason, REASON_REQUIRED } from '@/lib/moderation-notice';
 import { supabaseAdmin } from '@/lib/supabase';
 import { verifyEventActionToken } from '@/lib/auth';
 
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
 /** POST — modera davvero. Il token resta la credenziale, il metodo no. */
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const { token, azione } = body as { token?: string; azione?: string };
+  const { token, azione, reason: rawReason } = body as { token?: string; azione?: string; reason?: string };
 
   if (azione !== 'approve' && azione !== 'reject') {
     return NextResponse.json({ ok: false, error: 'Azione non valida' }, { status: 400 });
@@ -64,10 +65,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Link scaduto o non valido. Usa la dashboard.' }, { status: 401 });
   }
 
+  const reason = readReason(rawReason);
+  if (azione === 'reject' && !reason) return NextResponse.json({ ok: false, error: REASON_REQUIRED }, { status: 400 });
+
   const supabase = supabaseAdmin();
   const { data: event } = await supabase
     .from('events')
-    .select('id, title, moderation_status')
+    .select('id, title, moderation_status, submitted_by_user_id')
     .eq('id', eventId)
     .maybeSingle();
 
@@ -112,10 +116,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Aggiornamento fallito. Riprova dalla dashboard.' }, { status: 500 });
   }
 
+  const warning = azione === 'reject' && reason ? await notifyModeration(supabase, {
+    userId: event.submitted_by_user_id, item: `Evento «${event.title}»`, decision: 'non approvato', reason,
+  }) : null;
+
   return NextResponse.json({
     ok: true,
     messaggio: azione === 'approve'
       ? `«${event.title}» è ora nel calendario eventi.`
-      : `«${event.title}» è stato rifiutato.`,
+      : `«${event.title}» è stato rifiutato.${warning ? ` Attenzione: ${warning}.` : ''}`,
   });
 }

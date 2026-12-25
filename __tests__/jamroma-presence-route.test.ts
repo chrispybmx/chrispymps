@@ -67,4 +67,9 @@ describe('Jam Roma presence route', () => {
     expect(res.status).toBe(401);
     expect(mock.deletes).toEqual([]);
   });
+
+  it('shows the area, never the exact point, even for rows saved before', async () => {
+    mock.rows = [{ id: ROW_ID, display_name: 'Anon', lat: 41.89021, lon: 12.49223, last_seen_at: '2026-10-16T10:00:00Z' }];
+    expect((await (await GET()).json()).riders[0]).toMatchObject({ lat: 41.89, lon: 12.492 });
+  });
 });

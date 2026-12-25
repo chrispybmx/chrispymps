@@ -87,7 +87,7 @@ export async function generateMetadata(props: { params: Promise<{ username: stri
   const title       = `@${profile.username}, profilo rider`;
   const spotsStr    = spotsCount ? `${spotsCount} spot pubblicati` : '';
   const bioStr      = profile.bio ? ` · ${profile.bio}` : '';
-  const description = `Profilo di @${profile.username} su Chrispy Maps.${spotsStr ? ` ${spotsStr}.` : ''}${bioStr} Spot BMX, skate e scooter in Italia.`;
+  const description = `Profilo di @${profile.username} su RideLokals.${spotsStr ? ` ${spotsStr}.` : ''}${bioStr} Spot BMX, skate e scooter in Italia.`;
 
   return {
     title,
@@ -96,20 +96,20 @@ export async function generateMetadata(props: { params: Promise<{ username: stri
     alternates: { canonical: url },
     keywords: [
       `@${profile.username}`, `${profile.username} BMX`,
-      `rider BMX Italia`, `spot BMX`, `Chrispy Maps rider`,
+      `rider BMX Italia`, `spot BMX`, `RideLokals rider`,
     ],
     openGraph: {
       type:        'profile',
       url,
       title,
       description,
-      siteName:    'Chrispy Maps',
+      siteName:    'RideLokals',
       locale:      'it_IT',
       images: [{
         url:    '/opengraph-image',
         width:  1200,
         height: 630,
-        alt:    `Profilo di @${profile.username} su Chrispy Maps`,
+        alt:    `Profilo di @${profile.username} su RideLokals`,
       }],
     },
     twitter: {
@@ -130,11 +130,10 @@ export default async function UserProfilePage(
     <main style={{maxWidth:720,margin:'0 auto',padding:'24px 20px 80px',minHeight:'100dvh',boxSizing:'border-box'}}>
       <Link href="/" style={{color:'var(--gray-400)'}}>Torna alla mappa</Link>
       <header style={{padding:'28px 0 20px',borderBottom:'1px solid var(--gray-700)'}}>
-        <h1 style={{fontSize:28,margin:'0 0 8px'}}>{searchParams?.view==='public'?'Profilo rider':'Il tuo profilo'}</h1>
+        <h1 style={{font:'var(--type-page)',margin:'0 0 8px'}}>{searchParams?.view==='public'?'Profilo rider':'Il tuo profilo'}</h1>
         <p style={{margin:0,color:'var(--gray-400)'}}>@rider_demo · Account di prova locale</p>
       </header>
       {searchParams?.view==='public'?<RiderPublicStats ownerId={PREVIEW_ACTOR} endpoint="/api/rider-stats-preview"/>:<>
-       <Link href="/?session=1" className="btn-primary" style={{display:'inline-flex',marginTop:20}}>Vai in sessione</Link>
        <RiderHistory ownerId={PREVIEW_ACTOR} compact/>
       </>}
     </main><BottomNav/>
@@ -165,12 +164,10 @@ export default async function UserProfilePage(
           <ProfileGamification username={profile.username} />
         </div>
 
-        <RiderHistory ownerId={profile.id} compact />
-        <RiderPublicStats ownerId={profile.id} />
         {/* Spot pubblicati */}
         {spots.length > 0 && (
           <section style={{borderTop:'1px solid var(--gray-700)',padding:'16px 0'}}>
-            <h2 style={{fontFamily:'var(--font-mono)',fontSize:15,margin:'0 0 12px'}}>Spot pubblicati ({spots.length})</h2>
+            <h2 style={{font:'var(--type-section)',margin:'0 0 12px'}}>Spot pubblicati ({spots.length})</h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {spots.map(spot => <SpotTile key={spot.id} spot={spot} username={profile.username} />)}
             </div>
@@ -179,7 +176,6 @@ export default async function UserProfilePage(
 
         {/* Preferiti — visibili solo al proprietario del profilo */}
         <FavoritesSection
-          profileUsername={profile.username}
           profileId={profile.id}
         />
 

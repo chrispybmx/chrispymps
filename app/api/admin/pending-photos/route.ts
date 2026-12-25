@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { spotPhotoStoragePath } from '@/lib/storage-path';
 import { isAdminAuthenticated } from '@/lib/auth';
 import { onPhotoApproved, onContentRejected } from '@/lib/xp';
+import { notifyModeration, readReason, REASON_REQUIRED } from '@/lib/moderation-notice';
 import { UUID_RE } from '@/lib/validation';
 
 /**
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Non autorizzato' }, { status: 401 });
   }
 
-  let body: { photo_id?: string; action?: string };
+  let body: { photo_id?: string; action?: string; reason?: string };
   try { body = await req.json(); }
   catch { return NextResponse.json({ ok: false, error: 'Body non valido' }, { status: 400 }); }
 
@@ -108,11 +109,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'reject') {
+    const reason = readReason(body.reason);
+    if (!reason) return NextResponse.json({ ok: false, error: REASON_REQUIRED }, { status: 400 });
     const avvisiRifiuto: string[] = [];
     // Delete photo from storage + DB
     const { data: photo } = await supabase
       .from('spot_photos')
-      .select('url, contribution_id, uploaded_by')
+      .select('url, contribution_id, uploaded_by, spots(name)')
       .eq('id', photo_id)
       .single();
 
@@ -174,6 +177,11 @@ export async function POST(req: NextRequest) {
       try { await onContentRejected(photo.uploaded_by, 'photo'); }
       catch (err) { console.error('[pending-photos] trust:', err); avvisiRifiuto.push('fiducia non aggiornata'); }
     }
+    const spotName = (photo.spots as { name?: string } | null)?.name;
+    const mailWarning = await notifyModeration(supabase, {
+      userId: photo.uploaded_by, item: spotName ? `Foto di «${spotName}»` : 'La tua foto', decision: 'non approvata', reason,
+    });
+    if (mailWarning) avvisiRifiuto.push(mailWarning);
 
     return NextResponse.json({
       ok: true,

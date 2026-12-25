@@ -29,7 +29,7 @@ export default function EmailVerification({token}:{token:string}) {
   finally{inFlight.current=false;setBusy(false);}
  }
  return <section aria-label="Verifica email" style={{padding:'24px 0',borderTop:'1px solid var(--gray-700)'}}>
-  <h2 style={{fontSize:18,margin:'0 0 12px'}}>Email</h2>
+  <h2 style={{font:'var(--type-section)',margin:'0 0 12px'}}>Email</h2>
   <p role="status">{state?.verified?'Email verificata':state?state.enabled?'Email da verificare':'Verifica email in preparazione.':'Verifica in corso...'}</p>
   {state&&!state.verified&&state.enabled&&<button type="button" className="btn-primary" disabled={busy||cooldown} onClick={()=>void send()}>{busy?'Invio...':cooldown?'Attendi un minuto':sent?'Invia un altro link':'Verifica email'}</button>}
   {sent&&!state?.verified&&<p>Controlla la tua casella e conferma il link. Guarda anche nello spam.</p>}

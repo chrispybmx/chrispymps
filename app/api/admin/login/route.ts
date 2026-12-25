@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loginAdmin, adminSessionCookieHeader } from '@/lib/auth';
 import { isCrossOriginBrowserRequest } from '@/lib/request-origin';
+import { createHash } from 'node:crypto';
+import { supabaseAdmin } from '@/lib/supabase';
 
-// Local defence only: serverless instances do not share counters.
-// A persistent edge/database limiter is still required for distributed attempts.
+// Difesa locale: le istanze serverless non condividono questo conteggio.
+// Quello comune sta nel database (vedi sharedLimit); se il database non risponde
+// o la migrazione non e' applicata, resta attivo solo questo.
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS    = 15 * 60 * 1000; // 15 minuti
 const BLOCK_MS     = 30 * 60 * 1000; // 30 minuti di blocco dopo troppi tentativi
@@ -49,7 +52,22 @@ function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec?: number 
   return { allowed: true };
 }
 
-function clearAttempts(ip: string) { ipStore.delete(ip); }
+const sharedKey = (ip: string) => createHash('sha256').update(`admin-login:${ip}`).digest('hex');
+
+/** Secondi da aspettare secondo il conteggio condiviso; 0 se ammesso o non disponibile. */
+async function sharedLimit(ip: string): Promise<number> {
+  try {
+    const { data, error } = await supabaseAdmin().rpc('cm_login_attempt', { p_key: sharedKey(ip) }).abortSignal(AbortSignal.timeout(2000));
+    if (error) { console.warn('[admin-login] limite condiviso non attivo:', error.code); return 0; }
+    return typeof data === 'number' ? data : 0;
+  } catch { return 0; }
+}
+
+async function clearAttempts(ip: string) {
+  ipStore.delete(ip);
+  try { await supabaseAdmin().rpc('cm_clear_login_attempts', { p_key: sharedKey(ip) }).abortSignal(AbortSignal.timeout(2000)); }
+  catch { /* scade da solo */ }
+}
 
 /* ── Route handler ─────────────────────────────────────────────────── */
 export async function POST(req: NextRequest) {
@@ -57,7 +75,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Origine non consentita' }, { status: 403 });
   }
   const ip = getIp(req);
-  const { allowed, retryAfterSec } = checkRateLimit(ip);
+  let { allowed, retryAfterSec } = checkRateLimit(ip);
+  if (allowed) {
+    const wait = await sharedLimit(ip);
+    if (wait > 0) { allowed = false; retryAfterSec = wait; }
+  }
 
   const contentType = req.headers.get('content-type') ?? '';
   const isFormPost = contentType.includes('application/x-www-form-urlencoded');
@@ -113,7 +135,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Password errata' }, { status: 401 });
   }
 
-  clearAttempts(ip);
+  await clearAttempts(ip);
 
   if (isFormPost) {
     const res = NextResponse.redirect(`${baseUrl}/admin`, { status: 303 });

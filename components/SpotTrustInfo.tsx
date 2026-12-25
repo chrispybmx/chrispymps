@@ -27,8 +27,10 @@ export function BeforeYouRide({ spot, language = 'it' }: { spot: Facts; language
   </section>;
 }
 
-export function SpotStatusHistory({ items, language = 'it' }: { items: SpotStatusHistoryItem[]; language?: SiteLanguage }) {
+export function SpotStatusHistory({ items: reports, language = 'it' }: { items: SpotStatusHistoryItem[]; language?: SiteLanguage }) {
   const text = (it: string, en: string) => language === 'en' ? en : it;
+  /* "Tutto ok" senza una nota non aggiunge niente per chi legge. */
+  const items = reports.filter(item => item.condition !== 'alive' || item.note?.trim());
   if (!items.length) return null;
   return <section className="cm-spot-history" aria-labelledby="spot-history-title">
     <h2 id="spot-history-title">{text('Segnalazioni dei rider', 'Rider reports')}</h2>

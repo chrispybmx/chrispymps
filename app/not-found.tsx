@@ -16,7 +16,7 @@ export default function NotFound() {
     <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: 'var(--black)', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 420 }}>
         <p style={{ color: 'var(--orange)', fontWeight: 600, fontSize: 14, margin: 0 }}>Errore 404</p>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontWeight: 600, fontSize: '2.5rem', lineHeight: 1.05, color: 'var(--bone)', margin: '8px 0 12px' }}>
+        <h1 style={{ font: 'var(--type-page)', letterSpacing: '-.01em', color: 'var(--bone)', margin: '8px 0 12px' }}>
           Questo spot non esiste
         </h1>
         <p style={{ color: '#bdbbb4', fontSize: 16, lineHeight: 1.6, margin: '0 0 24px' }}>

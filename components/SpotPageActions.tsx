@@ -151,18 +151,18 @@ export function SpotStarRating({ spotId }: { spotId: string }) {
             onMouseEnter={() => setHover(star)}
             onMouseLeave={() => setHover(0)}
             style={{
-              background: 'none', border: 'none', padding: '2px', minHeight: 44, minWidth: 32,
+              background: 'none', border: 'none', padding: '2px', minHeight: 44, minWidth: 44, display: 'grid', placeItems: 'center',
               cursor: 'pointer', fontSize: 22, lineHeight: 1,
-              color: star <= display ? '#ffce4d' : 'var(--gray-600)',
+              color: star <= display ? 'var(--orange)' : 'var(--gray-500)',
               transition: 'color 0.1s, transform 0.1s',
               transform: star === hover ? 'scale(1.2)' : 'scale(1)',
             }}>
-
+            <MapIcon name="star" size={26} filled={star <= display} />
           </button>
         ))}
       </div>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)' }}>
-        {count > 0 ? `${avgRating.toFixed(1)} · ${count} ${text('voti','votes')}` : text('Vota questo spot','Rate this spot')}
+        {count > 0 ? `${avgRating.toFixed(1)} · ${count} ${count === 1 ? text('voto','vote') : text('voti','votes')}` : text('Vota questo spot','Rate this spot')}
       </div>
     </div>
   );

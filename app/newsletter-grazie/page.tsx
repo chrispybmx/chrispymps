@@ -4,7 +4,7 @@ import { PRIVATE_ROBOTS } from '@/lib/seo';
 
 export const metadata: Metadata = {
   robots: PRIVATE_ROBOTS,
-  title: 'Newsletter Chrispy Maps',
+  title: 'Newsletter RideLokals',
   description: 'Informazioni sulla newsletter BMX e sulla conferma dell’iscrizione.',
 };
 

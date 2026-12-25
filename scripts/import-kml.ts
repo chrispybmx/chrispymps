@@ -1,5 +1,5 @@
 /**
- * ChrispyMPS — Import Google My Maps KML → Supabase
+ * RideLokals — Import Google My Maps KML → Supabase
  *
  * Uso: npm run seed -- --file=./mymaps.kml [--dry-run]
  *

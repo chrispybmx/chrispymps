@@ -28,7 +28,7 @@ export async function requestGeocoding(path: 'search' | 'reverse', params: URLSe
   }
   const base = process.env.GEOCODING_BASE_URL || 'https://nominatim.openstreetmap.org';
   const response = await fetch(`${base.replace(/\/$/, '')}/${key}`, {
-    headers: { 'User-Agent': 'ChrispyMaps/1.0 (+https://maps.chrispybmx.com)', Accept: 'application/json' },
+    headers: { 'User-Agent': 'RideLokals/1.0 (+https://maps.chrispybmx.com)', Accept: 'application/json' },
     signal: AbortSignal.timeout(8000), cache: 'no-store',
   });
   if (!response.ok) throw new Error('unavailable');

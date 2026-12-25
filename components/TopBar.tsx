@@ -198,7 +198,7 @@ export default function TopBar({
     <>
       <header className="topbar cm-topbar">
         <button onClick={() => setMenuOpen(true)} className="cm-icon-button" aria-label={text('Apri menu', 'Open menu')}><MapIcon name="menu" /></button>
-        <a href="/" className="cm-wordmark" aria-label="Chrispy Maps"><strong>Chrispy</strong><span>Maps</span></a>
+        <a href="/" className="cm-wordmark" aria-label="Lokals">Lo<span>k</span>als</a>
         <span className="cm-brand-context">BMX / Skate / Scooter</span>
         <button onClick={openSearch} className="cm-search-trigger" aria-label={text('Cerca città o spot', 'Search cities or spots')}><MapIcon name="search" /><span>{activeSearch || text('Cerca città o spot', 'Search cities or spots')}</span></button>
         <button onClick={() => setFilterSheetOpen(true)} className="cm-filter-trigger" aria-pressed={anyFilter}><MapIcon name="filter" /><span>{text('Filtri', 'Filters')}{anyFilter ? ` · ${[activeType, activeRegion, activeCondition, activeDifficulty, activeOstacolo, proximity?.activeRadius].filter(Boolean).length}` : ''}</span></button>

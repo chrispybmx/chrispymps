@@ -30,6 +30,7 @@ export default function ConfermaClient(p: Props) {
   const [inCorso, setInCorso] = useState<'approva' | 'rifiuta' | null>(null);
   const [esito,   setEsito]   = useState<Esito>(null);
   const [foto,    setFoto]    = useState(0);
+  const [motivo,  setMotivo]  = useState('');
 
   /* Se lo spot è già stato deciso, non si rifà: si dice com'è andata. */
   const giaDeciso = p.stato !== 'pending';
@@ -43,7 +44,7 @@ export default function ConfermaClient(p: Props) {
         const res = await fetch(`/api/admin/events/moderate?token=${encodeURIComponent(p.evento.token)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: p.evento.token, azione: azione === 'approva' ? 'approve' : 'reject' }),
+          body: JSON.stringify({ token: p.evento.token, azione: azione === 'approva' ? 'approve' : 'reject', reason: motivo }),
         });
         const j = await res.json().catch(() => ({}));
         if (!res.ok || j.ok === false) throw new Error(j.error ?? 'Non è andata.');
@@ -63,7 +64,7 @@ export default function ConfermaClient(p: Props) {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(token ? { token } : { spot_id: p.spotId }),
+        body: JSON.stringify(token ? { token, reason: motivo } : { spot_id: p.spotId, reason: motivo }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok || j.ok === false) {
@@ -73,7 +74,7 @@ export default function ConfermaClient(p: Props) {
         ok: true,
         testo: azione === 'approva'
           ? 'Approvato. È sulla mappa.'
-          : 'Rifiutato. Il rider riceve una mail.',
+          : j.warning ? `Rifiutato. Attenzione: ${j.warning}.` : 'Rifiutato. Il rider riceve una mail con il motivo.',
       });
     } catch (e) {
       setEsito({ ok: false, testo: e instanceof Error ? e.message : 'Errore.' });
@@ -198,10 +199,15 @@ export default function ConfermaClient(p: Props) {
           </div>
         ) : (
           <>
+            <label htmlFor="motivo" style={{ display: 'block', fontFamily: mono, fontSize: 13, color: 'var(--gray-400)', marginBottom: 6 }}>
+              Motivo, se rifiuti (arriva al rider)
+            </label>
+            <textarea id="motivo" rows={3} maxLength={1000} value={motivo} onChange={e => setMotivo(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box', marginBottom: 14, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--gray-600)', background: 'var(--gray-800)', color: 'var(--bone)', fontFamily: mono, fontSize: 16, resize: 'vertical' }} />
             <div style={{ display: 'flex', gap: 10 }}>
               <button
                 onClick={() => decidi('rifiuta')}
-                disabled={inCorso !== null}
+                disabled={inCorso !== null || motivo.trim().length < 5}
                 style={{
                   flex: 1, padding: '15px', borderRadius: 8,
                   border: '1px solid var(--gray-600)', background: 'transparent',

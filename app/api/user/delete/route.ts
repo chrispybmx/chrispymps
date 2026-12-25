@@ -8,7 +8,7 @@ import { supabaseAdmin, supabaseServer } from '@/lib/supabase';
  * Cancella l'account utente mantenendo gli spot approvati come contributi anonimi.
  *
  * Strategia:
- * 1. Anonimizza spot approvati (restano sulla mappa come "Chrispy Maps")
+ * 1. Anonimizza spot approvati (restano sulla mappa come "Community RideLokals")
  * 2. Cancella spot pending/rejected
  * 3. Anonimizza/elimina tutti i dati personali
  * 4. Rimuovi da MailerLite prima delle modifiche ai dati
@@ -75,17 +75,17 @@ export async function DELETE(req: NextRequest) {
     if (ownSpots?.length) {
       await step('anonymize-spot-photos',
         sb.from('spot_photos')
-          .update({ credit_name: 'Chrispy Maps' })
+          .update({ credit_name: 'Community RideLokals' })
           .in('spot_id', ownSpots.map(spot => spot.id))
           .is('uploaded_by', null)
       );
     }
 
-    // Spot approvati: restano sulla mappa come "Chrispy Maps". Compresi quelli
+    // Spot approvati: restano sulla mappa come "Community RideLokals". Compresi quelli
     // tornati in attesa per una modifica del proprietario (approved_at c'e').
     await step('anonymize-approved-spots',
       sb.from('spots')
-        .update({ submitted_by_user_id: null, submitted_by_username: 'Chrispy Maps' })
+        .update({ submitted_by_user_id: null, submitted_by_username: 'Community RideLokals' })
         .eq('submitted_by_user_id', uid)
         .or('status.eq.approved,approved_at.not.is.null')
     );
@@ -103,7 +103,7 @@ export async function DELETE(req: NextRequest) {
     // staccato: la FK blocca la cancellazione di spot_contributions piu' sotto.
     await step('anonymize-photos',
       sb.from('spot_photos')
-        .update({ uploaded_by: null, credit_name: 'Chrispy Maps', contribution_id: null })
+        .update({ uploaded_by: null, credit_name: 'Community RideLokals', contribution_id: null })
         .eq('uploaded_by', uid)
     );
 
@@ -124,14 +124,14 @@ export async function DELETE(req: NextRequest) {
     // Events: anonimizza
     await step('anonymize-events',
       sb.from('events')
-        .update({ submitted_by_user_id: null, submitted_by_username: 'Chrispy Maps' })
+        .update({ submitted_by_user_id: null, submitted_by_username: 'Community RideLokals' })
         .eq('submitted_by_user_id', uid)
     );
 
     // News: anonimizza
     await step('anonymize-news',
       sb.from('news')
-        .update({ submitted_by_user_id: null, submitted_by_username: 'Chrispy Maps' })
+        .update({ submitted_by_user_id: null, submitted_by_username: 'Community RideLokals' })
         .eq('submitted_by_user_id', uid)
     );
 

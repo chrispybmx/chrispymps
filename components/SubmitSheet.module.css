@@ -1,7 +1,7 @@
 .backdrop { position:fixed; inset:0; z-index:69; background:rgba(0,0,0,.75); }
 .sheet { position:fixed; right:0; bottom:0; left:0; z-index:70; max-width:640px; max-height:92dvh; margin:auto; padding-bottom:calc(20px + env(safe-area-inset-bottom)); overflow-y:auto; border-top:1px solid var(--gray-600); border-radius:8px 8px 0 0; background:var(--gray-800); color:var(--bone); font-family:var(--font-ui); animation:slideUp .25s ease-out; }
 .header { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; padding:12px 12px 12px 20px; border-bottom:1px solid var(--gray-700); background:var(--gray-800); }
-.header h2 { margin:0; font-family:var(--font-heading); font-size:1.5rem; font-weight:700; }
+.header h2 { margin:0; font:var(--type-sheet); }
 .body { display:grid; gap:18px; padding:20px; }
 .author { margin:0; color:var(--gray-400); font-size:.9375rem; }
 .author strong { color:var(--bone); font-weight:600; }

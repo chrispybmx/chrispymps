@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth';
+import { notifyModeration, readReason, REASON_REQUIRED } from '@/lib/moderation-notice';
 import { supabaseAdmin } from '@/lib/supabase';
 
 /* GET /api/admin/users — list all profiles with spot + comment counts */
@@ -62,10 +63,13 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Non autorizzato' }, { status: 401 });
   }
 
-  const { username, action } = await req.json().catch(() => ({}));
+  const { username, action, reason: rawReason } = await req.json().catch(() => ({}));
   if (!username || !action) {
     return NextResponse.json({ ok: false, error: 'username e action richiesti' }, { status: 400 });
   }
+
+  const reason = readReason(rawReason);
+  if (!reason) return NextResponse.json({ ok: false, error: REASON_REQUIRED }, { status: 400 });
 
   const sb = supabaseAdmin();
 
@@ -87,5 +91,10 @@ export async function DELETE(req: NextRequest) {
     if (spotErr) return NextResponse.json({ ok: false, error: spotErr.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  const { data: owner } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
+  const warning = owner ? await notifyModeration(sb, {
+    userId: owner.id, item: 'Il tuo account RideLokals',
+    decision: action === 'suspend' ? 'commenti rimossi e spot rimessi in revisione' : 'commenti rimossi', reason,
+  }) : null;
+  return NextResponse.json({ ok: true, ...(warning ? { warning } : {}) });
 }

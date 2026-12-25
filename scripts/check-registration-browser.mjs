@@ -26,8 +26,9 @@ try {
    if(url.port==='54321')return route.fulfill({json:[]});
    return route.continue();
   });
-  await page.goto(`${origin}/map?add=1`,{waitUntil:'domcontentloaded'});
-  const dialog=page.getByRole('dialog',{name:'Accedi a Chrispy Maps'});
+  await page.goto(`${origin}/map`,{waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Profilo',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Accedi a RideLokals'});
   await dialog.waitFor({timeout:60000});
   await dialog.getByRole('button',{name:'Registrati',exact:true}).click();
   await page.locator('#signup-username').fill('synthetic_rider');

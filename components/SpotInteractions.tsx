@@ -158,13 +158,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
     <div style={{ padding: '0 20px' }}>
 
       {/* Titolo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <div style={{ flex: 1, height: 1, background: 'var(--gray-700)' }} />
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', }}>
-          {t('commenti', 'comments')} {comments.length > 0 ? `(${comments.length})` : ''}
-        </span>
-        <div style={{ flex: 1, height: 1, background: 'var(--gray-700)' }} />
-      </div>
+      <h2 className="cm-detail-comments-title">{t('Commenti', 'Comments')}{comments.length > 0 ? ` (${comments.length})` : ''}</h2>
 
       {/* Lista */}
       {commLoading ? (
@@ -230,7 +224,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                     maxLength={500} rows={2}
                     style={{
                       width: '100%', background: '#0a0a0a', border: '1px solid var(--orange)',
-                      borderRadius: 6, color: 'var(--bone)', fontSize: 13,
+                      borderRadius: 6, color: 'var(--bone)', fontSize: 16,
                       padding: '8px 10px', fontFamily: 'inherit', resize: 'none',
                       boxSizing: 'border-box', 
                     }}
@@ -278,7 +272,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
             maxLength={500} rows={3}
             style={{
               width: '100%', background: '#0a0a0a', border: '1px solid var(--gray-600)',
-              borderRadius: 6, color: 'var(--bone)', fontSize: 14,
+              borderRadius: 6, color: 'var(--bone)', fontSize: 16,
               padding: '10px 12px', fontFamily: 'inherit', resize: 'vertical',
               boxSizing: 'border-box', 
             }}
@@ -295,7 +289,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
               style={{
                 background: (posting || commentText.trim().length < 2) ? 'var(--gray-700)' : 'var(--orange)',
                 color:      (posting || commentText.trim().length < 2) ? 'var(--gray-500)' : '#000',
-                border: 'none', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 12,
+                border: 'none', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 14, minHeight: 44,
                 padding: '8px 18px', cursor: (posting || commentText.trim().length < 2) ? 'default' : 'pointer',
                 transition: 'background 0.15s', 
               }}
@@ -309,10 +303,10 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
           </p>
           <button type="button" onClick={requestSignIn} style={{
             display: 'inline-block', background: 'var(--orange)', color: '#000',
-            fontFamily: 'var(--font-mono)', fontSize: 12, padding: '8px 20px',
+            fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, minHeight: 44, border: 'none', cursor: 'pointer', padding: '8px 20px',
             borderRadius: 6, textDecoration: 'none', 
           }}>
-            {t('Accedi / Registrati', 'Sign in / Register')} →
+            {t('Accedi o registrati', 'Sign in or register')}
           </button>
         </div>
       )}

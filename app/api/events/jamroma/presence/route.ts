@@ -6,9 +6,10 @@ import { publicPresenceKey } from '@/lib/jamroma-presence-key';
 
 const SLUG = JAM_ROMA.slug;
 
-/** Arrotonda coordinate a 5 decimali (~1m precisione) */
-function round5(n: number): number {
-  return Math.round(n * 100000) / 100000;
+/** Tre decimali, circa 100 metri: si capisce in che zona gira un rider, non
+    dove si trova esattamente. La posizione la vede chiunque apra la pagina. */
+function approximate(n: number): number {
+  return Math.round(n * 1000) / 1000;
 }
 
 /** GET — rider online (last_seen_at negli ultimi 5 minuti) */
@@ -29,7 +30,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     count: data?.length ?? 0,
-    riders: (data ?? []).map(({ id, ...rider }) => ({ ...rider, id: publicPresenceKey(id) })),
+    riders: (data ?? []).map(({ id, ...rider }) => ({ ...rider, lat: approximate(rider.lat), lon: approximate(rider.lon), id: publicPresenceKey(id) })),
   });
 }
 
@@ -88,8 +89,8 @@ export async function POST(req: NextRequest) {
     event_slug: SLUG,
     user_id: userId,
     display_name: displayName,
-    lat: round5(lat),
-    lon: round5(lon),
+    lat: approximate(lat),
+    lon: approximate(lon),
     last_seen_at: new Date().toISOString(),
     sharing_enabled: true,
   };

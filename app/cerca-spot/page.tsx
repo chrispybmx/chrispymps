@@ -10,15 +10,15 @@ export const metadata: Metadata = {
   description: 'Chiedi alla community BMX italiana di aiutarti a trovare lo spot perfetto nella tua zona. Ledge, rail, park, bowl: qualcuno lo conosce.',
   alternates: { canonical: 'https://maps.chrispybmx.com/cerca-spot' },
   openGraph: {
-    title: 'Cerca spot | Chrispy Maps',
+    title: 'Cerca spot | RideLokals',
     description: 'La community ti aiuta a trovare spot BMX nella tua zona.',
     url: 'https://maps.chrispybmx.com/cerca-spot',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Cerca spot | Chrispy Maps' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Cerca spot | RideLokals' },
 };
 
 export const dynamic = 'force-dynamic';

@@ -6,19 +6,19 @@ import QRCode from 'qrcode';
 import { LINKS } from '@/lib/constants';
 
 export const metadata: Metadata = {
-  title:       'Supporta Chrispy Maps',
+  title:       'Supporta RideLokals',
   description: 'Vuoi supportare la mappa BMX italiana? Il modo migliore è aggiungere uno spot. Oppure dona via Revolut o Bitcoin.',
   alternates: { canonical: 'https://maps.chrispybmx.com/map/support' },
   openGraph: {
-    title: 'Supporta Chrispy Maps',
+    title: 'Supporta RideLokals',
     description: 'Vuoi supportare la mappa BMX italiana? Il modo migliore è aggiungere uno spot. Oppure dona via Revolut o Bitcoin.',
     url: 'https://maps.chrispybmx.com/map/support',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', title: 'Supporta Chrispy Maps', description: 'Vuoi supportare la mappa BMX italiana? Aggiungi uno spot o dona.' },
+  twitter: { card: 'summary_large_image', title: 'Supporta RideLokals', description: 'Vuoi supportare la mappa BMX italiana? Aggiungi uno spot o dona.' },
 };
 
 const DONATE = {
@@ -37,7 +37,7 @@ export default async function SupportPage() {
   } catch { /* fallback */ }
 
   return (
-    <SecondaryPage title="Tieni viva la scena" intro="Chrispy Maps è gratuito e senza pubblicità, costruito nel tempo libero tra una session e l’altra. Funziona quanto le persone che lo alimentano.">
+    <SecondaryPage title="Tieni viva la scena" intro="RideLokals è gratuito e senza pubblicità, costruito nel tempo libero tra una session e l’altra. Funziona quanto le persone che lo alimentano.">
       <section className={page.section}>
         <h2 className={page.sectionHeading}>Aggiungi uno spot</h2>
         <p style={{ margin: '16px 0', lineHeight: 1.6 }}>È il contributo più utile: ogni posto nuovo aiuta altri rider a trovare dove girare. Serve un account gratuito e ogni spot viene controllato a mano.</p>
@@ -68,7 +68,7 @@ export default async function SupportPage() {
       </section>
 
       <p style={{ marginTop: 36, color: 'var(--gray-400)', lineHeight: 1.6 }}>
-        Ci sono mille app di mappe. Nessuna è fatta da chi fa BMX, per chi fa BMX. Chrispy Maps esiste perché la scena italiana merita uno strumento suo.{' '}
+        Ci sono mille app di mappe. Nessuna è fatta da chi fa BMX, per chi fa BMX. RideLokals esiste perché la scena italiana merita uno strumento suo.{' '}
         <a href={LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--orange)' }}>@chrispy_bmx</a>
       </p>
     </SecondaryPage>

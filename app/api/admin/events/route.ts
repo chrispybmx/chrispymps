@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth';
+import { notifyModeration, readReason, REASON_REQUIRED } from '@/lib/moderation-notice';
 import { supabaseAdmin } from '@/lib/supabase';
 
 export async function GET() {
@@ -58,8 +59,16 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   if (!(await isAdminAuthenticated())) return NextResponse.json({ ok: false, error: 'Non autorizzato' }, { status: 401 });
-  const { id } = await req.json();
-  const { error } = await supabaseAdmin().from('events').delete().eq('id', id);
+  const { id, reason: rawReason } = await req.json();
+  const sb = supabaseAdmin();
+  const { data: item, error: readError } = await sb.from('events').select('title, submitted_by_user_id').eq('id', id).maybeSingle();
+  if (readError) return NextResponse.json({ ok: false, error: 'Lettura non riuscita. Riprova.' }, { status: 500 });
+  const reason = readReason(rawReason);
+  if (item?.submitted_by_user_id && !reason) return NextResponse.json({ ok: false, error: REASON_REQUIRED }, { status: 400 });
+  const { error } = await sb.from('events').delete().eq('id', id);
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  const warning = item?.submitted_by_user_id && reason ? await notifyModeration(sb, {
+    userId: item.submitted_by_user_id, item: `Evento «${item.title}»`, decision: 'rimosso', reason,
+  }) : null;
+  return NextResponse.json({ ok: true, ...(warning ? { warning } : {}) });
 }

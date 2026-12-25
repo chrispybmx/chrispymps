@@ -1,3 +1,5 @@
+import { APP_CONFIG } from '@/lib/constants';
+import { miniatura } from '@/lib/immagini';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import MapIcon from '@/components/MapIcon';
@@ -8,19 +10,19 @@ import { supabaseServer } from '@/lib/supabase';
 
 export const metadata: Metadata = {
   title: 'News BMX Italia: spot e community',
-  description: 'Ultime notizie, aggiornamenti spot, nuovi skatepark e contenuti dalla community BMX italiana su Chrispy Maps.',
+  description: 'Ultime notizie, aggiornamenti spot, nuovi skatepark e contenuti dalla community BMX italiana su RideLokals.',
   alternates: { canonical: 'https://maps.chrispybmx.com/news' },
   keywords: ['news BMX Italia', 'aggiornamenti skatepark', 'community BMX', 'nuovi spot BMX'],
   openGraph: {
-    title: 'News BMX | Chrispy Maps',
+    title: 'News BMX | RideLokals',
     description: 'Ultime notizie dalla community BMX italiana.',
     url: 'https://maps.chrispybmx.com/news',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'News BMX | Chrispy Maps' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'News BMX | RideLokals' },
 };
 
 export const dynamic = 'force-dynamic';
@@ -71,6 +73,13 @@ export default async function NewsPage() {
   );
 }
 
+/** Copertina da lista: quelle in public/newsletter passano da Next, le altre dal nostro storage. */
+function newsThumb(url: string): string | undefined {
+  const local = `${APP_CONFIG.url}/newsletter/`;
+  if (url.startsWith(local)) return `/_next/image?url=${encodeURIComponent(url.slice(APP_CONFIG.url.length))}&w=256&q=75`;
+  return miniatura(url, 256);
+}
+
 function NewsRow({ item }: { item: NewsItem }) {
   const date = item.published_at
     ? new Date(item.published_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' })
@@ -80,7 +89,7 @@ function NewsRow({ item }: { item: NewsItem }) {
   return (
     <Link href={`/news/${item.slug}`} className={styles.row}>
       <span className={styles.thumb}>
-        {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <MapIcon name="news" size={24} />}
+        {item.cover_url ? <img src={newsThumb(item.cover_url)} alt="" loading="lazy" /> : <MapIcon name="news" size={24} />}
       </span>
       <span className={styles.rowBody}>
         <span className={styles.rowTitle}>{item.title}</span>

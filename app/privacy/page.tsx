@@ -5,21 +5,21 @@ import AnalyticsPreferences from '@/components/AnalyticsPreferences';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'Informativa sulla privacy ai sensi dell\'Art. 13 GDPR per Chrispy Maps (maps.chrispybmx.com). Titolare: Christian Ceresato.',
+    'Informativa sulla privacy ai sensi dell\'Art. 13 GDPR per RideLokals (maps.chrispybmx.com). Titolare: Christian Ceresato.',
   alternates: { canonical: 'https://maps.chrispybmx.com/privacy' },
   openGraph: {
-    title: 'Privacy Policy | Chrispy Maps',
+    title: 'Privacy Policy | RideLokals',
     description:
       'Informativa sulla privacy ai sensi dell\'Art. 13 Regolamento UE 2016/679 (GDPR).',
     url: 'https://maps.chrispybmx.com/privacy',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Privacy Policy | Chrispy Maps',
+    title: 'Privacy Policy | RideLokals',
     description:
       'Informativa sulla privacy ai sensi dell\'Art. 13 Regolamento UE 2016/679 (GDPR).',
   },
@@ -51,11 +51,9 @@ const styles = {
   } as React.CSSProperties,
 
   h1: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 36,
-    color: 'var(--orange)',
+    font: 'var(--type-page)', letterSpacing: '-.01em',
+    color: 'var(--bone)',
     margin: '24px 0 8px',
-    lineHeight: 1.1,
   } as React.CSSProperties,
 
   subtitle: {
@@ -74,16 +72,13 @@ const styles = {
   } as React.CSSProperties,
 
   h2: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 22,
-    color: 'var(--orange)',
+    font: 'var(--type-section)',
+    color: 'var(--bone)',
     marginBottom: 14,
-    
   } as React.CSSProperties,
 
   h3: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 17,
+    font: 'var(--type-item)',
     color: 'var(--bone)',
     marginTop: 18,
     marginBottom: 8,
@@ -193,9 +188,27 @@ const dataRows = [
   },
   {
     trattamento: 'Invio spot',
-    dati: '@username, coordinate GPS dello spot, citta e paese, foto (metadati EXIF/GPS rimossi automaticamente al caricamento), descrizione',
+    dati: '@username, coordinate GPS dello spot, città e paese, foto (metadati EXIF/GPS rimossi automaticamente al caricamento), descrizione',
     base: 'Art. 6(1)(b): esecuzione contratto',
     durata: 'Durata pubblicazione dello spot',
+  },
+  {
+    trattamento: 'Commenti, voti, mi piace e segnalazioni sullo stato',
+    dati: '@username, testo o voto, spot e data. Commenti, eventi, post e foto sono pubblici',
+    base: 'Art. 6(1)(b): esecuzione contratto',
+    durata: 'Fino alla cancellazione dell’account; i commenti restano senza nome dell’autore',
+  },
+  {
+    trattamento: 'Spot salvati',
+    dati: 'Elenco degli spot salvati, visibile solo a te',
+    base: 'Art. 6(1)(b): esecuzione contratto',
+    durata: 'Fino alla rimozione o alla cancellazione dell’account',
+  },
+  {
+    trattamento: 'Segnalazioni di contenuti',
+    dati: 'Pagina segnalata, motivo, dettagli e, se li lasci, nome ed email',
+    base: 'Art. 6(1)(c) e (f): obblighi di legge e legittimo interesse a tenere pulita la mappa',
+    durata: 'Per il tempo necessario a gestire la segnalazione',
   },
   {
     trattamento: 'Comunicazioni di servizio',
@@ -223,8 +236,8 @@ const dataRows = [
   },
   {
     trattamento: 'Email di moderazione',
-    dati: 'Email utente',
-    base: 'Art. 6(1)(b): esecuzione contratto',
+    dati: 'Email utente, contenuto rifiutato o rimosso e motivo',
+    base: 'Art. 6(1)(b) e (c): esecuzione contratto e obblighi di legge',
     durata: 'Durata account',
   },
   {
@@ -273,7 +286,7 @@ export default function PrivacyPage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>1. Titolare del trattamento</h2>
           <p style={styles.p}>
-            Il titolare del trattamento dei dati personali e:
+            Il titolare del trattamento dei dati personali è:
           </p>
           <p style={{ ...styles.p, fontWeight: 600 }}>
             Christian Ceresato
@@ -289,18 +302,18 @@ export default function PrivacyPage() {
             <a href="https://maps.chrispybmx.com" style={styles.link}>
               maps.chrispybmx.com
             </a>{' '}
-            (di seguito &quot;Chrispy Maps&quot; o &quot;il Servizio&quot;)
+            (di seguito &quot;RideLokals&quot; o &quot;il Servizio&quot;)
           </p>
         </section>
 
         {/* -------------------------------------------------------- */}
-        {/*  2. Dati raccolti e finalita                              */}
+        {/*  2. Dati raccolti e finalità                              */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
           <h2 style={styles.h2}>2. Dati raccolti e finalità</h2>
           <p style={styles.p}>
-            Chrispy Maps raccoglie e tratta i seguenti dati personali per le
-            finalita indicate, con le relative basi giuridiche e periodi di
+            RideLokals raccoglie e tratta i seguenti dati personali per le
+            finalità indicate, con le relative basi giuridiche e periodi di
             conservazione:
           </p>
 
@@ -391,7 +404,7 @@ export default function PrivacyPage() {
               <strong>OpenStreetMap Foundation</strong> (Regno Unito): servizio
               di geocoding Nominatim: quando cerchi un luogo o selezioni una
               posizione, le relative coordinate vengono inviate a
-              nominatim.openstreetmap.org per ottenere il nome di citta e paese.
+              nominatim.openstreetmap.org per ottenere il nome di città e paese.
               Fornisce inoltre parte delle mappe di sfondo (tile.openstreetmap.org).
               Nessun dato identificativo (email, username) viene trasmesso.
             </li>
@@ -404,24 +417,24 @@ export default function PrivacyPage() {
             </li>
             <li style={styles.li}>
               <strong>Brevo</strong>: fornitore email alternativo previsto dal codice,
-              utilizzato solo se configurato dal gestore. La configurazione puo
+              utilizzato solo se configurato dal gestore. La configurazione può
               prevedere anche una copia verso questo fornitore.
             </li>
             <li style={styles.li}>
               <strong>Upstash</strong>: limiti tecnici delle richieste, quando
-              configurato; non e un sistema di session replay.
+              configurato; non è un sistema di session replay.
             </li>
             <li style={styles.li}>
               <strong>YouTube</strong> (Google Ireland Limited, Irlanda): video
               incorporati nelle pagine delle notizie e, quando presente, nella
               scheda di uno spot. Usiamo il dominio youtube-nocookie.com, che non
-              installa cookie di profilazione finche non avvii il video; al
+              installa cookie di profilazione finché non avvii il video; al
               caricamento del riquadro l&apos;indirizzo IP raggiunge comunque
               Google.
             </li>
           </ul>
           <p style={styles.p}>
-            I dati non vengono venduti, ceduti o diffusi a terzi per finalita
+            I dati non vengono venduti, ceduti o diffusi a terzi per finalità
             di marketing.
           </p>
         </section>
@@ -434,7 +447,7 @@ export default function PrivacyPage() {
           <p style={styles.p}>
             Alcuni sub-responsabili hanno sede negli Stati Uniti. I trasferimenti
             di dati personali verso gli USA avvengono sulla base di garanzie
-            adeguate, in conformita al Capo V del GDPR:
+            adeguate, in conformità al Capo V del GDPR:
           </p>
           <ul style={styles.ul}>
             <li style={styles.li}>
@@ -456,7 +469,7 @@ export default function PrivacyPage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>5. Diritti dell&apos;interessato</h2>
           <p style={styles.p}>
-            In qualita di interessato, hai il diritto di:
+            In qualità di interessato, hai il diritto di:
           </p>
           <ul style={styles.ul}>
             <li style={styles.li}>
@@ -476,7 +489,7 @@ export default function PrivacyPage() {
               in determinate circostanze
             </li>
             <li style={styles.li}>
-              <strong>Portabilita</strong> (Art. 20): ricevere i tuoi dati in
+              <strong>Portabilità</strong> (Art. 20): ricevere i tuoi dati in
               formato strutturato e leggibile da dispositivo automatico
             </li>
             <li style={styles.li}>
@@ -501,7 +514,7 @@ export default function PrivacyPage() {
           </p>
           <p style={styles.label}>
             Il titolare risponde entro 30 giorni dalla ricezione della richiesta,
-            prorogabili di ulteriori 60 giorni in caso di complessita, con
+            prorogabili di ulteriori 60 giorni in caso di complessità, con
             comunicazione motivata.
           </p>
         </section>
@@ -513,7 +526,7 @@ export default function PrivacyPage() {
           <h2 style={styles.h2}>6. Reclamo al Garante</h2>
           <p style={styles.p}>
             Se ritieni che il trattamento dei tuoi dati personali violi il GDPR,
-            hai diritto di proporre reclamo all&apos;autorita di controllo competente:
+            hai diritto di proporre reclamo all&apos;autorità di controllo competente:
           </p>
           <p style={{ ...styles.p, fontWeight: 600 }}>
             Garante per la protezione dei dati personali
@@ -540,15 +553,15 @@ export default function PrivacyPage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>7. Minori</h2>
           <p style={styles.p}>
-            Il Servizio e riservato a utenti di almeno{' '}
-            <strong>14 anni di eta</strong>, in conformita all&apos;Art. 2-quinquies
+            Il Servizio è riservato a utenti di almeno{' '}
+            <strong>14 anni di età</strong>, in conformità all&apos;Art. 2-quinquies
             del D.lgs. 196/2003 (Codice Privacy), come modificato dal D.lgs.
             101/2018.
           </p>
           <p style={styles.p}>
             Il titolare non raccoglie consapevolmente dati personali di soggetti
-            di eta inferiore ai 14 anni. Qualora venisse a conoscenza di tale
-            circostanza, provvedera alla cancellazione immediata dei dati.
+            di età inferiore ai 14 anni. Qualora venisse a conoscenza di tale
+            circostanza, provvederà alla cancellazione immediata dei dati.
           </p>
         </section>
 
@@ -558,7 +571,7 @@ export default function PrivacyPage() {
         <section id="cookie" style={styles.section}>
           <h2 style={styles.h2}>8. Cookie e tecnologie locali</h2>
           <p style={styles.p}>
-            Chrispy Maps utilizza esclusivamente{' '}
+            RideLokals utilizza esclusivamente{' '}
             <strong>cookie tecnici e necessari</strong> per il funzionamento del
             servizio. Non vengono utilizzati cookie di profilazione, tracciamento
             o di terze parti a fini pubblicitari. Le statistiche delle visite
@@ -572,7 +585,7 @@ export default function PrivacyPage() {
                 <tr>
                   <th style={styles.th}>Nome</th>
                   <th style={styles.th}>Tipo</th>
-                  <th style={styles.th}>Finalita</th>
+                  <th style={styles.th}>Finalità</th>
                   <th style={styles.th}>Durata</th>
                 </tr>
               </thead>
@@ -605,7 +618,7 @@ export default function PrivacyPage() {
 
           <h3 style={styles.h3}>Archiviazione sul dispositivo</h3>
           <p style={styles.p}>
-            Chrispy Maps utilizza il localStorage del browser per salvare
+            RideLokals utilizza il localStorage del browser per salvare
             preferenze dell&apos;interfaccia e l’avvenuta chiusura dell’avviso cookie.
             I preferiti salvati senza account restano nel browser e possono essere
             sincronizzati con l’account quando accedi. Lo stato di esplorazione
@@ -613,7 +626,7 @@ export default function PrivacyPage() {
             questi dati dalle impostazioni del browser; la cancellazione locale
             non elimina automaticamente i dati già sincronizzati con l’account.
           </p>
-          <p style={styles.p}>Le bozze degli spot, comprese le fotografie selezionate, sono conservate in IndexedDB sul dispositivo e separate per account. Sono recuperabili per sette giorni; una bozza scaduta viene eliminata alla successiva apertura. Puoi eliminarle dal modulo “Aggiungi spot” o dalle impostazioni del browser. Il link di una selezione “Da girare” contiene gli identificativi degli spot scelti, senza il nome del tuo account: chi lo riceve può inoltrarlo.</p>
+          <p style={styles.p}>Le bozze degli spot, comprese le fotografie selezionate, sono conservate in IndexedDB sul dispositivo e separate per account. Se compili uno spot prima di accedere, la bozza resta sul dispositivo e passa all’account con cui accedi per inviarla. Sono recuperabili per sette giorni; una bozza scaduta viene eliminata alla successiva apertura. Puoi eliminarle dal modulo “Aggiungi spot” o dalle impostazioni del browser. Il link di una selezione “Da girare” contiene gli identificativi degli spot scelti, senza il nome del tuo account: chi lo riceve può inoltrarlo.</p>
         </section>
 
         {/* -------------------------------------------------------- */}
@@ -622,8 +635,8 @@ export default function PrivacyPage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>9. Ultimo aggiornamento</h2>
           <p style={styles.p}>
-            La presente informativa e stata aggiornata l&apos;ultima volta a{' '}
-            <strong>2 ottobre 2026</strong>.
+            La presente informativa è stata aggiornata l&apos;ultima volta a{' '}
+            <strong>25 dicembre 2026</strong>.
           </p>
           <p style={styles.p}>
             Il titolare si riserva il diritto di modificare la presente

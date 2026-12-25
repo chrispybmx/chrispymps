@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import { JAM_ROMA, JAM_SPOTS, getJamState, type JamState } from '@/lib/jamroma';
 import { useUser } from '@/hooks/useUser';
 import { createPresenceSession, type PresenceSession } from '@/lib/jamroma-presence-client';
+import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 /* ═══════════════════════════════════════════════
    Poster palette
@@ -526,7 +527,7 @@ export default function JamRomaClient() {
               fontFamily: 'var(--font-mono)', fontSize: 13, color: `${C.cream}90`,
               textAlign: 'center', lineHeight: 1.6, margin: '0 0 8px',
             }}>
-              La tua posizione sara visibile agli altri rider sulla mappa della jam.
+              Sulla mappa della jam chiunque vede in che zona sei, con circa 100 metri di approssimazione.
             </p>
             <p style={{
               fontFamily: 'var(--font-mono)', fontSize: 11, color: `${C.cream}50`,
@@ -610,11 +611,11 @@ function EventMap({ spots, riders, sharing, sharingError, onStartSharing, onStop
         center: [JAM_ROMA.center.lat, JAM_ROMA.center.lon],
         zoom: 15,
         zoomControl: false,
-        attributionControl: false,
       });
 
       // OSM tiles con filtro CSS poster (affidabile, no API key)
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer(OSM_TILES, {
+        attribution: OSM_CREDIT,
         maxZoom: 19,
         className: 'jam-map-tiles',
       }).addTo(map);

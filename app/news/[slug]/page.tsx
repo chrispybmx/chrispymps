@@ -67,7 +67,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   const url         = `${APP_CONFIG.url}/news/${article.slug}`;
   const title       = article.title;
-  const description = article.excerpt ?? `Leggi "${article.title}" su Chrispy Maps: news BMX, skate e scooter dall'Italia.`;
+  const description = article.excerpt ?? `Leggi "${article.title}" su RideLokals: news BMX, skate e scooter dall'Italia.`;
   const tags        = article.tags ? article.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
   const coverImg    = article.cover_url ?? '/opengraph-image';
   const publishedAt = article.published_at ?? article.created_at;
@@ -87,7 +87,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       url,
       title,
       description,
-      siteName:      'Chrispy Maps',
+      siteName:      'RideLokals',
       locale:        'it_IT',
       publishedTime: publishedAt,
       modifiedTime:  article.created_at,
@@ -139,7 +139,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
     }],
     publisher: {
       '@type': 'Organization',
-      name:    'Chrispy Maps',
+      name:    'RideLokals',
       url:     APP_CONFIG.url,
       logo: {
         '@type': 'ImageObject',
@@ -208,12 +208,12 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
 
         // Heading
         if (trimmed.startsWith('# ')) return (
-          <h2 key={i} style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: 'var(--orange)', margin: '28px 0 10px', lineHeight: 1.3 }}>
+          <h2 key={i} style={{ font: 'var(--type-section)', color: 'var(--bone)', margin: '28px 0 10px' }}>
             {trimmed.slice(2)}
           </h2>
         );
         if (trimmed.startsWith('## ')) return (
-          <h3 key={i} style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--bone)', margin: '22px 0 8px', lineHeight: 1.3 }}>
+          <h3 key={i} style={{ font: 'var(--type-item)', color: 'var(--bone)', margin: '22px 0 8px' }}>
             {trimmed.slice(3)}
           </h3>
         );
@@ -268,27 +268,15 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }}
       />
-      <header className={styles.header} style={{ maxWidth: 680, display: 'flex', justifyContent: 'space-between' }}>
+      <header className={styles.header} style={{ maxWidth: 780, display: 'flex', justifyContent: 'space-between' }}>
         {article.post_type === 'request'
           ? <Link href="/cerca-spot" className={styles.back}>← Cerca spot</Link>
           : <Link href="/news" className={styles.back}>← Community</Link>}
         <Link href="/" className={styles.back}>Mappa</Link>
       </header>
 
-      {/* Cover */}
-      {article.cover_url && (
-        <div className="news-cover-wrap" style={{ width: '100%', maxHeight: 420, overflow: 'hidden', position: 'relative' }}>
-          <img
-            className="news-cover-img"
-            src={article.cover_url}
-            alt={article.title}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
-        </div>
-      )}
-
       {/* Content */}
-      <div className="news-content-wrap" style={{ maxWidth: 680, margin: '0 auto', padding: '32px 20px 60px' }}>
+      <div className="news-content-wrap" style={{ maxWidth: 780, margin: '0 auto', padding: '32px 20px 60px' }}>
 
         {/* Meta */}
         <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -297,11 +285,6 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
               {date}
             </span>
           )}
-          {tags.map(t => (
-            <span key={t} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', border: '1px solid rgba(255,106,0,0.3)', borderRadius: 8, padding: '1px 7px' }}>
-              #{t}
-            </span>
-          ))}
         </div>
 
         {/* Request badge */}
@@ -326,12 +309,9 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
 
         {/* Title */}
         <h1 style={{
-          fontFamily: 'var(--font-heading)',
-          fontSize: 'clamp(32px, 6vw, 44px)',
-          fontWeight: 700,
+          font: 'var(--type-page)', letterSpacing: '-.01em',
           color: 'var(--bone)',
           margin: '20px 0 12px',
-          lineHeight: 1.1,
         }}>
           {article.title}
         </h1>
@@ -348,8 +328,17 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
           </p>
         )}
 
-        {/* Divider */}
-        <div style={{ height: 1, background: 'var(--gray-700)', marginBottom: 28 }} />
+        {/* Cover */}
+        {article.cover_url && (
+          <div className="news-cover-wrap" style={{ width: '100%', maxHeight: 420, marginBottom: 32, borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
+            <img
+              className="news-cover-img"
+              src={article.cover_url}
+              alt={article.title}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          </div>
+        )}
 
         {/* Body */}
         <div>
@@ -358,6 +347,13 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
             : <p style={{ color: 'var(--gray-400)', fontFamily: 'var(--font-mono)', fontSize: 15 }}>Nessun contenuto disponibile.</p>
           }
         </div>
+
+        {/* Tag */}
+        {tags.length > 0 && (
+          <div style={{ display: 'flex', gap: '4px 12px', flexWrap: 'wrap', margin: '32px 0 0' }}>
+            {tags.map(t => <span key={t} style={{ fontSize: 14, color: 'var(--gray-400)' }}>#{t}</span>)}
+          </div>
+        )}
 
         {/* Extra photos */}
         {article.news_photos && article.news_photos.length > 0 && (

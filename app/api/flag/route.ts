@@ -1,59 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabase';
+import { reportedPath, REPORT_REASONS } from '@/lib/report';
+import { sendReportNotification, sendReportReceipt } from '@/lib/email';
 
+/* Segnalazione di un contenuto (art. 16 DSA): dove si trova, perche' viola le
+   regole o la legge, contatto e dichiarazione di buona fede. Nome ed email
+   restano facoltativi: chi segnala una cosa grave non deve per forza esporsi. */
 const Schema = z.object({
-  spot_id:        z.string().uuid(),
-  reason:         z.string().min(3).max(200),
-  details:        z.string().max(500).optional(),
-  reporter_email: z.string().email().max(254).optional(),
+  url:            z.string().trim().min(1).max(500),
+  reason:         z.enum(REPORT_REASONS),
+  details:        z.string().trim().min(10).max(2000),
+  reporter_name:  z.string().trim().max(100).optional(),
+  reporter_email: z.string().trim().email().max(254).optional(),
+  good_faith:     z.literal(true),
 });
 
+const failed = () => NextResponse.json({ ok: false, error: 'Segnalazione non salvata. Riprova o scrivimi per email.' }, { status: 500 });
+
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => ({}));
-  const result = Schema.safeParse(body);
-  if (!result.success) {
-    return NextResponse.json({ ok: false, error: 'Dati non validi' }, { status: 422 });
-  }
+  const parsed = Schema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ ok: false, error: 'Controlla i campi obbligatori.' }, { status: 422 });
+  const report = parsed.data;
+
+  const path = reportedPath(report.url, req.nextUrl.host);
+  if (!path) return NextResponse.json({ ok: false, error: 'Il link deve essere di una pagina di RideLokals.' }, { status: 422 });
 
   const supabase = supabaseAdmin();
-
-  // Try to identify logged-in user (optional — flag works for anon too)
-  let reporterUserId: string | null = null;
-  const auth = req.headers.get('Authorization');
-  if (auth?.startsWith('Bearer ')) {
-    const { data: { user } } = await supabase.auth.getUser(auth.slice(7));
-    if (user) reporterUserId = user.id;
+  let spotId: string | null = null;
+  const slug = path.match(/^\/map\/spot\/([^/]+)$/)?.[1];
+  if (slug) {
+    const { data, error } = await supabase.from('spots').select('id').eq('slug', decodeURIComponent(slug)).maybeSingle();
+    if (error) return failed();
+    spotId = data?.id ?? null;
   }
 
-  // Verifica che lo spot esista (evita insert orphan su spot_id inesistente)
-  const { data: spotExists, error: lookupError } = await supabase
-    .from('spots')
-    .select('id')
-    .eq('id', result.data.spot_id)
-    .maybeSingle();
-
-  if (lookupError) {
-    return NextResponse.json({ ok: false, error: 'Errore interno. Riprova.' }, { status: 500 });
-  }
-
-  if (!spotExists) {
-    // Risposta generica per non rivelare info sullo spot
-    return NextResponse.json({ ok: true }, { status: 201 });
-  }
-
+  const details = `Pagina: ${path}\nNome: ${report.reporter_name || 'non indicato'}\n\n${report.details}`;
   const { error } = await supabase.from('flags').insert({
-    spot_id:        result.data.spot_id,
-    reason:         result.data.reason,
-    details:        result.data.details ?? null,
-    reporter_email: result.data.reporter_email ?? null,
-    ...(reporterUserId ? { reporter_user_id: reporterUserId } : {}),
+    spot_id: spotId, reason: report.reason, details, reporter_email: report.reporter_email || null,
   });
+  if (error) { console.error('[flag] DB error:', error.message); return failed(); }
 
-  if (error) {
-    console.error('[flag] DB error:', error.message);
-    return NextResponse.json({ ok: false, error: 'Errore interno. Riprova.' }, { status: 500 });
-  }
+  // Attese: su serverless una promise lasciata indietro si perde. La segnalazione e' gia' salvata.
+  const mails = await Promise.allSettled([
+    sendReportNotification({ reason: report.reason, details }),
+    report.reporter_email ? sendReportReceipt(report.reporter_email) : Promise.resolve(),
+  ]);
+  for (const mail of mails) if (mail.status === 'rejected') console.error('[flag] email non inviata');
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }

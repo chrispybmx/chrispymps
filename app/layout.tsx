@@ -21,12 +21,12 @@ const barlowText = Barlow({ weight: ['400', '500', '600', '700'], subsets: ['lat
 
 export const metadata: Metadata = {
   title: {
-    template: `%s | Chrispy Maps`,
-    default:  `Chrispy Maps: mappa spot BMX, skate e scooter`,
+    template: `%s | RideLokals`,
+    default:  `RideLokals: mappa spot BMX, skate e scooter`,
   },
   description: APP_CONFIG.description,
   metadataBase:    new URL(APP_CONFIG.url),
-  applicationName: 'Chrispy Maps',
+  applicationName: 'RideLokals',
   keywords: [
     // Core sport keywords
     'spot BMX Italia', 'skatepark Italia', 'spot scooter Italia',
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     'dove fare BMX', 'dove andare con lo scooter', 'dove skate in Italia',
     'trovare spot skate', 'skatepark vicino a me', 'park scooter vicino a me',
     // Brand
-    'Chrispy BMX', 'Chrispy Maps', 'chrispy maps',
+    'Chrispy BMX', 'RideLokals', 'Ride Lokals', 'Chrispy Maps',
   ],
   authors:  [{ name: 'Chrispy BMX', url: APP_CONFIG.url }],
   creator:  'Chrispy BMX',
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     type:        'website',
     locale:      'it_IT',
     url:         APP_CONFIG.mapUrl,
-    siteName:    'Chrispy Maps',
+    siteName:    'RideLokals',
     // Titolo dell'anteprima quando il sito viene condiviso in chat (WhatsApp,
     // Telegram, Instagram): e' la riga piu' visibile della card, quindi porta la
     // firma del progetto invece della descrizione tecnica.
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
       url:    '/opengraph-image',
       width:  1200,
       height: 630,
-      alt:    'Chrispy Maps, la mappa freestyle: spot BMX, skatepark e spot scooter',
+      alt:    'RideLokals, la mappa freestyle: spot BMX, skatepark e spot scooter',
     }],
   },
   twitter: {
@@ -100,8 +100,8 @@ const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   '@id': `${APP_CONFIG.url}/#website`,
-  name: 'Chrispy Maps',
-  alternateName: ['Chrispy Maps', 'Chrispy BMX Maps'],
+  name: 'RideLokals',
+  alternateName: ['Ride Lokals', 'Chrispy Maps', 'Chrispy BMX Maps'],
   url: APP_CONFIG.url,
   description: APP_CONFIG.description,
   inLanguage: 'it-IT',
@@ -129,7 +129,7 @@ const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   '@id': `${APP_CONFIG.url}/#organization`,
-  name: 'Chrispy Maps',
+  name: 'RideLokals',
   alternateName: 'Chrispy BMX',
   url: APP_CONFIG.url,
   logo: `${APP_CONFIG.url}/opengraph-image`,

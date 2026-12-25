@@ -42,6 +42,7 @@ export default async function AdminPage() {
 
   const pendingSpots = await getPendingSpots();
   const photoChecks = await getPhotoChecks(pendingSpots.map((s) => s.id));
+  const { count: openReports } = await supabaseAdmin().from('flags').select('id', { count: 'exact', head: true }).eq('resolved', false);
 
-  return <>{process.env.SESSION_INVITES_ENABLED === 'true' && <nav style={{padding:'14px 24px',borderBottom:'1px solid #383634'}}><Link href="/admin/session-reports" prefetch={false} style={{color:'var(--orange)'}}>Segnalazioni session →</Link></nav>}<AdminDashboard initialSpots={pendingSpots} photoChecks={photoChecks} /></>;
+  return <><nav style={{display:'flex',flexWrap:'wrap',gap:'8px 24px',padding:'14px 24px',borderBottom:'1px solid #383634'}}><Link href="/admin/segnalazioni" prefetch={false} style={{color:'var(--orange)'}}>Segnalazioni{openReports ? ` (${openReports})` : ''} →</Link>{process.env.SESSION_INVITES_ENABLED === 'true' && <Link href="/admin/session-reports" prefetch={false} style={{color:'var(--orange)'}}>Segnalazioni session →</Link>}</nav><AdminDashboard initialSpots={pendingSpots} photoChecks={photoChecks} /></>;
 }

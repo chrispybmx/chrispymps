@@ -25,7 +25,7 @@ export default function PreferiteClient() {
     if (!shareSelection.size) return;
     const url = window.location.origin + sharedSpotsPath([...shareSelection]);
     try {
-      if (navigator.share) await navigator.share({ title: 'Spot da girare · Chrispy Maps', url });
+      if (navigator.share) await navigator.share({ title: 'Spot da girare · RideLokals', url });
       else { await navigator.clipboard.writeText(url); setShareMessage(text('Link copiato.', 'Link copied.')); }
     } catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setShareMessage(text('Non riesco a condividere il link. Riprova.', 'Could not share the link. Try again.')); }
   }

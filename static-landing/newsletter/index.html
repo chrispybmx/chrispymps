@@ -156,7 +156,7 @@
       <p style="font-size:12px;color:var(--gray-400);margin-top:12px;line-height:1.5">Iscrivendoti accetti di ricevere la newsletter di ChrispyBMX. Useremo la tua email solo per inviarti aggiornamenti BMX. Puoi disiscriverti in qualsiasi momento tramite il link presente in ogni email. Leggi la <a href="https://www.iubenda.com/privacy-policy/84160410" target="_blank" rel="noopener" style="color:var(--orange)">Privacy Policy</a>.</p>
       <label class="checkbox">
         <input id="nl-consent" type="checkbox" />
-        <span>Ho almeno 16 anni e desidero ricevere via email la newsletter BMX di Chrispy Maps. Posso revocare il consenso in qualsiasi momento dal profilo o dal link in ogni newsletter. Ho letto l’informativa privacy.</span>
+        <span>Ho almeno 16 anni e desidero ricevere via email la newsletter BMX di RideLokals. Posso revocare il consenso in qualsiasi momento dal profilo o dal link in ogni newsletter. Ho letto l’informativa privacy.</span>
       </label>
       <p class="msg" id="nl-msg" aria-live="polite">Tre minuti di lettura. Zero spam. Disiscrizione con un click.</p>
     </form>
@@ -240,7 +240,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // consentVersion: tenere uguale a NEWSLETTER_CONSENT_VERSION in lib/newsletter-consent.ts
-      body: JSON.stringify({ email: email, source: 'newsletter', consent: true, over16: true, consentVersion: '2026-09-26-v1' }),
+      body: JSON.stringify({ email: email, source: 'newsletter', consent: true, over16: true, consentVersion: '2026-12-25-v2' }),
     })
     .then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (data) {

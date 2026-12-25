@@ -15,21 +15,21 @@ export const metadata: Metadata = {
     'pumptrack Italia', 'street spot skate', 'park scooter Italia', 'skatepark vicino a me',
   ],
   openGraph: {
-    title: 'Skate Maps Italia | Chrispy Maps',
+    title: 'Skate Maps Italia | RideLokals',
     description: 'Trova skatepark, bowl, street spot e pumptrack in tutta Italia.',
     url,
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Skate Maps Italia | Chrispy Maps' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Skate Maps Italia | RideLokals' },
 };
 
 const FAQ = [
   {
     q: 'Come trovo uno skatepark vicino a me?',
-    a: 'Apri la mappa su Chrispy Maps, attiva la geolocalizzazione e filtra per tipo "Park". Vedrai tutti gli skatepark verificati nella tua zona.',
+    a: 'Apri la mappa su RideLokals, attiva la geolocalizzazione e filtra per tipo "Park". Vedrai tutti gli skatepark verificati nella tua zona.',
   },
   {
     q: 'Posso aggiungere uno spot alla mappa?',
@@ -37,10 +37,10 @@ const FAQ = [
   },
   {
     q: 'La mappa include anche bowl e pumptrack?',
-    a: 'S\u00ec, Chrispy Maps include bowl, pumptrack, street spot, rail, ledge, gap, plaza, trail e DIY oltre ai classici skatepark.',
+    a: 'S\u00ec, RideLokals include bowl, pumptrack, street spot, rail, ledge, gap, plaza, trail e DIY oltre ai classici skatepark.',
   },
   {
-    q: 'Chrispy Maps \u00e8 gratuito?',
+    q: 'RideLokals \u00e8 gratuito?',
     a: 'Completamente gratuito, senza pubblicit\u00e0. \u00c8 un progetto indipendente della community BMX italiana.',
   },
 ];
@@ -76,7 +76,7 @@ export default function SkateMapPage() {
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '32px 20px 60px' }}>
 
         {/* Hero */}
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'clamp(34px, 5vw, 40px)', color: 'var(--bone)', margin: '0 0 12px', lineHeight: 1.2 }}>
+        <h1 style={{ font: 'var(--type-page)', letterSpacing: '-.01em', color: 'var(--bone)', margin: '0 0 12px' }}>
           Skate Maps Italia
         </h1>
         <p style={{ color: 'var(--gray-400)', fontSize: 16, lineHeight: 1.7, margin: '0 0 32px', maxWidth: 560 }}>
@@ -96,7 +96,7 @@ export default function SkateMapPage() {
 
         {/* Spot types */}
         <section style={{ marginBottom: 40 }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--bone)', margin: '0 0 16px' }}>
+          <h2 style={{ font: 'var(--type-section)', color: 'var(--bone)', margin: '0 0 16px' }}>
             Tipi di spot
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
@@ -117,7 +117,7 @@ export default function SkateMapPage() {
 
         {/* Cities grid */}
         <section style={{ marginBottom: 40 }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--bone)', margin: '0 0 16px' }}>
+          <h2 style={{ font: 'var(--type-section)', color: 'var(--bone)', margin: '0 0 16px' }}>
             Spot per città
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
@@ -136,13 +136,13 @@ export default function SkateMapPage() {
 
         {/* FAQ */}
         <section style={{ marginBottom: 40 }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--bone)', margin: '0 0 16px' }}>
+          <h2 style={{ font: 'var(--type-section)', color: 'var(--bone)', margin: '0 0 16px' }}>
             Domande frequenti
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {FAQ.map((f, i) => (
               <div key={i} style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: '16px 18px' }}>
-                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: 15, color: 'var(--bone)', margin: '0 0 8px', lineHeight: 1.3 }}>
+                <h3 style={{ font: 'var(--type-item)', color: 'var(--bone)', margin: '0 0 8px' }}>
                   {f.q}
                 </h3>
                 <p style={{ color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.6, margin: 0 }}>

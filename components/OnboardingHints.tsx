@@ -98,7 +98,7 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
         }}
       />
 
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Benvenuto su Chrispy Maps" style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Benvenuto su RideLokals" style={{
         position: 'fixed',
         bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))',
         left: '50%',
@@ -107,34 +107,34 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
         width: 'calc(100% - 40px)',
         maxWidth: 340,
         background: 'var(--gray-800)',
-        border: '2px solid var(--orange)',
+        border: '1px solid var(--gray-600)',
         borderRadius: 8,
         maxHeight: 'calc(100dvh - 120px)', overflowY: 'auto',
-        padding: '22px 20px 20px',
+        padding: 20,
         animation: 'slideUp 0.3s ease-out',
         boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
       }}>
 
         {/* Il numero è il messaggio */}
         <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 44, lineHeight: 1,
-          color: 'var(--orange)', textAlign: 'center', fontWeight: 600,
+          fontFamily: 'var(--font-heading)', fontSize: 48, lineHeight: 1,
+          color: 'var(--orange)', fontWeight: 700,
           fontVariantNumeric: 'tabular-nums',
         }}>
           {totalSpots}
         </div>
         <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 12,
-          color: 'var(--gray-400)', textAlign: 'center',
+          fontFamily: 'var(--font-mono)', fontSize: 14,
+          color: 'var(--gray-400)',
           marginTop: 4, letterSpacing: 0,
         }}>
           spot mappati dai rider
         </div>
 
         <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 13,
-          color: 'var(--bone)', textAlign: 'center',
-          lineHeight: 1.6, margin: '16px 0 18px',
+          fontFamily: 'var(--font-mono)', fontSize: 16,
+          color: 'var(--bone)',
+          lineHeight: 1.5, margin: '16px 0 20px',
         }}>
           {hasNearest ? (
             <>
@@ -153,58 +153,30 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
         <div style={{ display: 'flex', gap: 8 }}>
           {hasNearest ? (
             <>
-              <button onClick={dismiss} style={{
-                flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12,
-                padding: '11px', border: '1px solid var(--gray-600)',
-                borderRadius: 6, background: 'transparent',
-                color: 'var(--gray-400)', cursor: 'pointer',
-              }}>
+              <button onClick={dismiss} className="btn-secondary" style={{ flex: 1, minHeight: 44 }}>
                 Esploro
               </button>
               <button
                 onClick={() => { dismiss(); onGoToNearest!(); }}
-                style={{
-                  flex: 2, fontFamily: 'var(--font-mono)', fontSize: 12,
-                  padding: '11px', border: 'none',
-                  borderRadius: 6, background: 'var(--orange)',
-                  color: '#000', cursor: 'pointer', fontWeight: 600,
-                  
-                }}
+                className="btn-primary" style={{ flex: 2, minHeight: 44 }}
               >
                 Portami lì
               </button>
             </>
           ) : onAttivaPosizione ? (
             <>
-              <button onClick={dismiss} style={{
-                flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12,
-                padding: '11px', border: '1px solid var(--gray-600)',
-                borderRadius: 6, background: 'transparent',
-                color: 'var(--gray-400)', cursor: 'pointer',
-              }}>
+              <button onClick={dismiss} className="btn-secondary" style={{ flex: 1, minHeight: 44 }}>
                 Esploro
               </button>
               <button
                 onClick={() => { dismiss(); onAttivaPosizione(); }}
-                style={{
-                  flex: 2, fontFamily: 'var(--font-mono)', fontSize: 12,
-                  padding: '11px', border: 'none',
-                  borderRadius: 6, background: 'var(--orange)',
-                  color: '#000', cursor: 'pointer', fontWeight: 600,
-                  
-                }}
+                className="btn-primary" style={{ flex: 2, minHeight: 44 }}
               >
                 Dove sono
               </button>
             </>
           ) : (
-            <button onClick={dismiss} style={{
-              flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12,
-              padding: '11px', border: 'none',
-              borderRadius: 6, background: 'var(--orange)',
-              color: '#000', cursor: 'pointer', fontWeight: 600,
-              
-            }}>
+            <button onClick={dismiss} className="btn-primary" style={{ flex: 2, minHeight: 44 }}>
               Apri la mappa
             </button>
           )}

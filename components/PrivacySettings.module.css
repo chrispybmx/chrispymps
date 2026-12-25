@@ -1,7 +1,7 @@
 .page { max-width:680px; margin:0 auto; padding:24px 20px calc(112px + env(safe-area-inset-bottom, 0px)); color:var(--bone); }
-.page h1 { font-size:32px; margin:24px 0; }
+.page h1 { font:var(--type-page); letter-spacing:-.01em; margin:24px 0; }
 .section { padding:24px 0; border-top:1px solid var(--gray-600); overflow-wrap:anywhere; }
-.section h2 { font-size:22px; margin:0 0 12px; }
+.section h2 { font:var(--type-section); margin:0 0 12px; }
 .section p { line-height:1.6; margin:12px 0; }
 .section a { color:var(--orange); text-underline-offset:3px; }
 .section button, .link { min-height:44px; max-width:100%; white-space:normal; }

@@ -119,7 +119,7 @@ export default function SetupUsernamePage() {
       <div style={{ width: '100%', maxWidth: 400 }}>
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: '#ff6a00', marginBottom: 8, }}>
+          <h1 style={{ font: 'var(--type-page)', letterSpacing: '-.01em', color: 'var(--bone)', marginBottom: 8 }}>
             Scegli il tuo username
           </h1>
           <p style={{ color: '#888', fontSize: 14, lineHeight: 1.6, margin: 0 }}>

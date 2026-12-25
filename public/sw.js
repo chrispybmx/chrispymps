@@ -1,4 +1,4 @@
-// Chrispy Maps Service Worker
+// RideLokals Service Worker
 //
 // Strategie: cache-first per gli asset, rete con ripiego offline per pagine e
 // dati della mappa, network-only per tutto il resto delle API.
@@ -7,12 +7,12 @@
 // riceve header CSP e le fetch qui dentro non sono ristrette. Il CSP della
 // pagina governa solo la registrazione (worker-src), non il traffico interno.
 
-const CACHE_VERSION = 'v9';
-const STATIC_CACHE  = `chrispymaps-static-${CACHE_VERSION}`;
-const MAP_CACHE     = `chrispymaps-map-${CACHE_VERSION}`;
-const PAGE_CACHE    = `chrispymaps-pages-${CACHE_VERSION}`;
-const DATA_CACHE    = `chrispymaps-data-${CACHE_VERSION}`;
-const PHOTO_CACHE   = `chrispymaps-photos-${CACHE_VERSION}`;
+const CACHE_VERSION = 'v10';
+const STATIC_CACHE  = `ridelokals-static-${CACHE_VERSION}`;
+const MAP_CACHE     = `ridelokals-map-${CACHE_VERSION}`;
+const PAGE_CACHE    = `ridelokals-pages-${CACHE_VERSION}`;
+const DATA_CACHE    = `ridelokals-data-${CACHE_VERSION}`;
+const PHOTO_CACHE   = `ridelokals-photos-${CACHE_VERSION}`;
 
 const CACHES_ATTIVE = [STATIC_CACHE, MAP_CACHE, PAGE_CACHE, DATA_CACHE, PHOTO_CACHE];
 
@@ -36,7 +36,8 @@ const MAX_PHOTO = 60;
 /* Le tile della mappa. Il tema chiaro (predefinito) usa OSM, quello scuro
    CARTO: prima c'era solo OSM, quindi chi mappava al buio non aveva cache. */
 function isTile(url) {
-  return url.hostname.endsWith('.tile.openstreetmap.org')
+  return url.hostname === 'tile.openstreetmap.org'
+      || url.hostname.endsWith('.tile.openstreetmap.org')
       || url.hostname.endsWith('.basemaps.cartocdn.com');
 }
 
@@ -172,7 +173,7 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data.json(); } catch { return; }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Chrispy Maps', {
+    self.registration.showNotification(data.title || 'RideLokals', {
       body:  data.body || 'Nuovo spot approvato vicino a te',
       icon:  '/icons/icon-192.png',
       badge: '/icons/icon-72.png',
@@ -328,7 +329,7 @@ function paginaOffline() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chrispy Maps — Offline</title>
+<title>RideLokals, offline</title>
 <style>
   body { background:#0a0a0a; color:#f3ead8; font-family:monospace; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; text-align:center; padding:20px; }
   h1 { color:#ff6a00; font-size:2.5rem; margin-bottom:0.5rem; }
@@ -338,8 +339,8 @@ function paginaOffline() {
 </head>
 <body>
   <div>
-    <h1>NO SIGNAL</h1>
-    <p>Sei offline.<br>Gli spot che hai gia' aperto restano disponibili.</p>
+    <h1>Sei offline</h1>
+    <p>Gli spot che hai gia' aperto restano disponibili.</p>
     <p><a href="/map">Torna alla mappa</a></p>
   </div>
 </body>

@@ -79,7 +79,7 @@ describe('session email worker eligibility and privacy',()=>{
 describe('session email delivery, idempotency and acknowledgement',()=>{
  it('uses a stable provider key and acknowledges only the claimed lease after sending',async()=>{
   expect(await run()).toBe('sent');expect(mock.getUserById).toHaveBeenCalledWith(RECIPIENT);
-  expect(mock.send).toHaveBeenCalledWith(expect.objectContaining({to:'synthetic-rider@example.test',subject:'Hai un invito a una session su Chrispy Maps'}),{idempotencyKey:'session-invite/'+INVITE});
+  expect(mock.send).toHaveBeenCalledWith(expect.objectContaining({to:'synthetic-rider@example.test',subject:'Hai un invito a una session su RideLokals'}),{idempotencyKey:'session-invite/'+INVITE});
   const payload=mock.send.mock.calls[0][0];expect(payload.text).toContain('https://example.test/messaggi?invite='+INVITE);expect(payload.text).toContain('disattivarli');expect(payload).not.toHaveProperty('html');
   expect(updates().at(-1)).toEqual({sent_at:NOW.toISOString(),locked_until:null,last_error:null,attempts:1});
   expect(outboxQueries().at(-1)?.calls).toContainEqual({method:'eq',args:['locked_until','2026-09-25T12:02:00.000Z']});

@@ -141,7 +141,7 @@ export default function SpotOwnerActions(props: Props) {
             <div className="bottom-sheet-handle" />
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
-              <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', margin: 0 }}>
+              <h2 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', margin: 0 }}>
                 {confirmDelete ? 'Elimina spot' : 'Modifica spot'}
               </h2>
               <button onClick={close} className="btn-ghost" aria-label="Chiudi" style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>

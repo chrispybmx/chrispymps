@@ -69,7 +69,7 @@ export async function requestNewsletterConfirmation(email: string) {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const message = newsletterConfirmationEmail(link, `${base.origin}/privacy#newsletter`);
     const result = await resend.emails.send({
-      from: 'Chrispy Maps <noreply@chrispybmx.com>', to: email, ...message,
+      from: 'RideLokals <noreply@chrispybmx.com>', to: email, ...message,
     });
     if (result.error) throw new Error('email_failed');
   } catch {

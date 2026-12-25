@@ -25,6 +25,6 @@ it('does not query legacy ridden spots or render their history in the profile',a
  const source=await readFile(new URL('../app/u/[username]/page.tsx',import.meta.url),'utf8');
  expect(source).not.toContain(".from('spot_riders')");
  expect(source).not.toContain('SPOT GIRATI');
- expect(source).toContain('<RiderHistory ownerId={profile.id}');
- expect(source).toContain('<RiderPublicStats ownerId={profile.id}');
+ expect(source).not.toContain('<RiderHistory ownerId={profile.id}');
+ expect(source).not.toContain('<RiderPublicStats ownerId={profile.id}');
 });

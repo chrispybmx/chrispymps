@@ -78,7 +78,7 @@ export default function ProfileClient({ profile, joinDate }: Props) {
         />
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 26, color: 'var(--bone)', margin: '0 0 4px' }}>
+          <h1 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', margin: '0 0 4px', overflowWrap: 'anywhere' }}>
             @{profile.username}
           </h1>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 8 }}>

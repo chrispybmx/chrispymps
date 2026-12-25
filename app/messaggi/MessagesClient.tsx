@@ -353,7 +353,7 @@ export default function MessagesClient() {
 
   return <main ref={pageRef} className={`cm-messages${selectedId || composing ? ' cm-messages-detail' : ''}`}>
     <header className="cm-msg-topbar">
-      <Link href="/" className="cm-msg-brand" aria-label="Chrispy Maps, torna alla mappa">Chrispy <span>Maps</span></Link>
+      <Link href="/" className="cm-msg-brand" aria-label="Lokals, torna alla mappa">Lo<span>k</span>als</Link>
       <Link href="/" className="cm-msg-link"><MapIcon name="pin" size={18} /> Mappa</Link>
     </header>
     {unavailable ? <section className="cm-msg-standalone"><h1>Le session arrivano qui.</h1><p>Gli inviti alle session non sono ancora attivi. Nel frattempo puoi scoprire spot e rider sulla mappa.</p><Link className="cm-msg-button cm-msg-primary" href="/">Torna alla mappa <MapIcon name="arrow" /></Link></section> : <>

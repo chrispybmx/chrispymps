@@ -1,6 +1,6 @@
 {
-  "name": "ChrispyMaps",
-  "short_name": "ChrispyMaps",
+  "name": "RideLokals",
+  "short_name": "RideLokals",
   "description": "La mappa BMX street italiana. Trova spot nella tua città.",
   "start_url": "/map",
   "scope": "/",

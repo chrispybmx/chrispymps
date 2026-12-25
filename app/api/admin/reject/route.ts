@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { verifyRejectToken, isAdminAuthenticated } from '@/lib/auth';
-import { sendRejectionEmail } from '@/lib/email';
+import { notifyModeration, readReason, REASON_REQUIRED } from '@/lib/moderation-notice';
 
 /**
  * GET — NON rifiuta piu'. Porta alla pagina di conferma.
@@ -39,10 +39,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Non autorizzato' }, { status: 401 });
   }
 
-  return rejectSpot(spotId, req, reason);
+  const motivo = readReason(reason);
+  if (!motivo) return NextResponse.json({ ok: false, error: REASON_REQUIRED }, { status: 400 });
+
+  return rejectSpot(spotId, req, motivo);
 }
 
-async function rejectSpot(spotId: string, req: NextRequest, reason?: string): Promise<NextResponse> {
+async function rejectSpot(spotId: string, req: NextRequest, reason: string): Promise<NextResponse> {
   const supabase = supabaseAdmin();
 
   const { data: spot, error: fetchErr } = await supabase
@@ -71,7 +74,7 @@ async function rejectSpot(spotId: string, req: NextRequest, reason?: string): Pr
 
   const { data: aggiornati, error: updateErr } = await supabase
     .from('spots')
-    .update({ status: 'rejected', reviewer_notes: reason ?? null })
+    .update({ status: 'rejected', reviewer_notes: reason })
     .eq('id', spotId)
     .eq('status', 'pending')
     .select('id');
@@ -95,13 +98,13 @@ async function rejectSpot(spotId: string, req: NextRequest, reason?: string): Pr
 
   // Effetti collaterali AWAITED (vedi approve/route.ts): su serverless una
   // promise non attesa dopo il return non completa -> email e notifica perse.
-  if (spot.contributors) {
-    try { await sendRejectionEmail(spot.contributors, spot, reason); }
-    catch (e) { console.error('[reject] email:', e); }
-  }
+  const warning = await notifyModeration(supabase, {
+    userId: spot.submitted_by_user_id, email: spot.contributors?.email,
+    item: `Spot «${spot.name}»`, decision: 'non approvato', reason,
+  });
 
   if (spot.submitted_by_user_id) {
-    const reasonNote = reason ? ` Motivo: ${reason.slice(0, 100)}` : '';
+    const reasonNote = ` Motivo: ${reason.slice(0, 100)}`;
     const { error: notifErr } = await supabase.from('notifications').insert({
       user_id:   spot.submitted_by_user_id,
       type:      'spot_rejected',
@@ -115,5 +118,5 @@ async function rejectSpot(spotId: string, req: NextRequest, reason?: string): Pr
   if (req.method === 'GET') {
     return NextResponse.redirect(new URL('/admin?msg=rejected', req.url));
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, ...(warning ? { warning } : {}) });
 }

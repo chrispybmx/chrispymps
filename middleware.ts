@@ -30,7 +30,7 @@ function buildCsp(nonce: string): string {
     // Font Google + locali
     "font-src 'self' fonts.gstatic.com",
     // Immagini: Supabase storage, tile mappa (CartoDB + OSM), eventi worldwide hotlink + dati inline
-    "img-src 'self' data: blob: https: *.supabase.co *.supabase.in *.basemaps.cartocdn.com *.tile.openstreetmap.org unpkg.com",
+    "img-src 'self' data: blob: https: *.supabase.co *.supabase.in *.basemaps.cartocdn.com tile.openstreetmap.org *.tile.openstreetmap.org unpkg.com",
     // Connessioni API: Supabase, Nominatim OSM
     "connect-src 'self' *.supabase.co *.supabase.in nominatim.openstreetmap.org wss://*.supabase.co tiles.stadiamaps.com",
     // Worker per Leaflet

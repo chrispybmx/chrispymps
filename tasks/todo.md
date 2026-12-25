@@ -456,3 +456,13 @@ e' stata scattata vicino al pin. Mai bloccare l'invio, mai visibile al pubblico.
 3. [x] `submit-spot` accetta `photo_checks` opzionale (zod), salva in tabella separata; se la tabella manca o fallisce, lo spot si salva lo stesso → verify: typecheck + test esistenti verdi
 4. [ ] Migration `spot_photo_checks` con RLS attiva e nessuna policy (leggibile solo dal service role) → verify: ATTENDE OK DI CHRISTIAN prima dell'esecuzione
 5. [x] Admin: etichetta 📍/⚠️/📷/🌐 sulla card pending, query separata con fallback → verify: typecheck, admin carica anche senza tabella
+
+## Sicurezza e legale, 25/12/2026
+
+- [x] Copertine solo caricate, posizione live a circa 100 m, resend 6 (0 avvisi)
+- [x] `/termini`, `/segnala`, `/admin/segnalazioni`, motivo obbligatorio nelle rimozioni
+- [x] Data di nascita anche nella registrazione dentro il modulo spot
+- [ ] Eseguire `20261225_private_votes_and_presence.sql` e `20261225_admin_login_limit.sql` (serve ok di Christian)
+- [ ] Provare email vere di moderazione e segnalazione dopo il deploy
+- [ ] Christian: P.IVA e donazioni col commercialista, marchi su TMview, password admin, rilettura di un legale
+

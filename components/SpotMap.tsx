@@ -7,9 +7,11 @@ import { getFreshness, needsConfirmation } from '@/lib/freshness';
 import 'leaflet/dist/leaflet.css';
 import { spotSymbol } from '@/lib/spot-symbols';
 import { computeGridClusters } from '@/lib/cluster-spots';
+import { hoverPreview } from '@/lib/hover-preview';
 import { coreBounds } from '@/lib/core-bounds';
 import type { MapView } from '@/lib/explore-state';
 import { useLanguage } from '@/components/LanguageProvider';
+import { CARTO_CREDIT, OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 let L: typeof import('leaflet') | null = null;
 
@@ -22,15 +24,13 @@ const CLUSTER_ZOOM = 12;
 const GEO_CONCESSA_KEY = 'cmaps_geo_concessa';
 
 interface SpotMapProps {
-  liveMode?: boolean;
-  liveCounts?: Record<string,number>;
   spots:             SpotMapPin[];
   filterType:        SpotType | null;
   filterRegionBbox?: [number, number, number, number] | null;
   searchQuery:       string;
   onSpotClick:        (pin: SpotMapPin) => void;
   onAddSpotAt:        (lat: number, lon: number) => void;
-  flyTarget?:         { lat: number; lon: number; zoom?: number; exact?: boolean; bounds?: [number, number, number, number] } | null;
+  flyTarget?:         { lat: number; lon: number; zoom?: number; exact?: boolean; lift?: number; bounds?: [number, number, number, number] } | null;
   initialView?: MapView | null;
   /** Zona approssimata dall'IP: usata solo se manca initialView. */
   ipView?: MapView | null;
@@ -59,19 +59,56 @@ interface SpotMapProps {
 }
 
 /* ── SVG pin individuale ── */
-function pinSvg(type: SpotType, condition: string, isSelected = false, updatedAt?: string | null, liveMode=false, liveCount=0): string {
-  const fill = isSelected ? '#ff6a00' : liveMode ? '#14613b' : '#181715';
+/* Nero = spot, arancione = quello scelto, grigio = non piu' girabile. */
+const PIN = { w: 30, h: 37 }, PIN_SEL = { w: 40, h: 50 };
+/* Il segno e' piccolo, l'area da toccare no. */
+const TOUCH = 44;
+function pinSvg(type: SpotType, condition: string, isSelected = false): string {
+  const fill = isSelected ? '#ff6a00' : condition !== 'alive' ? '#77716a' : '#181715';
   const ink = isSelected ? '#181715' : '#f6f3ee';
-  const status = condition !== 'alive' ? '<path d="M27 7l8 8m0-8-8 8" stroke="#ff6a00" stroke-width="3"/>' : '';
-  const badge=liveMode&&liveCount>0?`<span class="cm-live-pin-count">${Math.floor(liveCount)}</span>`:'';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 40 50"><path d="M20 47 5 29A19 19 0 1 1 35 29Z" fill="${fill}" stroke="#f6f3ee" stroke-width="2.5"/><g transform="translate(8 7)" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${spotSymbol(type)}"/></g>${status}</svg>${badge}`;
+  const size = isSelected ? PIN_SEL : PIN;
+  const edge = isSelected ? '#181715' : '#f6f3ee';
+  const status = condition !== 'alive' ? `<circle cx="32" cy="8" r="7" fill="#181715"/><path d="m29 5 6 6m0-6-6 6" stroke="#f6f3ee" stroke-width="2.2" stroke-linecap="round"/>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 40 50"><path d="M20 47.5 5.5 30A18 18 0 1 1 34.5 30Z" fill="${fill}" stroke="${edge}" stroke-width="1.8" stroke-linejoin="round"/><g transform="translate(8 7)" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="${spotSymbol(type)}"/></g>${status}</svg>`;
+}
+function pinIcon(type: SpotType, condition: string, isSelected = false) {
+  const size = isSelected ? PIN_SEL : PIN;
+  const w = Math.max(TOUCH, size.w), h = Math.max(TOUCH, size.h);
+  return L!.divIcon({ html: pinSvg(type, condition, isSelected), className: 'spot-pin', iconSize: [w, h], iconAnchor: [w / 2, h] });
+}
+
+/* ── Anteprima al passaggio del mouse ──
+   Solo dove c'e' un mouse vero: col dito il tocco apre gia' la scheda. */
+/** Leaflet ignora `alt` sulle icone non-immagine: il nome va messo a mano. */
+function nameMarker(marker: import('leaflet').Marker, label: string) {
+  marker.on('add', () => marker.getElement()?.setAttribute('aria-label', label));
+}
+function spotMeta(spot: SpotMapPin): string {
+  return [TIPI_SPOT[spot.type].label, spot.city && spot.city.charAt(0).toUpperCase() + spot.city.slice(1)].filter(Boolean).join(' · ');
+}
+function bindPreview(marker: import('leaflet').Marker, spots: SpotMapPin[], title: string, meta: string, height: number) {
+  if (!L || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  let preview: ReturnType<typeof hoverPreview> | null = null;
+  const tooltip = L.tooltip({ className: 'cm-hover-tip', direction: 'top', opacity: 1 });
+  marker.on('mouseover', (event) => {
+    const map = (event.target as import('leaflet').Marker & { _map?: import('leaflet').Map })._map;
+    if (!map) return;
+    preview ??= hoverPreview(spots, title, meta);
+    /* Vicino al bordo alto la scheda uscirebbe dalla mappa: si apre sotto. */
+    const below = map.latLngToContainerPoint(marker.getLatLng()).y - height < 250;
+    const isPin = spots.length === 1;
+    tooltip.options.direction = below ? 'bottom' : 'top';
+    tooltip.options.offset = L!.point(0, below ? (isPin ? 6 : height + 4) : -height - 4);
+    tooltip.setContent(preview.root).setLatLng(marker.getLatLng()).addTo(map);
+    void preview.load();
+  });
+  marker.on('mouseout click remove', () => { tooltip.remove(); });
 }
 
 /* ── Clustering geografico a griglia adattiva allo zoom ──
    Celle più piccole = cluster più granulari e precisi. */
 
 export default function SpotMap({
-  liveMode=false,liveCounts,
   spots, filterType, filterRegionBbox, searchQuery, onSpotClick, onAddSpotAt, flyTarget,
   initialView, ipView, onViewChanged, selectedPin, overlayOffsetPx = 160, fitAllTrigger, radiusMode, radiusCenter, radiusKm, onMapClick,
   locateTrigger, onLocatingChange, onLocateError, onBoundsChanged, darkMap: darkMapProp, onUserLocated,
@@ -174,10 +211,10 @@ export default function SpotMap({
       tileLayerRef.current = L.tileLayer(
         isDark
           ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-          : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          : OSM_TILES,
         isDark
-          ? { attribution: '© OpenStreetMap contributors © CARTO', subdomains: 'abcd', maxZoom: 19, noWrap: true, className: 'osm-tiles' }
-          : { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19, noWrap: true, className: 'osm-tiles' }
+          ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19, noWrap: true, className: 'osm-tiles' }
+          : { attribution: OSM_CREDIT, maxZoom: 19, noWrap: true, className: 'osm-tiles' }
       ).addTo(map);
 
       zoomControlRef.current = L.control.zoom({ position: 'topleft', zoomInTitle: textRef.current('Ingrandisci', 'Zoom in'), zoomOutTitle: textRef.current('Riduci', 'Zoom out') }).addTo(map);
@@ -342,52 +379,46 @@ export default function SpotMap({
       clusters.forEach((c) => {
         if (!L || !markersRef.current) return;
 
-        /* Pallino arancione uniforme — sempre, anche per singoli spot */
-        const radius = Math.min(14 + Math.sqrt(c.count), 21);
-        const riderCount=liveMode?c.spots.reduce((sum,spot)=>sum+(liveCounts?.[spot.id]??0),0):0;
-        const label = liveMode ? String(riderCount) : c.count === 1 ? `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${spotSymbol(c.spots[0].type)}"/></svg>` : String(c.count);
-        const fontSize = 14;
+        /* Numero nel cerchio = gruppo. Uno spot solo e' gia' il suo pin. */
+        const single = c.count === 1 ? c.spots[0] : null;
+        const radius = Math.min(12 + Math.sqrt(c.count), 17);
+        const fontSize = 13;
         const html = `<div style="
           width:${radius * 2}px; height:${radius * 2}px;
-          background: ${liveMode ? '#14613b' : '#181715'};
-          border: 2px solid #f6f3ee;
+          box-sizing: border-box;
+          background: #181715;
+          border: 1.5px solid #f6f3ee;
           border-radius: 50%;
           display:flex; align-items:center; justify-content:center;
           font-family:system-ui,sans-serif;
           font-size:${fontSize}px;
-          color:#f6f3ee; font-weight:700;
+          color:#f6f3ee; font-weight:600;
           box-shadow: none;
           cursor: pointer;
-        ">${label}</div>`;
+        ">${c.count}</div>`;
 
-        const icon = L!.divIcon({
+        const isSel = !!single && selPinRef.current?.id === single.id;
+        const icon = single ? pinIcon(single.type, single.condition, isSel) : L!.divIcon({
           html,
           className: 'spot-cluster',
-          iconSize:  [radius * 2, radius * 2],
-          iconAnchor:[radius, radius],
+          iconSize:  [TOUCH, TOUCH],
+          iconAnchor:[TOUCH / 2, TOUCH / 2],
         });
 
-        const liveLabel=text(`${riderCount} rider segnalati in ${c.count} spot`,`${riderCount} riders reported at ${c.count} spots`);
-        const marker = L!.marker([c.lat, c.lon], { icon, title: liveMode?liveLabel:text(`${c.count} spot`, `${c.count} ${c.count === 1 ? 'spot' : 'spots'}`), alt: liveMode?liveLabel:text(`${c.count} spot, ingrandisci la zona`, `${c.count} ${c.count === 1 ? 'spot' : 'spots'}, zoom into this area`) });
-        const cityName = c.city
-          ? c.city.charAt(0).toUpperCase() + c.city.slice(1)
-          : text('Zona', 'Area');
+        const marker = L!.marker([c.lat, c.lon], { icon, zIndexOffset: isSel ? 1500 : 0 });
+        if (single) pinMarkersRef.current.set(single.id, marker); // per Effect 2
+        nameMarker(marker, single ? `${single.name}, ${TIPI_SPOT[single.type].label}` : text(`${c.count} spot, ingrandisci la zona`, `${c.count} spots, zoom into this area`));
+        const cityName = c.city ? c.city.charAt(0).toUpperCase() + c.city.slice(1) : null;
 
-        marker.bindTooltip(
-          `<span style="font-family:monospace;font-size:12px"><b>${escapeMapLabel(cityName)}</b> · ${liveMode?escapeMapLabel(liveLabel):`${c.count} ${text('spot', c.count === 1 ? 'spot' : 'spots')}`}</span>`,
-          { permanent: false, direction: 'top', offset: [0, -radius - 2] }
-        );
+        bindPreview(marker, c.spots, single ? single.name : cityName ?? `${c.count} spot`,
+          single ? spotMeta(single) : cityName ? text(`${c.count} spot, clicca per vederli`, `${c.count} spots, click to see them`) : text('Clicca per vederli', 'Click to see them'),
+          single ? PIN.h : radius);
 
         marker.on('click', () => {
           if (!mapInstance.current || !L) return;
 
           if (c.count === 1) {
-            /* Spot singolo → vola diretto + apri la card — stessa animazione su mobile e desktop */
-            const targetZoom  = 17;
-            const targetPoint = mapInstance.current.project([c.lat, c.lon], targetZoom);
-            const offsetPoint = targetPoint.add(L!.point(0, overlayOffsetPx));
-            const offsetLL    = mapInstance.current.unproject(offsetPoint, targetZoom);
-            mapInstance.current.flyTo(offsetLL, targetZoom, { duration: 0.45, easeLinearity: 0.35 });
+            /* Spot singolo: stesso percorso dei pin, decide la pagina se spostare la mappa */
             onSpotClickRef.current(c.spots[0]);
           } else {
             /* Multi-spot → flyToBounds cinematico, stesso comportamento su mobile e desktop */
@@ -412,21 +443,12 @@ export default function SpotMap({
 
         // Usa selPinRef (sempre aggiornato) per rendere l'icona corretta
         const isSel = selPinRef.current?.id === pin.id;
-        const svg   = pinSvg(pin.type, pin.condition, isSel, pin.condition_updated_at, liveMode, liveCounts?.[pin.id]);
-        const pw    = isSel ? 48 : 38;
-        const ph    = isSel ? 60 : 48;
-        const icon  = L!.divIcon({
-          html:        svg,
-          className:   'spot-pin',
-          iconSize:    [pw, ph],
-          iconAnchor:  [pw / 2, ph],
-          popupAnchor: [0, -(ph + 2)],
-        });
-
-        const pinLabel=liveMode?`${pin.name}, ${liveCounts?.[pin.id]??0} ${text('rider segnalati','riders reported')}`:`${pin.name}, ${TIPI_SPOT[pin.type].label}`;
-        const marker = L!.marker([pin.lat, pin.lon], { icon, title: liveMode?pinLabel:pin.name, alt: pinLabel });
+        const icon  = pinIcon(pin.type, pin.condition, isSel);
+        const marker = L!.marker([pin.lat, pin.lon], { icon, zIndexOffset: isSel ? 1500 : 0 });
+        nameMarker(marker, `${pin.name}, ${TIPI_SPOT[pin.type].label}`);
         // Un unico percorso per marker e lista: seleziona l’anteprima esistente.
         marker.on('click', () => onSpotClickRef.current(pin));
+        bindPreview(marker, [pin], pin.name, spotMeta(pin), isSel ? PIN_SEL.h : PIN.h);
 
         markersRef.current!.addLayer(marker);
         pinMarkersRef.current.set(pin.id, marker); // salva ref per Effect 2
@@ -456,12 +478,12 @@ export default function SpotMap({
       hasInitialFit.current = true;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, clusters, zoom, mapReady, text, liveMode, liveCounts]); // selectedPin gestito in Effect 2
+  }, [filtered, clusters, zoom, mapReady, text]); // selectedPin gestito in Effect 2
 
   /* ── Effect 2: aggiorna SOLO l'icona del pin selezionato/deselezionato ── */
   /* Evita di ricreare tutti i marker ad ogni click: O(1) invece di O(n) */
   useEffect(() => {
-    if (!L || !mapInstance.current || zoom < CLUSTER_ZOOM) return;
+    if (!L || !mapInstance.current) return;
 
     const newSelId  = selectedPin?.id ?? null;
     const prevSelId = prevSelIdRef.current;
@@ -472,26 +494,24 @@ export default function SpotMap({
       if (marker) {
         const pin = filteredRef.current.find(s => s.id === prevSelId);
         if (pin) {
-          const svg  = pinSvg(pin.type, pin.condition, false, pin.condition_updated_at, liveMode, liveCounts?.[pin.id]);
-          const icon = L!.divIcon({ html: svg, className: 'spot-pin', iconSize: [38, 48], iconAnchor: [19, 48], popupAnchor: [0, -50] });
-          marker.setIcon(icon);
+          const icon = pinIcon(pin.type, pin.condition);
+          marker.setIcon(icon); marker.setZIndexOffset(0);
         }
       }
     }
 
-    // Applica icona selezionata al nuovo pin (bordo arancione, più grande)
+    // Applica icona selezionata al nuovo pin (arancione, più grande)
     if (selectedPin) {
       const marker = pinMarkersRef.current.get(selectedPin.id);
       if (marker) {
-        const svg  = pinSvg(selectedPin.type, selectedPin.condition, true, selectedPin.condition_updated_at, liveMode, liveCounts?.[selectedPin.id]);
-        const icon = L!.divIcon({ html: svg, className: 'spot-pin', iconSize: [48, 60], iconAnchor: [24, 60], popupAnchor: [0, -62] });
-        marker.setIcon(icon);
+        const icon = pinIcon(selectedPin.type, selectedPin.condition, true);
+        marker.setIcon(icon); marker.setZIndexOffset(1500);
       }
     }
 
     prevSelIdRef.current = newSelId;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPin, zoom, liveMode, liveCounts]);
+  }, [selectedPin, zoom]);
 
   /* ── Fly-to: centrato nello spazio visibile sopra il pannello ── */
   useEffect(() => {
@@ -515,7 +535,7 @@ export default function SpotMap({
        spazio visibile sopra il pannello. Sottrarre (vecchio codice) faceva l'opposto.
        overlayOffsetPx viene passato da MapClient come Math.round(panelHeight / 2),
        quindi traccia l'altezza reale del pannello anche quando l'utente lo trascina. */
-    const offset = flyTarget.exact ? 0 : overlayOffsetPx;
+    const offset = flyTarget.exact ? 0 : overlayOffsetPx + (flyTarget.lift ?? 0);
 
     // Stessa animazione su mobile e desktop — lenta abbastanza da
     // permettere di seguire visivamente il percorso verso lo spot
@@ -668,10 +688,10 @@ export default function SpotMap({
     tileLayerRef.current = L.tileLayer(
       darkMapProp
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        : OSM_TILES,
       darkMapProp
-        ? { attribution: '© OpenStreetMap contributors © CARTO', subdomains: 'abcd', maxZoom: 19, className: 'osm-tiles' }
-        : { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19, className: 'osm-tiles' }
+        ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19, className: 'osm-tiles' }
+        : { attribution: OSM_CREDIT, maxZoom: 19, className: 'osm-tiles' }
     ).addTo(mapInstance.current);
   }, [darkMapProp]);
 
@@ -699,6 +719,3 @@ export default function SpotMap({
   );
 }
 
-function escapeMapLabel(value: string): string {
-  return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] ?? character));
-}

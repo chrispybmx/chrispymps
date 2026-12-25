@@ -3,6 +3,7 @@
 import MapIcon from '@/components/MapIcon';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useUser } from '@/hooks/useUser';
 import { tipoSpot } from '@/lib/constants';
 import type { SpotType } from '@/lib/types';
 
@@ -13,38 +14,35 @@ interface FavSpot {
 }
 
 interface Props {
-  profileUsername: string;
   profileId: string;
 }
 
-/**
- * Shows favorites for ANY profile (not just own).
- * Fetches via API using profile user ID.
- */
-export default function FavoritesSection({ profileUsername, profileId }: Props) {
+/** I salvati li vede solo il proprietario del profilo: si leggono con la sua sessione. */
+export default function FavoritesSection({ profileId }: Props) {
   const [spots, setSpots] = useState<FavSpot[]>([]);
-  const [loading, setLoading] = useState(true);
+  const user = useUser();
+  const token = user?.id === profileId ? user.accessToken : null;
 
   useEffect(() => {
-    // Fetch favorites for this profile user
-    fetch(`/api/favorites?user_id=${profileId}`)
+    if (!token) { setSpots([]); return; }
+    let cancelled = false;
+    fetch('/api/favorites', { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json())
-      .then(j => { if (j.ok) setSpots(j.data ?? []); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [profileId]);
+      .then(j => { if (!cancelled && j.ok) setSpots(j.data ?? []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [token]);
 
-  if (loading) return null;
   if (spots.length === 0) return null;
 
   return (
     <div style={{ marginTop: 28 }}>
       <h2 style={{
-        fontSize: 15,
+        font: 'var(--type-section)',
         margin: '0 0 14px',
         borderTop: '1px solid var(--gray-700)', paddingTop: 24,
       }}>
-        Preferiti di @{profileUsername} ({spots.length})
+        I tuoi spot salvati ({spots.length})
       </h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {spots.map(spot => {

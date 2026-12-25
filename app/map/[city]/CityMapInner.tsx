@@ -5,6 +5,7 @@ import type { SpotMapPin } from '@/lib/types';
 import { TIPI_SPOT } from '@/lib/constants';
 import 'leaflet/dist/leaflet.css';
 import { escapeHtml } from '@/lib/escape-html';
+import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 let L: typeof import('leaflet') | null = null;
 
@@ -55,8 +56,8 @@ export default function CityMapInner({ spots, activeId, flyTarget, onPinClick }:
         scrollWheelZoom: true,
       });
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
+      L.tileLayer(OSM_TILES, {
+        attribution: OSM_CREDIT,
         maxZoom: 19, className: 'osm-tiles',
       }).addTo(map);
 

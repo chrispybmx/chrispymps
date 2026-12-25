@@ -62,16 +62,17 @@ export default function AdminEditClient({ spot: initial }: Props) {
   }, [spot.id, newCond]);
 
   const handleDeletePhoto = useCallback(async (photo: SpotPhoto) => {
-    if (!window.confirm(`Eliminare questa foto?`)) return;
+    const reason = window.prompt('Eliminare questa foto?\n\nMotivo (arriva per email a chi l’ha caricata):');
+    if (reason === null) return;
     setDeletingPhoto(photo.id);
     try {
       const res = await fetch('/api/admin/delete-photo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo_id: photo.id, url: photo.url }),
+        body: JSON.stringify({ photo_id: photo.id, reason }),
       });
       const json = await res.json();
-      if (json.ok) { setPhotos(p => p.filter(x => x.id !== photo.id)); showMsg('Foto eliminata.'); }
+      if (json.ok) { setPhotos(p => p.filter(x => x.id !== photo.id)); showMsg(json.warning ? `Foto eliminata. Attenzione: ${json.warning}.` : 'Foto eliminata.'); }
       else         { showMsg('' + json.error); }
     } catch { showMsg('Errore'); }
     finally { setDeletingPhoto(null); }
@@ -111,10 +112,11 @@ export default function AdminEditClient({ spot: initial }: Props) {
   }, [spot.id, spot.slug, photos.length]);
 
   const handleDelete = async () => {
-    if (!window.confirm(`Eliminare definitivamente "${spot.name}"?\nQuesta azione non può essere annullata.`)) return;
+    const reason = window.prompt(`Eliminare definitivamente "${spot.name}"?\nQuesta azione non può essere annullata.\n\nMotivo (arriva per email a chi l’ha aggiunto):`);
+    if (reason === null) return;
     setSaving(true);
     try {
-      const res  = await fetch('/api/admin/delete-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: spot.id }) });
+      const res  = await fetch('/api/admin/delete-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: spot.id, reason }) });
       const json = await res.json();
       if (json.ok) {
         if (json.warning) window.alert(json.warning);

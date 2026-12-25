@@ -1,6 +1,6 @@
 #!/usr/bin/env npx tsx
 /**
- * ChrispyMPS — Strip EXIF metadata from all images in spot-photos bucket
+ * RideLokals — Strip EXIF metadata from all images in spot-photos bucket
  *
  * Usage:
  *   npx tsx scripts/strip-existing-exif.ts

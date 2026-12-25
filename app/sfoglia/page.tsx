@@ -21,12 +21,12 @@ export default function SfogliaPage() {
         display: 'flex', alignItems: 'baseline', gap: 10,
       }}>
         <h1 style={{
-          fontFamily: 'var(--font-mono)', fontSize: 20,
-          color: 'var(--orange)', margin: 0,
+          font: 'var(--type-page)', letterSpacing: '-.01em',
+          color: 'var(--bone)', margin: 0,
         }}>
           Sfoglia
         </h1>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)' }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)' }}>
           salva quelli che ti piacciono
         </span>
       </div>

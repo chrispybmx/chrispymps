@@ -1,7 +1,7 @@
 'use client';
 
 import MapIcon from '@/components/MapIcon';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { compressImage } from '@/lib/compress-image';
 import { inputClass } from './SubmitSheet';
 
@@ -15,15 +15,13 @@ interface Props {
 
 /**
  * Image upload field: tap to pick file, uploads to /api/upload-image,
- * shows preview. Also supports pasting a URL directly.
+ * shows preview. Niente link esterni: un'immagine ospitata altrove farebbe
+ * sapere a quel sito chi visita la pagina.
  */
 export default function ImageUploadField({ label, value, onChange, accessToken, purpose }: Props) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'upload' | 'url'>(value && value.startsWith('http') ? 'url' : 'upload');
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const id = useId();
 
   const handleFile = async (original: File) => {
     setUploading(true); setError('');
@@ -44,16 +42,9 @@ export default function ImageUploadField({ label, value, onChange, accessToken, 
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <label htmlFor={mode === 'url' ? id : undefined} style={{ fontSize: 15 }}>{label} <span style={{ color: 'var(--gray-400)', fontWeight: 500 }}>(facoltativo)</span></label>
-        <button type="button" className="btn-ghost" style={{ color: 'var(--orange)', fontSize: 14 }} onClick={() => setMode(m => m === 'upload' ? 'url' : 'upload')}>
-          {mode === 'upload' ? 'Usa un link' : 'Carica un file'}
-        </button>
-      </div>
+      <div style={{ marginBottom: 6, fontSize: 15, fontWeight: 600 }}>{label} <span style={{ color: 'var(--gray-400)', fontWeight: 500 }}>(facoltativo)</span></div>
 
-      {mode === 'url' ? (
-        <input id={id} type="url" className={inputClass} value={value} onChange={e => onChange(e.target.value)} placeholder="https://" />
-      ) : value ? (
+      {value ? (
         <div>
           <img src={value} alt="Anteprima" style={{ width: '100%', maxHeight: 240, objectFit: 'contain', display: 'block', background: 'var(--black)', borderRadius: 4 }} />
           <button type="button" className="btn-ghost" style={{ fontSize: 14 }} onClick={() => onChange('')}>Rimuovi foto</button>

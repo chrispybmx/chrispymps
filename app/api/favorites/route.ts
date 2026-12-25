@@ -28,14 +28,13 @@ async function publicSpots(admin: Admin, ids: string[]) {
   return collected.sort((a, b) => (order.get(a.id as string) ?? 0) - (order.get(b.id as string) ?? 0));
 }
 
-/** Own favorites require verified auth; the existing public profile view remains available. */
+/** Saved spots are private: only their owner can read them. The old public `user_id` lookup is refused. */
 export async function GET(req: NextRequest) {
   try {
-    const viewUserId = req.nextUrl.searchParams.get('user_id');
-    if (viewUserId !== null && !UUID_RE.test(viewUserId)) return failure(400, 'INVALID_INPUT');
+    if (req.nextUrl.searchParams.has('user_id')) return failure(400, 'INVALID_INPUT');
     const admin = supabaseAdmin();
-    let userId = viewUserId;
-    if (!viewUserId && req.headers.has('authorization')) {
+    let userId: string | null = null;
+    if (req.headers.has('authorization')) {
       const token = tokenFrom(req);
       if (!token) return failure(401, 'UNAUTHORIZED');
       const { data, error } = await admin.auth.getUser(token);
@@ -51,10 +50,9 @@ export async function GET(req: NextRequest) {
         ids.push(...(data ?? []).map(row => row.spot_id));
         if (!data || data.length < 500) break;
       }
-      if (!viewUserId && req.nextUrl.searchParams.get('ids_only') === '1') return json({ ok: true, ids });
+      if (req.nextUrl.searchParams.get('ids_only') === '1') return json({ ok: true, ids });
       const spots = await publicSpots(admin, ids);
-      // A public profile must not reveal identifiers of unapproved/unavailable spots.
-      return json({ ok: true, data: spots, ids: viewUserId ? spots.map(spot => spot.id) : ids });
+      return json({ ok: true, data: spots, ids });
     }
     const raw = req.nextUrl.searchParams.get('ids') ?? '';
     const ids = [...new Set(raw.split(',').map(value => value.trim()).filter(value => UUID_RE.test(value)))].slice(0, 50);

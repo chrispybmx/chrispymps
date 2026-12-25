@@ -53,7 +53,7 @@ invio() {
 
 FOTO_FINTA="https://aoiuzmidvbfukemkhajk.supabase.co/storage/v1/object/public/spot-photos/x.jpg"
 
-printf '\n%sVerifica Chrispy Maps%s   %s\n' "$VERDE" "$FINE" "$BASE"
+printf '\n%sVerifica RideLokals%s   %s\n' "$VERDE" "$FINE" "$BASE"
 
 # ═══════════════════════════════════════════════════════════════
 titolo "1. Il sito risponde"
@@ -155,6 +155,8 @@ controlla /sfoglia 200
 controlla /preferiti 200
 controlla /admin/conferma 200
 controlla /regole 200
+controlla /termini 200
+controlla /segnala 200
 controlla /privacy 200
 controlla /map/citta-inesistente-xyz 404
 controlla /news/non-esiste 404

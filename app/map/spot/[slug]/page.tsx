@@ -12,7 +12,6 @@ import { streetViewUrl } from '@/lib/street-view';
 import { TIPI_SPOT, CONDIZIONI, APP_CONFIG } from '@/lib/constants';
 import { spotStructuredData } from '@/lib/seo';
 import { safeJsonLd } from '@/lib/json-ld';
-import { getFreshness } from '@/lib/freshness';
 import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
 import type { Spot, SpotCondition } from '@/lib/types';
 import SpotInteractions from '@/components/SpotInteractions';
@@ -118,8 +117,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const location = place ? text(` a ${place}`, ` in ${place}`) : '';
   const title = text(`${spot.name} · Spot ${tipo.label}${location}`, `${spot.name} · ${tipo.label} spot${location}`);
   const desc = spot.description || text(
-    `${spot.name}, spot ${tipo.label}${location}. Foto, segnalazioni dei rider e indicazioni su Chrispy Maps.`,
-    `${spot.name}, a ${tipo.label} spot${location}. Photos, rider reports and directions on Chrispy Maps.`,
+    `${spot.name}, spot ${tipo.label}${location}. Foto, segnalazioni dei rider e indicazioni su RideLokals.`,
+    `${spot.name}, a ${tipo.label} spot${location}. Photos, rider reports and directions on RideLokals.`,
   );
   const url   = `${APP_CONFIG.url}/map/spot/${spot.slug}`;
   return {
@@ -142,9 +141,7 @@ export default async function SpotPage(props: Props) {
   const text = (it: string, en: string) => language === 'en' ? en : it;
   const history = await getSpotHistory(spot.id);
   const tipo   = TIPI_SPOT[spot.type];
-  /* Il badge non dice più solo "alive": dice da quanto tempo nessuno lo conferma.
-     Vedi lib/freshness.ts — la condizione da sola valeva 116 spot su 116. */
-  const fresh  = getFreshness(spot.condition, spot.condition_updated_at, new Date(), language);
+  const city = spot.city ? spot.city.charAt(0).toUpperCase() + spot.city.slice(1) : '';
   const photos = spot.spot_photos ?? [];
   const cityPath = spot.city ? citySlug(spot.city) : '';
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lon}`;
@@ -169,25 +166,11 @@ export default async function SpotPage(props: Props) {
       }}>
         <Link
           href={searchParams.from === 'jamroma' ? '/jamroma' : '/'}
-          style={{ color: 'var(--gray-400)', textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 14 }}
+          style={{ color: 'var(--gray-400)', textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 15, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
         >
           {searchParams.from === 'jamroma' ? '← Jam Roma' : text('← Mappa', '← Map')}
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* Stato + freschezza — un solo segnale */}
-          <span className="cm-detail-condition" title={fresh.label} style={{
-            fontFamily: 'var(--font-mono)', fontSize: 14,
-            color: fresh.color, background: `${fresh.color}18`,
-            padding: '3px 8px', borderRadius: 6,
-            border: `1px solid ${fresh.color}44`,
-            display: 'inline-flex', alignItems: 'center', gap: 5,
-          }}>
-            <strong>{conditionText(spot.condition, language)}</strong>
-            {/* Una data vera accanto allo stato: "3 giorni fa" da solo non dice quando. */}
-            <span>{formatSpotDate(spot.condition_updated_at, language)
-              ? `${text('al', 'as of')} ${formatSpotDate(spot.condition_updated_at, language)}`
-              : spot.condition === 'alive' ? text('Da confermare', 'Not confirmed') : null}</span>
-          </span>
           {/* Like + Save — client component */}
           <SpotPageActions spotId={spot.id} initialLikes={spot.likes_count ?? 0} />
         </div>
@@ -197,7 +180,7 @@ export default async function SpotPage(props: Props) {
         <div className="cm-detail-gallery">
       {/* ── FOTO ── */}
       {photos.length > 0 ? (
-        <PhotoCarousel language={language} photos={photos.map(p => ({ url: p.url, credit_name: p.credit_name ?? undefined, source: p.source, created_at: p.created_at }))} />
+        <PhotoCarousel spotName={spot.name} language={language} photos={photos.map(p => ({ url: p.url, credit_name: p.credit_name ?? undefined, source: p.source, created_at: p.created_at }))} />
       ) : <div className="cm-photo-empty"><MapIcon name="photo" size={32} /><p>{text('Nessuna foto disponibile', 'No photos available')}</p></div>}
 
         </div>
@@ -207,13 +190,23 @@ export default async function SpotPage(props: Props) {
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: tipo.color, marginBottom: 6, }}>
           <MapIcon name={spot.type} size={18} /> {tipo.label}
         </div>
-        <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, color: 'var(--orange)', margin: '0 0 8px', lineHeight: 1.15 }}>
+        <h1 style={{ margin: '0 0 8px' }}>
           {spot.name}
         </h1>
         {spot.city && (
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 16 }}>
-            {CITY_SLUG_RE.test(cityPath) ? <Link href={`/map/${cityPath}`} style={{ color: 'inherit', textUnderlineOffset: '3px' }}>{spot.city}</Link> : spot.city}{spot.region ? `, ${spot.region}` : ''}
+            {CITY_SLUG_RE.test(cityPath) ? <Link href={`/map/${cityPath}`} style={{ color: 'inherit', textUnderlineOffset: '3px', display: 'inline-block', padding: '6px 0' }}>{city}</Link> : city}{spot.region ? `, ${spot.region}` : ''}
           </div>
+        )}
+        {/* Lo stato si vede solo quando cambia i piani di chi sta per partire. */}
+        {spot.condition !== 'alive' && (
+          <p className="cm-detail-warning" role="note">
+            <strong>{conditionText(spot.condition, language)}</strong>
+            <span>{spot.condition === 'bustato'
+              ? text('Accesso problematico, controlla prima di andare.', 'Access is restricted, check before you go.')
+              : text('Lo spot non esiste più o non è utilizzabile.', 'The spot is gone or unusable.')}
+              {formatSpotDate(spot.condition_updated_at, language) && ` ${text('Segnalato il', 'Reported on')} ${formatSpotDate(spot.condition_updated_at, language)}.`}</span>
+          </p>
         )}
         {/* ── PORTAMI QUI — grande, prominente ── */}
         <a data-metric-directions="detail" className="cm-directions" href={mapsUrl} target="_blank" rel="noopener noreferrer"
@@ -227,16 +220,13 @@ export default async function SpotPage(props: Props) {
           }}>
           <MapIcon name="route" /> {text("Apri indicazioni", "Get directions")}
         </a>
-        {/* Per capire com'e' il posto prima di andarci. */}
-        <a data-metric-streetview="detail" href={streetViewUrl(spot.lat, spot.lon)} target="_blank" rel="noopener noreferrer"
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            padding: '12px', borderRadius: 6, marginTop: -8, marginBottom: 16,
-            border: '1px solid var(--gray-600)', color: 'var(--bone)',
-            fontFamily: 'var(--font-mono)', fontSize: 14, textDecoration: 'none',
-          }}>
-          <MapIcon name="photo" /> {text("Guarda in Street View", "View in Street View")}
-        </a>
+        <div className="cm-detail-secondary">
+          {/* Per capire com'e' il posto prima di andarci. */}
+          <a className="cm-detail-btn" data-metric-streetview="detail" href={streetViewUrl(spot.lat, spot.lon)} target="_blank" rel="noopener noreferrer">
+            <MapIcon name="photo" /> Street View
+          </a>
+          <ShareSpotBtn spotName={spot.name} spotSlug={spot.slug} city={spot.city} />
+        </div>
 
       </div>
 
@@ -274,12 +264,17 @@ export default async function SpotPage(props: Props) {
           </p>
         )}
 
+        {/* ── VIDEO ── */}
+        {embedUrl && (
+          <div style={{ marginBottom: 24 }}>
+            <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', borderRadius: 8 }}>
+              <iframe src={embedUrl} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen title={`Video ${spot.name}`} loading="lazy" />
+            </div>
+          </div>
+        )}
         <BeforeYouRide spot={spot} language={language} />
-
-        {/* ── CONDIVIDI ── */}
-        <div style={{ marginBottom: 20 }}>
-          <ShareSpotBtn spotName={spot.name} spotSlug={spot.slug} city={spot.city} />
-        </div>
 
         {/* ── CONTRIBUISCI — discreto ── */}
         <SpotContributeCTA
@@ -288,7 +283,6 @@ export default async function SpotPage(props: Props) {
           currentCondition={spot.condition}
           photoCount={photos.length}
           streetViewCover={photos[0]?.source === 'streetview'}
-          lastConfirmedAt={spot.condition_updated_at}
         />
 
         <SpotStatusHistory items={history} language={language} />
@@ -303,17 +297,6 @@ export default async function SpotPage(props: Props) {
           guardians={spot.guardians ?? null}
           difficulty={spot.difficulty ?? null}
         />
-
-        {/* ── VIDEO ── */}
-        {embedUrl && (
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, overflow: 'hidden', borderRadius: 8 }}>
-              <iframe src={embedUrl} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen title={`Video ${spot.name}`} loading="lazy" />
-            </div>
-          </div>
-        )}
       </div>
 
         <div className="cm-detail-ratings"><SpotStarRating spotId={spot.id} /></div>
@@ -321,10 +304,6 @@ export default async function SpotPage(props: Props) {
       </div>
       {/* ── COMMENTI ── */}
       <SpotInteractions spotId={spot.id} spotSlug={spot.slug} />
-
-      <div style={{ textAlign: 'center', padding: '16px 20px 4px', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)' }}>
-        {fresh.label}{formatSpotDate(spot.condition_updated_at, language) ? ` · ${formatSpotDate(spot.condition_updated_at, language)}` : ''}
-      </div>
 
       <SupportStrip />
 

@@ -1,4 +1,4 @@
-# Chrispy Maps
+# RideLokals
 
 > Mappa di spot per BMX, skate e scooter, alimentata dai contributi dei rider. Nata nella community BMX italiana, accoglie spot anche in altri paesi.
 
@@ -22,10 +22,11 @@ Le fotografie possono provenire dai rider o da Street View; la fonte è indicata
 
 - [Il progetto](https://maps.chrispybmx.com/map/about)
 - [Regole della community](https://maps.chrispybmx.com/regole)
+- [Termini d’uso](https://maps.chrispybmx.com/termini)
 - [Privacy](https://maps.chrispybmx.com/privacy)
 - [News](https://maps.chrispybmx.com/news)
 - [Aggiungi spot](https://maps.chrispybmx.com/?add=1): contributo con accesso utente.
 
 ## English summary
 
-Chrispy Maps is a community map of BMX, skateboarding and scooter spots, rooted in the Italian BMX community and open to contributions from other countries. Browse public spot pages for available photos, location, category and rider reports. Use the sitemap to find existing pages. Reports are dated community contributions, not guarantees of current access or permission to ride. Do not infer missing facilities, distances, reviews or opening hours. Some controls and spot pages support English; city pages are currently in Italian.
+RideLokals is a community map of BMX, skateboarding and scooter spots, rooted in the Italian BMX community and open to contributions from other countries. Browse public spot pages for available photos, location, category and rider reports. Use the sitemap to find existing pages. Reports are dated community contributions, not guarantees of current access or permission to ride. Do not infer missing facilities, distances, reviews or opening hours. Some controls and spot pages support English; city pages are currently in Italian.

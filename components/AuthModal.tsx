@@ -187,7 +187,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
       <div onClick={handleClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 99, }} />
 
       {/* Modal */}
-      <div ref={dialogRef} className="cm-auth-dialog" role="dialog" aria-modal="true" aria-label={text("Accedi a Chrispy Maps", "Sign in to Chrispy Maps")} style={{
+      <div ref={dialogRef} className="cm-auth-dialog" role="dialog" aria-modal="true" aria-label={text("Accedi a RideLokals", "Sign in to RideLokals")} style={{
         position: 'fixed', bottom: 0, left: 0, right: 0,
         background: 'var(--gray-800)', borderTop: '2px solid var(--orange)',
         borderRadius: '8px 8px 0 0', zIndex: 100,
@@ -200,7 +200,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
-            Chrispy Maps
+            RideLokals
           </div>
           <button onClick={handleClose} aria-label={text("Chiudi accesso", "Close sign-in")} className="btn-ghost" style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>
@@ -234,7 +234,6 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
           <PersonalizzaMappa username={regUsername} onFinito={handleClose} />
         )}
 
-        {!done && tab === 'accedi' && <button type="button" className="btn-ghost" disabled={resendBusy} onClick={() => void resend(loginEmail)} style={{ margin: '12px 20px' }}>{text('Non hai ricevuto la conferma email?', 'Missing your confirmation email?')}</button>}
         {!done && (
           <div style={{ padding: '0 20px 20px' }}>
 
@@ -303,6 +302,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                     {text("Registrati →", "Sign up →")}
                   </button>
                 </p>
+                <button type="button" className="btn-ghost" disabled={resendBusy} onClick={() => void resend(loginEmail)} style={{ justifySelf: 'center', fontSize: 14 }}>{text('Non hai ricevuto la conferma email?', 'Missing your confirmation email?')}</button>
               </div>
             )}
 
@@ -346,6 +346,10 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                   <small style={{color:'var(--gray-400)'}}>{text('Privata. Non viene mostrata nel profilo.','Private. Not shown on your profile.')}</small>
                 </div>
 
+                {/* Facoltativi chiusi: ogni campo in piu' prima dell'account costa iscritti */}
+                <details>
+                  <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', color: 'var(--bone)', fontSize: 15, textDecoration: 'underline', textUnderlineOffset: 3 }}>{text('Aggiungi paese e sport (facoltativo)', 'Add country and sports (optional)')}</summary>
+                  <div style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
                 <div>
                   <label htmlFor="signup-country" style={lbl}>{text('Paese di residenza (facoltativo)','Country of residence (optional)')}</label>
                   <select id="signup-country" autoComplete="country" value={country} onChange={e=>{setCountry(e.target.value);setRegion('');}} style={inp}>
@@ -397,6 +401,8 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                     {text("La regione dove giri di solito, non dove ti trovi adesso. Il pulsante la suggerisce, puoi cambiarla.", "The region where you usually ride, which may differ from your current location. Use the button for a suggestion, then change it if needed.")}
                   </div>
                 </div>}
+                  </div>
+                </details>
 
                 {/* Newsletter — sotto i 16 non compare: non si promette ciò che non parte */}
                 {(!birthDate || puoRicevereMarketing(birthDate)) && (
@@ -419,7 +425,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                 </button>
                 <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', textAlign: 'center', lineHeight: 1.6 }}>
                   {text('Creando l’account accetti le','By creating an account you accept the')}{' '}
-                  <a href="/regole" target="_blank" rel="noopener" style={{color:'var(--orange)'}}>{text('regole','rules')}</a>{' '}
+                  <a href="/regole" target="_blank" rel="noopener" style={{color:'var(--orange)'}}>{text('regole','rules')}</a>{' '}{text('e i','and the')}{' '}<a href="/termini" target="_blank" rel="noopener" style={{color:'var(--orange)'}}>{text('Termini d’uso','Terms of use')}</a>{' '}
                   {text('e dichiari di avere almeno','and declare you are at least')} {MINIMUM_ACCOUNT_AGE} {text('anni. Leggi l’','years old. Read the ')}
                   <a href="/privacy" target="_blank" rel="noopener" style={{color:'var(--orange)'}}>{text('informativa privacy','privacy notice')}</a>.
                 </p>

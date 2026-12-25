@@ -11,7 +11,7 @@ import styles from './reports.module.css';
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const metadata = {
-  title: 'Segnalazioni session · Chrispy Maps',
+  title: 'Segnalazioni session · RideLokals',
   alternates: { canonical: null },
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 };
@@ -129,7 +129,7 @@ export default async function SessionReportsPage(props: PageProps) {
   return <main className={styles.page}>
     <header className={styles.header}><div>
       <Link href="/admin" prefetch={false}>← Pannello admin</Link>
-      <span>Chrispy Maps</span>
+      <span>RideLokals</span>
     </div></header>
     <div className={styles.content}>
       <div className={styles.intro}>

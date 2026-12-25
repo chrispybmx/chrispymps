@@ -18,7 +18,7 @@ describe('admin notification through Resend', () => {
     vi.stubEnv('RESEND_API_KEY', 'test-only');
     send.mockResolvedValue({ data: { id: 'email-test' }, error: null });
     await sendAdminNotification(spot, contributor);
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from: 'ChrispyMPS <noreply@chrispybmx.com>' }));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from: 'RideLokals <noreply@chrispybmx.com>' }));
     const payload = send.mock.calls[0][0];
     expect(payload.html).toContain('/api/admin/approve?token=approve-test');
     expect(payload.html).toContain('/api/admin/reject?token=reject-test');

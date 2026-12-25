@@ -40,26 +40,12 @@ export default function ShareSpotBtn({ spotName, spotSlug, city }: Props) {
   };
 
   return (
-    <div style={{ padding: '0 20px 28px', position: 'relative' }}>
+    <div style={{ position: 'relative' }}>
 
       {/* ── Bottone unico ── */}
       <button
+        type="button" className="cm-detail-btn" aria-expanded={open}
         onClick={handleShare}
-        style={{
-          width: '100%',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-          background: 'transparent',
-          border: '1px solid var(--gray-600)',
-          borderRadius: 6,
-          color: 'var(--gray-300)',
-          fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 600,
-          padding: '13px 16px',
-          cursor: 'pointer',
-          
-          transition: 'border-color 0.15s, color 0.15s',
-        }}
-        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--orange)'; (e.currentTarget as HTMLElement).style.color = 'var(--orange)'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--gray-600)'; (e.currentTarget as HTMLElement).style.color = 'var(--gray-300)'; }}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
@@ -71,7 +57,7 @@ export default function ShareSpotBtn({ spotName, spotSlug, city }: Props) {
       {/* ── Mini-menu desktop (appare solo se no Web Share API) ── */}
       {open && (
         <div style={{
-          position: 'absolute', bottom: 'calc(100% - 20px)', left: 20, right: 20,
+          position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0,
           background: '#1c1c1c',
           border: '1px solid var(--gray-700)',
           borderRadius: 6,

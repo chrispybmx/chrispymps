@@ -13,6 +13,8 @@ import { TIPI_SPOT, TIPI_SPOT_SELEZIONABILI, OSTACOLI, DIFFICOLTA, CONDIZIONI, D
 import { reverseGeocode } from '@/lib/geocoding';
 import type { Ostacolo, SpotType, SpotMapPin } from '@/lib/types';
 import PhotoUpload from './PhotoUpload';
+import DateWheels from './DateWheels';
+import { puoRicevereMarketing } from '@/lib/rider-profile';
 import { useUser } from '@/hooks/useUser';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { signIn, signUp, checkUsername, resetPassword } from '@/lib/auth-client';
@@ -21,13 +23,13 @@ import { createPhotoUploadBatch } from '@/lib/photo-upload-batch';
 import { checkPhoto } from '@/lib/photo-check';
 import { photoMetaFor, rememberPhotoMeta } from '@/lib/photo-meta';
 import { streetViewUrl } from '@/lib/street-view';
+import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 interface AddSpotModalProps {
   open:        boolean;
   onClose:     () => void;
   initialLat?: number;
   initialLon?: number;
-  onSubmitted?: (spot:import('@/lib/types').SpotMapPin)=>void;
 }
 
 type Step    = 'posizione' | 'foto' | 'dettagli' | 'successo';
@@ -95,7 +97,8 @@ function LocationMapPicker({
       const zoom = lat != null ? 15 : 2;
 
       const map = L.map(containerRef.current!, { center, zoom, zoomControl: true });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer(OSM_TILES, {
+        attribution: OSM_CREDIT,
         maxZoom: 19, className: 'osm-tiles',
       }).addTo(map);
       mapRef.current = map;
@@ -166,7 +169,9 @@ function LocationMapPicker({
 /* ══════════════════════════════════════════════
    MAIN COMPONENT
 ══════════════════════════════════════════════ */
-export default function AddSpotModal({ open, onClose, initialLat, initialLon, onSubmitted }: AddSpotModalProps) {
+const GUEST_DRAFT = 'ospite';
+
+export default function AddSpotModal({ open, onClose, initialLat, initialLon }: AddSpotModalProps) {
   const { text } = useLanguage();
   const user      = useUser();
   const isLoading = user === undefined;
@@ -328,7 +333,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
   const [loginPassword, setLoginPassword] = useState('');
   const [resetSent,     setResetSent]     = useState(false);
   const [resetLoading,  setResetLoading]  = useState(false);
-  const [ageConfirmed2, setAgeConfirmed2] = useState(false);
+  const [birthDate, setBirthDate] = useState('');
   const [newsletterMessage, setNewsletterMessage] = useState('');
   const [newsletterOptIn2, setNewsletterOptIn2] = useState(false);
 
@@ -391,15 +396,34 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     return () => { clearTimeout(timer); controller.abort(); };
   }, [lat, lon, open]);
 
+  /* Chi non ha ancora un account compila lo stesso: la bozza e' dell'ospite e
+     passa all'account quando accede per inviare. */
+  const owner = user === undefined ? null : user?.id ?? GUEST_DRAFT;
   const [draftOwner, setDraftOwner] = useState<string | null>(null);
+  const submitAfterAuth = useRef(false);
   const [draftStatus, setDraftStatus] = useState<'saved' | 'saving' | 'error' | ''>('');
   const [discardOpen, setDiscardOpen] = useState(false);
   const draftGeneration = useRef(0);
   useEffect(() => {
-    if (!user?.id) return;
-    let active = true; const owner = user.id;
-    setDraftOwner(null);
-    readSpotDraft(owner).then(draft => {
+    if (!owner) return;
+    let active = true;
+    const hasContent = photos.length > 0 || !!name || !!type || !!description || !!notes || step !== 'posizione';
+    if (owner !== GUEST_DRAFT && draftOwner === GUEST_DRAFT && hasContent) {
+      /* Accesso fatto a meta' modulo: quello che c'e' a schermo resta com'e'. */
+      setDraftOwner(owner); setNeedsAuth(false);
+      void deleteSpotDraft(GUEST_DRAFT).catch(() => {});
+      return;
+    }
+    setDraftOwner(null); setNeedsAuth(false);
+    const read = async () => {
+      if (owner === GUEST_DRAFT) return readSpotDraft(owner);
+      /* Account confermato via email: la pagina e' nuova, la bozza e' ancora dell'ospite. */
+      const guest = await readSpotDraft(GUEST_DRAFT);
+      if (!guest) return readSpotDraft(owner);
+      await saveSpotDraft(owner, guest); await deleteSpotDraft(GUEST_DRAFT);
+      return guest;
+    };
+    read().then(draft => {
       if (!active) return;
       /* Se la bozza era ancora alla posizione, quelle coordinate sono vecchie
          (magari prese a casa o al lavoro): si riparte dal GPS. Dopo, la
@@ -418,18 +442,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
       if (draft) { setGpsState(requestedPoint || (keepDraftPosition && draft.lat != null) ? 'ok' : 'idle'); setDraftStatus('saved'); }
     }).catch(() => { if (active) { setDraftOwner(owner); setDraftStatus('error'); } });
     return () => { active = false; };
-  // The draft belongs to an account, never to a login token refresh.
+  // The draft belongs to an account (or the guest), never to a login token refresh.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [owner]);
   useEffect(() => {
-    if (!draftOwner || draftOwner !== user?.id || step === 'successo') return;
+    if (!draftOwner || draftOwner !== owner || step === 'successo') return;
     if (lat == null && lon == null && !name && !photos.length && !description && !notes && !type) return;
     const generation = ++draftGeneration.current;
     setDraftStatus('saving');
     saveSpotDraft(draftOwner, { updatedAt: Date.now(), step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos, photoMeta: photos.map(photoMetaFor) })
       .then(() => { if (generation === draftGeneration.current) setDraftStatus('saved'); })
       .catch(() => { if (generation === draftGeneration.current) setDraftStatus('error'); });
-  }, [draftOwner, user?.id, step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos]);
+  }, [draftOwner, owner, step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos]);
 
   /* Reset */
   const clearForm = () => {
@@ -450,19 +474,19 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     setError(null); setSubmitting(false);
     setNearbySpots([]); setNearbyDismissed(false);
     setPreUploadedUrls([]); setUploading(false); setUploadError(null);
-    setAuthError(null); setAuthDone(null);
+    setAuthError(null); setAuthDone(null); setNeedsAuth(false); submitAfterAuth.current = false;
     setRegUsername(''); setRegEmail(''); setRegPassword('');
     setLoginEmail(''); setLoginPassword('');
   };
   const discardDraft = () => {
     clearForm();
-    if (user?.id) void deleteSpotDraft(user.id).catch(() => setDraftStatus('error'));
+    if (owner) void deleteSpotDraft(owner).catch(() => setDraftStatus('error'));
     onClose();
   };
   const handleClose = () => {
     if (submitting) return;
     if (step === 'successo') { discardDraft(); return; }
-    setDiscardOpen(false); onClose();
+    setDiscardOpen(false); setNeedsAuth(false); submitAfterAuth.current = false; onClose();
   };
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(open, dialogRef, handleClose);
@@ -535,14 +559,14 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
 
   /* Permesso già dato → posizione presa da sola, zero tap. */
   useEffect(() => {
-    if (!open || draftOwner !== user?.id) return;
+    if (!open || draftOwner !== owner) return;
     if (geoPreGranted !== true) return;
     if (locMode !== 'gps') return;
     if (lat != null || lon != null) return;
     if (gpsState !== 'idle') return;
     getGPS();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, geoPreGranted, locMode, lat, lon, gpsState, draftOwner, user?.id]);
+  }, [open, geoPreGranted, locMode, lat, lon, gpsState, draftOwner, owner]);
 
   const chooseCoords = () => { ++gpsRequest.current; setGpsState('idle'); setLocMode('coords'); };
 
@@ -571,7 +595,8 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
 
   /* Submit */
   const handleSubmit = async () => {
-    if (submitting || !user || !name.trim() || !type || lat == null || lon == null) return;
+    if (submitting || !name.trim() || !type || lat == null || lon == null) return;
+    if (!user) { submitAfterAuth.current = true; setAuthError(null); setNeedsAuth(true); return; }
     setSubmitting(true); setError(null);
     try {
       const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -639,11 +664,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
       ++draftGeneration.current;
       if (user?.id) await deleteSpotDraft(user.id).catch(() => {});
       setStep('successo');
-      if(json.data?.id&&json.data?.slug&&lat!==null&&lon!==null)onSubmitted?.({id:json.data.id,slug:json.data.slug,name,lat,lon,type,condition:'alive'});
     } catch (err) {
       setError(err instanceof Error ? err.message : text("Errore sconosciuto. Riprova.", "Something went wrong. Try again."));
     } finally { setSubmitting(false); }
   };
+
+  /* Il rider ha gia' premuto Invia: dopo l'accesso lo spot parte da solo. */
+  useEffect(() => {
+    if (!submitAfterAuth.current || !user || needsAuth || draftOwner !== user.id) return;
+    submitAfterAuth.current = false;
+    void handleSubmit();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, needsAuth, draftOwner]);
 
   /* Auth handlers */
   const unDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -667,9 +699,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     if (!regUsername || !regEmail || !regPassword) { setAuthError(text("Compila tutti i campi.", "Complete all fields.")); return; }
     if (regUsername.length < 3) { setAuthError(text("Username min 3 caratteri.", "Your username must be at least 3 characters.")); return; }
     if (regPassword.length < 6) { setAuthError(text("Password min 6 caratteri.", "Your password must be at least 6 characters.")); return; }
-    if (!ageConfirmed2) { setAuthError(text("Devi confermare di avere almeno 14 anni.", "Confirm that you are at least 14 years old.")); return; }
+    if (!birthDate) { setAuthError(text("Manca la data di nascita.", "Enter your date of birth.")); return; }
     setAuthLoading(true); setAuthError(null);
-    try { const result = await signUp(regEmail, regPassword, regUsername, { returnTo: "/map?add=1", newsletter: newsletterOptIn2, over16: newsletterOptIn2, onNewsletterResult: setNewsletterMessage }); setAuthDone(result); }
+    try { const result = await signUp(regEmail, regPassword, regUsername, { returnTo: "/map?add=1", newsletter: newsletterOptIn2 && puoRicevereMarketing(birthDate), birthDate, onNewsletterResult: setNewsletterMessage }); setAuthDone(result); if (result === 'ok') setNeedsAuth(false); }
     catch (e) { setAuthError(e instanceof Error ? e.message : text("Errore sconosciuto", "Something went wrong.")); }
     finally { setAuthLoading(false); }
   };
@@ -707,8 +739,8 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: 'var(--orange)', margin: 0 }}>{text("Aggiungi spot", "Add spot")}</h2>
-            {user && !needsAuth && step !== 'successo' && (
+            <h2 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', margin: 0 }}>{text("Aggiungi spot", "Add spot")}</h2>
+            {!isLoading && !needsAuth && step !== 'successo' && (
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginTop: 2 }}>
                 {text(STEP_LABEL[step], STEP_LABEL_EN[step])}
               </div>
@@ -717,13 +749,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           <button onClick={handleClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>
 
-        {user && step !== 'successo' && <div style={{ padding: '8px 20px', fontSize: 14 }}>
+        {!isLoading && !needsAuth && step !== 'successo' && <div style={{ padding: '8px 20px', fontSize: 14 }}>
           <p role="status">{draftStatus === 'saving' ? text('Salvataggio bozza…', 'Saving draft…') : draftStatus === 'error' ? text('Bozza conservata solo finché resti nella pagina: il dispositivo non permette il salvataggio.', 'Draft kept only while this page stays open: device storage is unavailable.') : draftStatus === 'saved' ? text('Bozza salvata su questo dispositivo per 7 giorni, comprese le foto.', 'Draft saved on this device for 7 days, including photos.') : text('Puoi chiudere e riprendere il contributo.', 'You can close and resume your contribution.')}</p>
           {discardOpen ? <div><span>{text('Eliminare foto e dati della bozza?', 'Delete this draft and its photos?')}</span> <button type="button" className="btn-ghost" onClick={discardDraft}>{text('Elimina bozza', 'Delete draft')}</button><button type="button" className="btn-ghost" onClick={() => setDiscardOpen(false)}>{text('Continua a modificare', 'Keep editing')}</button></div> : <button type="button" className="cm-text-button" onClick={() => setDiscardOpen(true)}>{text('Elimina bozza', 'Delete draft')}</button>}
         </div>}
 
         {/* Progress */}
-        {user && !needsAuth && step !== 'successo' && (
+        {!isLoading && !needsAuth && step !== 'successo' && (
           <div style={{ height: 3, background: 'var(--gray-700)' }}>
             <div style={{ height: '100%', width: `${progressPct}%`, background: 'var(--orange)', transition: 'width 0.3s ease-out' }} />
           </div>
@@ -740,13 +772,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           )}
 
           {/* ══ AUTH GATE ══ */}
-          {!isLoading && (!user || needsAuth) && (
+          {!isLoading && needsAuth && (
             authDone === 'confirm_email' ? (
               <div style={{ textAlign: 'center', padding: '32px 0 40px' }}>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', marginBottom: 10 }}>{text("Controlla la tua email", "Check your email")}</div>
                 <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 24 }}>
                   {text("Link inviato a", "Link sent to")} <strong style={{ color: 'var(--orange)' }}>{regEmail}</strong>.<br />
-                  {text("Dopo la conferma, accedi qui.", "After confirming, sign in here.")}
+                  {text("Aprilo da questo dispositivo: ritrovi lo spot già compilato, pronto da inviare.", "Open it on this device: your spot will be waiting, ready to send.")}
                 </p>
                 <button onClick={() => { setAuthDone(null); setAuthTab('accedi'); }} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
                   {text("Vai ad Accedi", "Go to sign-in")}
@@ -754,9 +786,11 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
               </div>
             ) : (
               <div>
-                <p style={{ color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.6, marginBottom: 18 }}>
-                  {text("Accedi o crea un account: il tuo", "Sign in or create an account: your")} <strong style={{ color: 'var(--orange)' }}>@username</strong> {text("apparirà sullo spot.", "will appear on the spot.")}
+                <h3 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', margin: '0 0 6px' }}>{text('Ultimo passo: accedi', 'Last step: sign in')}</h3>
+                <p style={{ color: 'var(--gray-300)', fontSize: 15, lineHeight: 1.5, margin: '0 0 12px' }}>
+                  {text('Lo spot è pronto e salvato su questo dispositivo. Esce col tuo @username.', 'Your spot is ready and saved on this device. It goes out with your @username.')}
                 </p>
+                <button type="button" className="cm-text-button" style={{ marginBottom: 12 }} onClick={() => { submitAfterAuth.current = false; setNeedsAuth(false); }}>{text('← Torna allo spot', '← Back to your spot')}</button>
 
                 <div style={{ display: 'flex', marginBottom: 20, borderBottom: '1px solid var(--gray-700)' }}>
                   {(['accedi', 'registrati'] as AuthTab[]).map(t => (
@@ -827,16 +861,12 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     </div>
                     <div><label htmlFor="add-field-3" style={lbl}>Email *</label><input id="add-field-3" type="email" style={inp} value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder={text("la-tua@email.com", "you@email.com")} /></div>
                     <div><label htmlFor="add-field-4" style={lbl}>{text("Password * (min 6 caratteri)", "Password * (at least 6 characters)")}</label><input id="add-field-4" type="password" style={inp} value={regPassword} onChange={e => setRegPassword(e.target.value)} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && handleSignUp()} /></div>
-                    <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--gray-700)', borderRadius: 6 }}>
-                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
-                        <input type="checkbox" checked={ageConfirmed2} onChange={e => setAgeConfirmed2(e.target.checked)}
-                          style={{ marginTop: 1, accentColor: 'var(--orange)', width: 18, height: 18, flexShrink: 0 }} />
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)', lineHeight: 1.5 }}>
-                          {text("Confermo di avere almeno 14 anni", "I confirm that I am at least 14 years old")} <span style={{ color: 'var(--orange)' }}>*</span>
-                        </span>
-                      </label>
+                    <div>
+                      <label style={lbl}>{text("Data di nascita *", "Date of birth *")}</label>
+                      <DateWheels value={birthDate} onChange={setBirthDate} annoMin={1920} />
+                      <small style={{ color: 'var(--gray-400)' }}>{text('Privata. Non viene mostrata nel profilo.', 'Private. Not shown on your profile.')}</small>
                     </div>
-                    <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--gray-700)', borderRadius: 6 }}>
+                    {(!birthDate || puoRicevereMarketing(birthDate)) && <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--gray-700)', borderRadius: 6 }}>
                       <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
                         <input type="checkbox" checked={newsletterOptIn2} onChange={e => setNewsletterOptIn2(e.target.checked)}
                           style={{ marginTop: 1, accentColor: 'var(--orange)', width: 18, height: 18, flexShrink: 0 }} />
@@ -844,14 +874,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                           {NEWSLETTER_CONSENT_TEXT} <span style={{ fontSize: 14, color: 'var(--gray-400)' }}>{text("(facoltativo, disiscrizione con un click)", "(optional, unsubscribe with one click)")}</span>
                         </span>
                       </label>
-                    </div>
+                    </div>}
                     {authError && <ErrBox msg={authError} />}
                     <button onClick={handleSignUp} disabled={authLoading || usernameOk === false} className="btn-primary"
                       style={{ width: '100%', justifyContent: 'center', opacity: (authLoading || usernameOk === false) ? 0.6 : 1 }}>
                       {authLoading ? text("Registrazione...", "Creating account...") : text("Crea account", "Create account")}
                     </button>
                     <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', textAlign: 'center', lineHeight: 1.6, margin: 0 }}>
-                      {text("Registrandoti accetti la", "By signing up, you accept the")} <a href="/privacy" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Privacy Policy</a>.
+                      {text('Creando l’account accetti le', 'By creating an account you accept the')}{' '}
+                      <a href="/regole" target="_blank" rel="noopener" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>{text('regole', 'rules')}</a>{' '}{text('e i', 'and the')}{' '}
+                      <a href="/termini" target="_blank" rel="noopener" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>{text('Termini d’uso', 'Terms of use')}</a>.{' '}
+                      {text('Leggi l’', 'Read the ')}
+                      <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>{text('informativa privacy', 'privacy notice')}</a>.
                     </p>
                   </div>
                 )}
@@ -860,16 +894,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           )}
 
           {/* ══ STEP 1 — POSIZIONE ══ */}
-          {!isLoading && user && !needsAuth && step === 'posizione' && (
+          {!isLoading && !needsAuth && step === 'posizione' && (
             <div style={{ display: 'grid', gap: 16 }}>
 
               {/* Badge utente */}
+              {user && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.2)', borderRadius: 6 }}>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontSize: 14, color: '#000', flexShrink: 0 }}>
                   {user.username[0].toUpperCase()}
                 </div>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>@{user.username}</span>
               </div>
+              )}
 
               {/* ── GPS path ── */}
               {locMode === 'gps' && !hasCoords && (
@@ -1131,7 +1167,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           )}
 
           {/* ══ STEP 2 — FOTO ══ */}
-          {!isLoading && user && !needsAuth && step === 'foto' && (
+          {!isLoading && !needsAuth && step === 'foto' && (
             <div style={{ display: 'grid', gap: 20 }}>
               <p style={{ color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
                 {text("Carica almeno una foto dello spot. La prima sarà la cover.", "Upload at least one photo of the spot. The first becomes its cover.")}
@@ -1163,7 +1199,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           )}
 
           {/* ══ STEP 3 — DETTAGLI ══ */}
-          {!isLoading && user && !needsAuth && step === 'dettagli' && (
+          {!isLoading && !needsAuth && step === 'dettagli' && (
             <div style={{ display: 'grid', gap: 18 }}>
               <div>
                 <label htmlFor="add-field-5" style={lbl}>{text("Nome spot *", "Spot name *")}</label>
@@ -1285,7 +1321,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           {/* ══ SUCCESSO ══ */}
           {step === 'successo' && (
             <div style={{ textAlign: 'center', padding: '20px 0 30px' }}>
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: 24, color: 'var(--orange)', marginBottom: 10 }}>{text("Spot inviato", "Spot submitted")}</h3>
+              <h3 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', marginBottom: 10 }}>{text("Spot inviato", "Spot submitted")}</h3>
               <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 12 }}>
                 {text("Grazie", "Thanks")} <strong style={{ color: 'var(--orange)' }}>@{user?.username}</strong>!
               </p>

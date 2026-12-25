@@ -8,19 +8,19 @@ import { supabaseServer } from '@/lib/supabase';
 
 export const metadata: Metadata = {
   title: 'Eventi BMX Italia: gare, jam e contest',
-  description: 'Gare, jam, contest e raduni BMX, skate e scooter in Italia. Calendario eventi della community su Chrispy Maps.',
+  description: 'Gare, jam, contest e raduni BMX, skate e scooter in Italia. Calendario eventi della community su RideLokals.',
   alternates: { canonical: 'https://maps.chrispybmx.com/events' },
   keywords: ['eventi BMX Italia', 'gare BMX', 'jam BMX', 'contest skate Italia', 'raduni scooter'],
   openGraph: {
-    title: 'Eventi BMX | Chrispy Maps',
+    title: 'Eventi BMX | RideLokals',
     description: 'Calendario eventi BMX, skate e scooter in Italia.',
     url: 'https://maps.chrispybmx.com/events',
-    siteName: 'Chrispy Maps',
+    siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Eventi BMX | Chrispy Maps' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Eventi BMX | RideLokals' },
 };
 
 export const dynamic = 'force-dynamic';
