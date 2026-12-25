@@ -34,7 +34,7 @@ const selStyle: React.CSSProperties = {
   fontSize: 15,
   padding: '11px 8px',
   fontFamily: 'inherit',
-  outline: 'none',
+  
   appearance: 'none',
   WebkitAppearance: 'none',
 };

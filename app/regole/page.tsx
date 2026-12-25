@@ -75,7 +75,7 @@ const styles = {
 
   section: {
     background: 'var(--gray-800)',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: '24px 24px 20px',
     marginBottom: 20,
   } as React.CSSProperties,
@@ -85,7 +85,7 @@ const styles = {
     fontSize: 22,
     color: 'var(--orange)',
     marginBottom: 14,
-    letterSpacing: '0.02em',
+    
   } as React.CSSProperties,
 
   p: {
@@ -100,7 +100,7 @@ const styles = {
     fontFamily: 'var(--font-mono)',
     fontSize: 13,
     color: 'var(--orange)',
-    letterSpacing: '0.1em',
+    
     marginBottom: 6,
   } as React.CSSProperties,
 
@@ -131,9 +131,9 @@ const styles = {
     fontFamily: 'var(--font-mono)',
     fontSize: 15,
     padding: '14px 26px',
-    borderRadius: 10,
+    borderRadius: 8,
     textDecoration: 'none',
-    letterSpacing: '0.04em',
+    
   } as React.CSSProperties,
 };
 
@@ -183,10 +183,10 @@ export default function RegolePage() {
     <main style={styles.page}>
       <div style={styles.container}>
         <Link href="/map" style={styles.backLink}>
-          ← TORNA ALLA MAPPA
+          ← Torna alla mappa
         </Link>
 
-        <h1 style={styles.h1}>LE REGOLE</h1>
+        <h1 style={styles.h1}>Le regole</h1>
         <p style={styles.subtitle}>
           Chrispy Maps la costruiscono i rider. Sei regole, tutte per lo stesso
           motivo: che chi arriva dopo di te trovi quello che ha letto.
@@ -209,7 +209,7 @@ export default function RegolePage() {
         {/*  Cosa succede se uno spot viene rifiutato                 */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>SE TI RIFIUTO UNO SPOT</h2>
+          <h2 style={styles.h2}>Se ti rifiuto uno spot</h2>
           <p style={styles.p}>
             Capita, e quasi sempre per uno di due motivi: il posto è privato,
             oppure la foto non mostra lo spot. Non è un giudizio su di te e non
@@ -228,7 +228,7 @@ export default function RegolePage() {
         {/*  Contenuti e cancellazione                                */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>LE TUE FOTO RESTANO TUE</h2>
+          <h2 style={styles.h2}>Le tue foto restano tue</h2>
           <p style={styles.p}>
             Caricando una foto mi dai il permesso di mostrarla su Chrispy Maps,
             niente di più: resta tua, puoi usarla dove vuoi e puoi chiedermi di
@@ -250,7 +250,7 @@ export default function RegolePage() {
         {/*  Segnalazione contenuti altrui (Digital Services Act)     */}
         {/* -------------------------------------------------------- */}
         <section id="segnalazioni" style={styles.section}>
-          <h2 style={styles.h2}>SE UNA FOTO È TUA E NON L’HAI CARICATA TU</h2>
+          <h2 style={styles.h2}>Se una foto è tua e non l’hai caricata tu</h2>
           <p style={styles.p}>
             Se trovi sulla mappa una tua foto, o un contenuto che viola i tuoi
             diritti o la legge,{' '}
@@ -275,7 +275,7 @@ export default function RegolePage() {
 
         <div style={{ textAlign: 'center', margin: '32px 0 16px' }}>
           <Link href="/map?add=1" style={styles.cta} prefetch={false}>
-            🏴 AGGIUNGI UNO SPOT
+            Aggiungi uno spot
           </Link>
         </div>
       </div>

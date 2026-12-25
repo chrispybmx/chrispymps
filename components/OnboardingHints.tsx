@@ -118,7 +118,7 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
         {/* Il numero è il messaggio */}
         <div style={{
           fontFamily: 'var(--font-mono)', fontSize: 44, lineHeight: 1,
-          color: 'var(--orange)', textAlign: 'center', fontWeight: 700,
+          color: 'var(--orange)', textAlign: 'center', fontWeight: 600,
           fontVariantNumeric: 'tabular-nums',
         }}>
           {totalSpots}
@@ -126,7 +126,7 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
         <div style={{
           fontFamily: 'var(--font-mono)', fontSize: 12,
           color: 'var(--gray-400)', textAlign: 'center',
-          marginTop: 4, textTransform: 'uppercase', letterSpacing: 0,
+          marginTop: 4, letterSpacing: 0,
         }}>
           spot mappati dai rider
         </div>
@@ -159,7 +159,7 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
                 borderRadius: 6, background: 'transparent',
                 color: 'var(--gray-400)', cursor: 'pointer',
               }}>
-                ESPLORO
+                Esploro
               </button>
               <button
                 onClick={() => { dismiss(); onGoToNearest!(); }}
@@ -167,11 +167,11 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
                   flex: 2, fontFamily: 'var(--font-mono)', fontSize: 12,
                   padding: '11px', border: 'none',
                   borderRadius: 6, background: 'var(--orange)',
-                  color: '#000', cursor: 'pointer', fontWeight: 700,
-                  letterSpacing: '0.05em',
+                  color: '#000', cursor: 'pointer', fontWeight: 600,
+                  
                 }}
               >
-                PORTAMI LÌ →
+                Portami lì
               </button>
             </>
           ) : onAttivaPosizione ? (
@@ -182,7 +182,7 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
                 borderRadius: 6, background: 'transparent',
                 color: 'var(--gray-400)', cursor: 'pointer',
               }}>
-                ESPLORO
+                Esploro
               </button>
               <button
                 onClick={() => { dismiss(); onAttivaPosizione(); }}
@@ -190,11 +190,11 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
                   flex: 2, fontFamily: 'var(--font-mono)', fontSize: 12,
                   padding: '11px', border: 'none',
                   borderRadius: 6, background: 'var(--orange)',
-                  color: '#000', cursor: 'pointer', fontWeight: 700,
-                  letterSpacing: '0.05em',
+                  color: '#000', cursor: 'pointer', fontWeight: 600,
+                  
                 }}
               >
-                📍 DOVE SONO
+                Dove sono
               </button>
             </>
           ) : (
@@ -202,10 +202,10 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
               flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12,
               padding: '11px', border: 'none',
               borderRadius: 6, background: 'var(--orange)',
-              color: '#000', cursor: 'pointer', fontWeight: 700,
-              letterSpacing: '0.05em',
+              color: '#000', cursor: 'pointer', fontWeight: 600,
+              
             }}>
-              APRI LA MAPPA
+              Apri la mappa
             </button>
           )}
         </div>

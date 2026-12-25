@@ -51,7 +51,7 @@ export async function sendAdminNotification(spot: Spot, contributor: Contributor
   const { error } = await resend().emails.send({
     from:    FROM_EMAIL,
     to:      APP_CONFIG.adminEmail,
-    subject: `🏴 Nuovo spot: ${eName} (${eCity})`,
+    subject: `Nuovo spot: ${spot.name}${spot.city ? ` (${spot.city})` : ''}`,
     html: `
 <!DOCTYPE html>
 <html lang="it">
@@ -69,7 +69,7 @@ export async function sendAdminNotification(spot: Spot, contributor: Contributor
   .sep { border:none; border-top:1px solid #2a2a2a; margin:20px 0; }
 </style></head>
 <body><div class="card">
-  <h1>🏴 NUOVO SPOT DA MODERARE</h1>
+  <h1>Nuovo spot da moderare</h1>
   <div class="row"><span class="label">Nome:</span>      <span class="val">${eName}</span></div>
   <div class="row"><span class="label">Tipo:</span>      <span class="val">${eType}</span></div>
   <div class="row"><span class="label">Città:</span>     <span class="val">${eCity}</span></div>
@@ -83,9 +83,9 @@ export async function sendAdminNotification(spot: Spot, contributor: Contributor
   <div class="row"><span class="label">Da:</span>        <span class="val">${eContribName} (${eContribEmail})</span></div>
   ${eInstagram ? `<div class="row"><span class="label">Instagram:</span><span class="val">@${eInstagram}</span></div>` : ''}
   <hr class="sep">
-  <a href="${approveUrl}" class="btn btn-approve">✅ GUARDA E APPROVA</a>
-  <a href="${rejectUrl}"  class="btn btn-reject">❌ GUARDA E RIFIUTA</a>
-  <a href="${adminUrl}"   class="btn btn-admin">📱 Admin dashboard</a>
+  <a href="${approveUrl}" class="btn btn-approve">Guarda e approva</a>
+  <a href="${rejectUrl}"  class="btn btn-reject">Guarda e rifiuta</a>
+  <a href="${adminUrl}"   class="btn btn-admin">Dashboard admin</a>
   <hr class="sep">
   <p style="color:#888;font-size:11px;">
   I link aprono una pagina con le foto: niente viene deciso finché non tocchi
@@ -111,7 +111,7 @@ export async function sendContributorConfirmation(
   await resend().emails.send({
     from:    FROM_EMAIL,
     to:      contributor.email,
-    subject: `Spot ricevuto: ${eName} 🏴`,
+    subject: `Spot ricevuto: ${spot.name}`,
     html: `
 <!DOCTYPE html>
 <html lang="it">
@@ -124,10 +124,10 @@ export async function sendContributorConfirmation(
   .sig { margin-top:24px; color:#888; }
 </style></head>
 <body><div class="card">
-  <h1>SPOT RICEVUTO 🏴</h1>
+  <h1>Spot ricevuto</h1>
   <p>Ciao <span class="highlight">${eContribName}</span>,</p>
   <p>ho ricevuto il tuo spot <strong>${eName}</strong>${eCity ? ` a ${eCity}` : ''}.</p>
-  <p>Lo do un'occhiata il prima possibile. Se è tutto ok lo troverai sulla mappa entro 24-48 ore.</p>
+  <p>Gli do un'occhiata il prima possibile. Se è tutto ok lo troverai sulla mappa entro 24-48 ore.</p>
   <p>Grazie per contribuire alla mappa: senza gente come te questo progetto non esisterebbe.</p>
   <div class="sig">
     <p>Chrispy<br>
@@ -152,7 +152,7 @@ export async function sendApprovalEmail(
   await resend().emails.send({
     from:    FROM_EMAIL,
     to:      contributor.email,
-    subject: `Il tuo spot è online! ${eName} ✅`,
+    subject: `Il tuo spot è online: ${spot.name}`,
     html: `
 <!DOCTYPE html>
 <html lang="it">
@@ -166,9 +166,9 @@ export async function sendApprovalEmail(
   .sig { margin-top:24px; color:#888; }
 </style></head>
 <body><div class="card">
-  <h1>SPOT APPROVATO ✅</h1>
+  <h1>Spot approvato</h1>
   <p>Ciao <span class="highlight">${eContribName}</span>,</p>
-  <p>il tuo spot <strong>${eName}</strong>${eCity ? ` a ${eCity}` : ''} è ora visibile sulla mappa!</p>
+  <p>il tuo spot <strong>${eName}</strong>${eCity ? ` a ${eCity}` : ''} è ora visibile sulla mappa.</p>
   <p>Condividilo con la crew: ogni link condiviso aiuta la mappa a crescere.</p>
   <a href="${spotUrl}" class="btn">Vedi il tuo spot →</a>
   <div class="sig">
@@ -211,7 +211,7 @@ export async function sendEventSubmissionNotification(params: {
   await resend().emails.send({
     from:    FROM_EMAIL,
     to:      APP_CONFIG.adminEmail,
-    subject: `📅 Nuovo evento proposto: ${eTitle}${eCity ? ` (${eCity})` : ''}`,
+    subject: `Nuovo evento proposto: ${params.title}${params.city ? ` (${params.city})` : ''}`,
     html: `
 <!DOCTYPE html>
 <html lang="it">
@@ -227,7 +227,7 @@ export async function sendEventSubmissionNotification(params: {
   .cover { width:100%; max-width:520px; border-radius:4px; margin-top:8px; }
 </style></head>
 <body><div class="card">
-  <h1>📥 NUOVO EVENTO DA MODERARE</h1>
+  <h1>Nuovo evento da moderare</h1>
   <div class="row"><span class="label">Titolo:</span><span class="val">${eTitle}</span></div>
   <div class="row"><span class="label">Data:</span><span class="val">${eDate}</span></div>
   ${eCity ? `<div class="row"><span class="label">Città:</span><span class="val">${eCity}</span></div>` : ''}
@@ -238,11 +238,11 @@ export async function sendEventSubmissionNotification(params: {
   <hr class="sep">
   <div class="row"><span class="label">Da:</span><span class="val">@${eUser} (${eUserEmail})</span></div>
   <hr class="sep">
-  <a href="${approveUrl}" class="btn" style="background:#00c851;">✅ PUBBLICA</a>
-  <a href="${rejectUrl}" class="btn" style="background:#ff4444;color:#fff;">❌ RIFIUTA</a>
-  <p style="color:#888;font-size:12px;margin-top:8px;">Un click e basta. Link validi 7 giorni, nessun login richiesto.</p>
+  <a href="${approveUrl}" class="btn" style="background:#00c851;">Guarda e pubblica</a>
+  <a href="${rejectUrl}" class="btn" style="background:#ff4444;color:#fff;">Guarda e rifiuta</a>
+  <p style="color:#888;font-size:12px;margin-top:8px;">I link aprono una pagina di conferma. Validi 7 giorni, senza login.</p>
   <hr class="sep">
-  <a href="${adminUrl}" style="color:#ff6a00;font-size:13px;">📱 oppure apri la dashboard admin</a>
+  <a href="${adminUrl}" style="color:#ff6a00;font-size:13px;">Oppure apri la dashboard admin</a>
   <hr class="sep">
   <p style="color:#888;font-size:11px;">Event ID: ${params.eventId}</p>
 </div></body></html>

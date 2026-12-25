@@ -8,7 +8,7 @@ const Schema = z.object({
   excerpt:      z.string().max(500).optional(),
   cover_url:    z.string().url().max(500).optional(),
   tags:         z.string().max(200).optional(),
-  link_url:     z.string().url().max(500).optional(), // external link (video, etc)
+  link_url:     z.string().url().max(500).refine(url => /^https?:\/\//i.test(url)).optional(), // external link (video, etc)
   post_type:    z.enum(['post', 'request']).optional(),
   request_city: z.string().max(100).optional(),
   access_token: z.string().min(1),
@@ -40,6 +40,11 @@ export async function POST(req: NextRequest) {
   const { data: profile } = await sb.from('profiles').select('username').eq('id', user.id).maybeSingle();
   const username = profile?.username ?? 'anonimo';
 
+  /* `news` non ha una colonna per il link: finiva perso in silenzio. In coda al
+     testo l'articolo lo mostra come link, o come video se e' di YouTube. */
+  const text = body.body.trim();
+  const fullBody = body.link_url && !text.includes(body.link_url) ? `${text}\n\n${body.link_url}` : text;
+
   // Generate unique slug
   let slug = slugify(body.title);
   const { data: existing } = await sb.from('news').select('slug').eq('slug', slug).maybeSingle();
@@ -48,7 +53,7 @@ export async function POST(req: NextRequest) {
   const { error } = await sb.from('news').insert({
     slug,
     title: body.title.trim(),
-    body: body.body.trim(),
+    body: fullBody,
     excerpt: body.excerpt?.trim() || body.body.trim().slice(0, 200),
     cover_url: body.cover_url || null,
     tags: body.tags?.trim() || null,
@@ -66,6 +71,6 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    message: 'Post inviato! Sarà visibile dopo l\'approvazione.',
+    message: 'Post inviato. Sarà visibile dopo l\'approvazione.',
   });
 }

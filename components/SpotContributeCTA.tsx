@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { SpotCondition } from '@/lib/types';
+import { formatSpotDate } from '@/lib/spot-trust';
 import AddPhotoModal from './AddPhotoModal';
 import MapIcon from './MapIcon';
 import { useLanguage } from './LanguageProvider';
@@ -17,12 +18,12 @@ interface Props {
 }
 
 export default function SpotContributeCTA({ spotId, spotName, currentCondition, photoCount, streetViewCover = false, lastConfirmedAt }: Props) {
-  const { text, locale } = useLanguage();
+  const { text, language } = useLanguage();
   const [photoOpen, setPhotoOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
 
   const confirmedDate = lastConfirmedAt
-    ? new Date(lastConfirmedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    ? formatSpotDate(lastConfirmedAt, language)
     : null;
 
   return (
@@ -41,8 +42,8 @@ export default function SpotContributeCTA({ spotId, spotName, currentCondition, 
             background: 'var(--gray-800)',
             color: 'var(--bone)',
             border: '1px solid var(--gray-600)', borderRadius: 6,
-            fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 700,
-            letterSpacing: '0.04em', cursor: 'pointer',
+            fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 600,
+            cursor: 'pointer',
             boxShadow: 'none',
             transition: 'transform 0.1s',
           }}
@@ -59,7 +60,7 @@ export default function SpotContributeCTA({ spotId, spotName, currentCondition, 
             padding: '12px 16px',
             background: 'transparent',
             border: '1px solid rgba(255,255,255,0.12)',
-            borderRadius: 10,
+            borderRadius: 8,
             fontFamily: 'var(--font-mono)', fontSize: 13,
             color: 'var(--bone)',
             cursor: 'pointer',

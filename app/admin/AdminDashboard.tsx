@@ -1,5 +1,7 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
+import { formatEventRange, isEventPast, todayInRome } from '@/lib/event-dates';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -52,7 +54,7 @@ function PhotoCheckBadges({ checks }: { checks?: PhotoCheck[] }) {
         return (
           <span key={i} title={c.taken_at ? `Scattata il ${new Date(c.taken_at).toLocaleDateString('it-IT')}` : undefined}
             style={{ fontSize: 12, padding: '3px 8px', borderRadius: 999, border: `1px solid ${TONE_COLOR[l.tone]}`, color: TONE_COLOR[l.tone] }}>
-            {checks.length > 1 ? `Foto ${i + 1}: ` : ''}{l.icon} {l.text}
+            {checks.length > 1 ? `Foto ${i + 1}: ` : ''}{l.text}
           </span>
         );
       })}
@@ -130,9 +132,17 @@ const inputStyle: React.CSSProperties = {
   fontSize: 14, padding: '8px 10px',
 };
 const labelStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
-  textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 4,
+  fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)',
+  display: 'block', marginBottom: 4,
 };
+
+const LOAD_ERROR = 'Caricamento non riuscito. Riapri la scheda per riprovare.';
+
+/** Richiesta admin che non lancia mai: senza rete i pulsanti restavano bloccati su «…». */
+async function sendJson(url: string, init: RequestInit): Promise<any> {
+  try { return await (await fetch(url, init)).json(); }
+  catch { return { ok: false, error: 'Errore di rete. Riprova.' }; }
+}
 
 export default function AdminDashboard({ initialSpots, photoChecks = {} }: AdminDashboardProps) {
   const router = useRouter();
@@ -181,7 +191,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     setLoadingAll(true);
     fetch('/api/admin/all-spots')
       .then(r => r.json())
-      .then(j => { if (j.ok) setAllSpots(j.data); })
+      .then(j => { if (j.ok) setAllSpots(j.data); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingAll(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- allSpots.length is a fetch guard, adding it would cause infinite loop
   }, [tab]);
@@ -191,8 +202,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     if (tab !== 'numeri' || numeri) return;
     fetch('/api/admin/numeri')
       .then(r => r.json())
-      .then(j => { if (j.ok) setNumeri(j.data); })
-      .catch(() => {});
+      .then(j => { if (j.ok) setNumeri(j.data); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR));
   }, [tab, numeri]);
 
   useEffect(() => {
@@ -201,7 +212,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     setLoadingEvents(true);
     fetch('/api/admin/events')
       .then(r => r.json())
-      .then(j => { if (j.ok) setEvents(sortEventsByPriority(j.data as AdminEvent[])); })
+      .then(j => { if (j.ok) setEvents(sortEventsByPriority(j.data as AdminEvent[])); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingEvents(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- events.length is a fetch guard
   }, [tab]);
@@ -213,7 +225,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     setLoadingNews(true);
     fetch('/api/admin/news')
       .then(r => r.json())
-      .then(j => { if (j.ok) setNewsList(j.data); })
+      .then(j => { if (j.ok) setNewsList(j.data); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingNews(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- newsList.length is a fetch guard
   }, [tab]);
@@ -224,7 +237,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     setLoadingComments(true);
     fetch('/api/admin/comments')
       .then(r => r.json())
-      .then(j => { if (j.ok) setAdminComments(j.data); })
+      .then(j => { if (j.ok) setAdminComments(j.data); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingComments(false));
   }, [tab]);
 
@@ -234,7 +248,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     setLoadingPhotos(true);
     fetch('/api/admin/pending-photos')
       .then(r => r.json())
-      .then(j => { if (j.ok) setPendingPhotos(j.data); })
+      .then(j => { if (j.ok) setPendingPhotos(j.data); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingPhotos(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
@@ -272,7 +287,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     setLoadingUsers(true);
     fetch('/api/admin/users')
       .then(r => r.json())
-      .then(j => { if (j.ok) setAdminUsers(j.data); })
+      .then(j => { if (j.ok) setAdminUsers(j.data); else showMsg(j.error ?? LOAD_ERROR); })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingUsers(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- adminUsers.length is a fetch guard
   }, [tab]);
@@ -280,39 +296,36 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
   /* ── User moderation actions ── */
   const handleDeleteUserComments = useCallback(async (username: string) => {
     if (!window.confirm(`Eliminare tutti i commenti di @${username}?`)) return;
-    const res  = await fetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'delete_comments' }) });
-    const json = await res.json();
+    const json = await sendJson('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'delete_comments' }) });
     if (json.ok) {
       setAdminUsers(prev => prev.map(u => u.username === username ? { ...u, comment_count: 0 } : u));
       setAdminComments(prev => prev.filter(c => c.username !== username));
-      showMsg(`🗑️ Commenti di @${username} eliminati.`);
-    } else { showMsg('❌ ' + json.error); }
+      showMsg(`Commenti di @${username} eliminati.`);
+    } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   }, []);
 
   const handleSuspendUser = useCallback(async (username: string) => {
     if (!window.confirm(`Sospendere @${username}?\n\nVerranno eliminati tutti i commenti e gli spot verranno rimessi in attesa di revisione.`)) return;
-    const res  = await fetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'suspend' }) });
-    const json = await res.json();
+    const json = await sendJson('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, action: 'suspend' }) });
     if (json.ok) {
       setAdminUsers(prev => prev.map(u => u.username === username ? { ...u, comment_count: 0, pending_spots: u.spot_count } : u));
       setAdminComments(prev => prev.filter(c => c.username !== username));
-      showMsg(`⛔ @${username} sospeso.`);
-    } else { showMsg('❌ ' + json.error); }
+      showMsg(`@${username} sospeso.`);
+    } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   }, []);
 
   const handleDeleteComment = useCallback(async (comment: AdminComment) => {
     if (!window.confirm(`Eliminare il commento di @${comment.username}?\n\n"${comment.text.slice(0, 80)}${comment.text.length > 80 ? '…' : ''}"`)) return;
-    const res  = await fetch('/api/admin/comments', {
+    const json = await sendJson('/api/admin/comments', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comment_id: comment.id }),
     });
-    const json = await res.json();
     if (json.ok) {
       setAdminComments(prev => prev.filter(c => c.id !== comment.id));
-      showMsg('🗑️ Commento eliminato.');
+      showMsg('Commento eliminato.');
     } else {
-      showMsg('❌ ' + json.error);
+      showMsg(json.error ?? 'Operazione non riuscita. Riprova.');
     }
   }, []);
 
@@ -325,17 +338,18 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
       .then(r => r.json())
       .then(j => {
         if (j.ok) setPending((j.data as Spot[]).filter(s => s.status === 'pending'));
+        else showMsg(j.error ?? LOAD_ERROR);
       })
+      .catch(() => showMsg(LOAD_ERROR))
       .finally(() => setLoadingPending(false));
   }, []);
 
   /* ── Spot actions ── */
   const handleApprove = useCallback(async (id: string) => {
     setLoading(id);
-    const res  = await fetch('/api/admin/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id }) });
-    const json = await res.json();
-    if (json.ok) { setPending(s => s.filter(x => x.id !== id)); showMsg('✅ Spot approvato!'); }
-    else         { showMsg('❌ ' + json.error); }
+    const json = await sendJson('/api/admin/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id }) });
+    if (json.ok) { setPending(s => s.filter(x => x.id !== id)); showMsg('Spot approvato.'); }
+    else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setLoading(null);
   }, []);
 
@@ -343,23 +357,21 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
     const reason = window.prompt('Motivo del rifiuto (opzionale):');
     if (reason === null) return;
     setLoading(id);
-    const res  = await fetch('/api/admin/reject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id, reason: reason || undefined }) });
-    const json = await res.json();
-    if (json.ok) { setPending(s => s.filter(x => x.id !== id)); showMsg('🗑️ Spot rifiutato.'); }
-    else         { showMsg('❌ ' + json.error); }
+    const json = await sendJson('/api/admin/reject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id, reason: reason || undefined }) });
+    if (json.ok) { setPending(s => s.filter(x => x.id !== id)); showMsg('Spot rifiutato.'); }
+    else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setLoading(null);
   }, []);
 
   const handleDelete = useCallback(async (id: string, name: string) => {
     if (!window.confirm(`Eliminare definitivamente "${name}"?\nQuesta azione non può essere annullata.`)) return;
     setLoading(id);
-    const res  = await fetch('/api/admin/delete-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id }) });
-    const json = await res.json();
+    const json = await sendJson('/api/admin/delete-spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spot_id: id }) });
     if (json.ok) {
       setAllSpots(s => s.filter(x => x.id !== id));
       setPending(s => s.filter(x => x.id !== id));
       showMsg(json.warning || 'Spot eliminato.');
-    } else { showMsg('❌ ' + json.error); }
+    } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setLoading(null);
   }, []);
 
@@ -372,51 +384,47 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
 
   /* ── Events CRUD ── */
   const saveEvent = async () => {
-    if (!editingEvent?.title?.trim()) { showMsg('❌ Il titolo è obbligatorio'); return; }
-    if (!editingEvent?.event_date)    { showMsg('❌ La data è obbligatoria'); return; }
+    if (!editingEvent?.title?.trim()) { showMsg('Il titolo è obbligatorio'); return; }
+    if (!editingEvent?.event_date)    { showMsg('La data è obbligatoria'); return; }
     setSavingEvent(true);
-    const res  = await fetch('/api/admin/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editingEvent) });
-    const json = await res.json();
+    const json = await sendJson('/api/admin/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editingEvent) });
     if (json.ok) {
       setEvents([]);   // force reload
       setEditingEvent(null);
       setLoadingEvents(true);
-      fetch('/api/admin/events').then(r => r.json()).then(j => { if (j.ok) setEvents(sortEventsByPriority(j.data as AdminEvent[])); }).finally(() => setLoadingEvents(false));
-      showMsg(editingEvent.id ? '✅ Evento aggiornato!' : '✅ Evento creato!');
-    } else { showMsg('❌ ' + json.error); }
+      fetch('/api/admin/events').then(r => r.json()).then(j => { if (j.ok) setEvents(sortEventsByPriority(j.data as AdminEvent[])); else showMsg(j.error ?? LOAD_ERROR); }).catch(() => showMsg(LOAD_ERROR)).finally(() => setLoadingEvents(false));
+      showMsg(editingEvent.id ? 'Evento aggiornato.' : 'Evento creato.');
+    } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setSavingEvent(false);
   };
 
   const deleteEvent = async (id: string, title: string) => {
     if (!window.confirm(`Eliminare l'evento "${title}"?`)) return;
-    const res  = await fetch('/api/admin/events', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
-    const json = await res.json();
-    if (json.ok) { setEvents(s => s.filter(e => e.id !== id)); showMsg('🗑️ Evento eliminato.'); }
-    else         { showMsg('❌ ' + json.error); }
+    const json = await sendJson('/api/admin/events', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    if (json.ok) { setEvents(s => s.filter(e => e.id !== id)); showMsg('Evento eliminato.'); }
+    else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   };
 
   /* ── News CRUD ── */
   const saveNews = async () => {
-    if (!editingNews?.title?.trim()) { showMsg('❌ Il titolo è obbligatorio'); return; }
+    if (!editingNews?.title?.trim()) { showMsg('Il titolo è obbligatorio'); return; }
     setSavingNews(true);
-    const res  = await fetch('/api/admin/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editingNews) });
-    const json = await res.json();
+    const json = await sendJson('/api/admin/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editingNews) });
     if (json.ok) {
       setNewsList([]);
       setEditingNews(null);
       setLoadingNews(true);
-      fetch('/api/admin/news').then(r => r.json()).then(j => { if (j.ok) setNewsList(j.data); }).finally(() => setLoadingNews(false));
-      showMsg(editingNews.id ? '✅ Articolo aggiornato!' : '✅ Articolo creato!');
-    } else { showMsg('❌ ' + json.error); }
+      fetch('/api/admin/news').then(r => r.json()).then(j => { if (j.ok) setNewsList(j.data); else showMsg(j.error ?? LOAD_ERROR); }).catch(() => showMsg(LOAD_ERROR)).finally(() => setLoadingNews(false));
+      showMsg(editingNews.id ? 'Articolo aggiornato.' : 'Articolo creato.');
+    } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setSavingNews(false);
   };
 
   const deleteNews = async (id: string, title: string) => {
     if (!window.confirm(`Eliminare l'articolo "${title}"?`)) return;
-    const res  = await fetch('/api/admin/news', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
-    const json = await res.json();
-    if (json.ok) { setNewsList(s => s.filter(n => n.id !== id)); showMsg('🗑️ Articolo eliminato.'); }
-    else         { showMsg('❌ ' + json.error); }
+    const json = await sendJson('/api/admin/news', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    if (json.ok) { setNewsList(s => s.filter(n => n.id !== id)); showMsg('Articolo eliminato.'); }
+    else         { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
   };
 
   /* ── Filtri "Tutti" ── */
@@ -439,18 +447,18 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
   };
 
   const TABS: { key: Tab; label: string; badge?: number }[] = [
-    { key: 'pending',   label: '📥 In attesa', badge: pending.length },
-    { key: 'approvati', label: '✅ Approvati' },
-    { key: 'contesti',  label: '🧭 Contesti' },
-    { key: 'photos',   label: '📸 Foto', badge: pendingPhotos.length },
-    { key: 'all',      label: '🗺️ Spot' },
-    { key: 'comments', label: '💬 Commenti' },
-    { key: 'users',    label: '👤 Utenti' },
-    { key: 'numeri',   label: '📊 Numeri' },
-    { key: 'events',   label: '📅 Eventi' },
-    { key: 'news',     label: '📰 News' },
-    { key: 'import',   label: '📂 Importa' },
-    { key: 'stats',    label: '📊 Stats' },
+    { key: 'pending',   label: 'In attesa', badge: pending.length },
+    { key: 'approvati', label: 'Approvati' },
+    { key: 'contesti',  label: 'Contesti' },
+    { key: 'photos',   label: 'Foto', badge: pendingPhotos.length },
+    { key: 'all',      label: 'Spot' },
+    { key: 'comments', label: 'Commenti' },
+    { key: 'users',    label: 'Utenti' },
+    { key: 'numeri',   label: 'Numeri' },
+    { key: 'events',   label: 'Eventi' },
+    { key: 'news',     label: 'News' },
+    { key: 'import',   label: 'Importa' },
+    { key: 'stats',    label: 'Stats' },
   ];
 
   return (
@@ -460,13 +468,13 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
       <div style={{
         position: 'sticky', top: 0,
         background: 'rgba(10,10,10,0.97)',
-        backdropFilter: 'blur(8px)',
+        
         borderBottom: '1px solid var(--gray-700)',
         zIndex: 30,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
-            🏴 CHRISPY MAPS — ADMIN
+            Chrispy Maps, admin
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {/* Strumento contenuti: descrizioni + video sugli spot (peso SEO) */}
@@ -475,7 +483,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               color: 'var(--orange)', border: '1px solid rgba(255,106,0,0.4)',
               borderRadius: 4, padding: '5px 10px', whiteSpace: 'nowrap',
             }}>
-              ✍️ Arricchisci
+              Arricchisci
             </Link>
             <button onClick={handleLogout} className="btn-ghost" style={{ fontSize: 13 }}>Logout</button>
           </div>
@@ -502,7 +510,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
             >
               {t.label}
               {t.badge !== undefined && t.badge > 0 && (
-                <span style={{ background: 'var(--orange)', color: '#000', borderRadius: 10, padding: '0 5px', fontSize: 10, fontWeight: 700 }}>
+                <span style={{ background: 'var(--orange)', color: '#000', borderRadius: 8, padding: '0 5px', fontSize: 12, fontWeight: 600 }}>
                   {t.badge}
                 </span>
               )}
@@ -531,13 +539,13 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               className="btn-ghost"
               style={{ fontSize: 12, opacity: loadingPending ? 0.5 : 1 }}
             >
-              {loadingPending ? '...' : '🔄 Aggiorna'}
+              {loadingPending ? '...' : 'Aggiorna'}
             </button>
           </div>
           {loadingPending ? (
             <Loading />
           ) : pending.length === 0 ? (
-            <EmptyState icon="✅" text="Coda vuota. Nessuno spot da moderare." />
+            <EmptyState text="Coda vuota. Nessuno spot da moderare." />
           ) : (
             pending.map(spot => (
               <div key={spot.id}>
@@ -570,7 +578,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                 <select className="input-vhs" value={filterType} onChange={e => setFilterType(e.target.value as SpotType | 'all')} style={{ flex: 1, minWidth: 120 }}>
                   <option value="all">Tutti i tipi</option>
                   {Object.entries(TIPI_SPOT).map(([type, info]) => (
-                    <option key={type} value={type}>{info.emoji} {info.label}</option>
+                    <option key={type} value={type}>{info.label}</option>
                   ))}
                 </select>
                 <select className="input-vhs" value={filterCity} onChange={e => setFilterCity(e.target.value)} style={{ flex: 1, minWidth: 120 }}>
@@ -582,7 +590,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                 </div>
               </div>
               {displayAll.length === 0 ? (
-                <EmptyState icon="🏴" text="Nessuno spot trovato." />
+                <EmptyState text="Nessuno spot trovato." />
               ) : (
                 displayAll.map(spot => (
                   <AdminCard key={spot.id} spot={spot}
@@ -605,18 +613,18 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               {adminComments.length} commenti
             </span>
             <button
-              onClick={() => { setAdminComments([]); setLoadingComments(true); fetch('/api/admin/comments').then(r => r.json()).then(j => { if (j.ok) setAdminComments(j.data); }).finally(() => setLoadingComments(false)); }}
+              onClick={() => { setAdminComments([]); setLoadingComments(true); fetch('/api/admin/comments').then(r => r.json()).then(j => { if (j.ok) setAdminComments(j.data); else showMsg(j.error ?? LOAD_ERROR); }).catch(() => showMsg(LOAD_ERROR)).finally(() => setLoadingComments(false)); }}
               className="btn-ghost"
               style={{ fontSize: 12 }}
             >
-              🔄 Aggiorna
+              Aggiorna
             </button>
           </div>
 
           {loadingComments ? (
             <Loading />
           ) : adminComments.length === 0 ? (
-            <EmptyState icon="💬" text="Nessun commento ancora." />
+            <EmptyState text="Nessun commento ancora." />
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {adminComments.map(c => (
@@ -636,11 +644,11 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                         @{c.username}
                       </span>
                       {c.spots && (
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', background: 'var(--gray-700)', padding: '1px 6px', borderRadius: 2 }}>
-                          📍 {c.spots.name}{c.spots.city ? ` · ${c.spots.city}` : ''}
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', background: 'var(--gray-700)', padding: '1px 6px', borderRadius: 2 }}>
+                          {c.spots.name}{c.spots.city ? ` · ${c.spots.city}` : ''}
                         </span>
                       )}
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-600)', marginLeft: 'auto' }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginLeft: 'auto' }}>
                         {new Date(c.created_at).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -654,14 +662,14 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                     style={{
                       background: 'none', border: '1px solid var(--gray-600)',
                       borderRadius: 4, padding: '4px 10px',
-                      color: '#e05555', fontFamily: 'var(--font-mono)', fontSize: 11,
+                      color: '#e05555', fontFamily: 'var(--font-mono)', fontSize: 12,
                       cursor: 'pointer', flexShrink: 0,
                       transition: 'border-color 0.15s',
                     }}
                     onMouseEnter={e => (e.currentTarget.style.borderColor = '#e05555')}
                     onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--gray-600)')}
                   >
-                    🗑️ Elimina
+                    Elimina
                   </button>
                 </div>
               ))}
@@ -685,7 +693,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                 <Numero etichetta="totale" valore={numeri.spot.totale} />
               </div>
               {numeri.spot.piuVecchi?.length > 0 && (
-                <div style={{ marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', lineHeight: 1.8 }}>
+                <div style={{ marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', lineHeight: 1.8 }}>
                   Più vecchi: {numeri.spot.piuVecchi.map((s: any) => `${s.name} (${s.giorni}g)`).join(' · ')}
                 </div>
               )}
@@ -698,9 +706,9 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                 <Numero etichetta="ultimi 7 giorni" valore={numeri.swipe.ultimaSettimana} />
               </div>
               {numeri.swipe.piuScartati?.length > 0 && (
-                <div style={{ marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', lineHeight: 1.8 }}>
+                <div style={{ marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', lineHeight: 1.8 }}>
                   {numeri.swipe.piuScartati.map((s: any) => (
-                    <div key={s.slug}>{s.name} — scartato dal {s.percentualeScarto}% ({s.pass}✕ / {s.like}❤️)</div>
+                    <div key={s.slug}>{s.name} — scartato dal {s.percentualeScarto}% ({s.pass} no, {s.like} sì)</div>
                   ))}
                 </div>
               )}
@@ -713,12 +721,12 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                 <Numero etichetta="tempo mediano" valore={numeri.registrazione.tempoMedianoSecondi ?? '—'} suffisso="s" />
               </div>
               {numeri.registrazione.abbandoniPerCampo?.length > 0 && (
-                <div style={{ marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', lineHeight: 1.8 }}>
+                <div style={{ marginTop: 12, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', lineHeight: 1.8 }}>
                   Abbandoni: {numeri.registrazione.abbandoniPerCampo.map(([campo, n]: [string, number]) => `${campo} (${n})`).join(' · ')}
                 </div>
               )}
               {numeri.registrazione.erroriPiuFrequenti?.length > 0 && (
-                <div style={{ marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff8080', lineHeight: 1.8 }}>
+                <div style={{ marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff8080', lineHeight: 1.8 }}>
                   Errori: {numeri.registrazione.erroriPiuFrequenti.map(([m, n]: [string, number]) => `${m} (${n})`).join(' · ')}
                 </div>
               )}
@@ -749,9 +757,9 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
             padding: '14px', marginBottom: 16, background: 'rgba(255,255,255,0.02)',
           }}>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--bone)', marginBottom: 4 }}>
-              📊 Esporta dati rider
+              Esporta dati rider
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', lineHeight: 1.6, marginBottom: 12 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', lineHeight: 1.6, marginBottom: 12 }}>
               L&apos;aggregato è il file da media kit: conteggi per regione, disciplina e fascia d&apos;età, nessun dato personale.
             </div>
             <a
@@ -759,11 +767,11 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               style={{
                 display: 'inline-block', padding: '9px 14px',
                 background: 'var(--orange)', color: '#000', borderRadius: 6,
-                fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700,
-                textDecoration: 'none', letterSpacing: '0.04em',
+                fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+                textDecoration: 'none', 
               }}
             >
-              ⬇ SCARICA AGGREGATO
+              Scarica aggregato
             </a>
             <div style={{ marginTop: 10 }}>
               <a
@@ -776,8 +784,8 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                   )) e.preventDefault();
                 }}
                 style={{
-                  fontFamily: 'var(--font-mono)', fontSize: 10,
-                  color: 'var(--gray-600)', textDecoration: 'underline',
+                  fontFamily: 'var(--font-mono)', fontSize: 12,
+                  color: 'var(--gray-500)', textDecoration: 'underline',
                   textUnderlineOffset: 3,
                 }}
               >
@@ -796,11 +804,11 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               style={{ flex: 1 }}
             />
             <button
-              onClick={() => { setAdminUsers([]); setLoadingUsers(true); fetch('/api/admin/users').then(r => r.json()).then(j => { if (j.ok) setAdminUsers(j.data); }).finally(() => setLoadingUsers(false)); }}
+              onClick={() => { setAdminUsers([]); setLoadingUsers(true); fetch('/api/admin/users').then(r => r.json()).then(j => { if (j.ok) setAdminUsers(j.data); else showMsg(j.error ?? LOAD_ERROR); }).catch(() => showMsg(LOAD_ERROR)).finally(() => setLoadingUsers(false)); }}
               className="btn-ghost"
               style={{ fontSize: 12, flexShrink: 0 }}
             >
-              🔄 Aggiorna
+              Aggiorna
             </button>
           </div>
 
@@ -808,10 +816,10 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
             const q = userSearch.toLowerCase().replace('@', '');
             const filtered = q ? adminUsers.filter(u => u.username.toLowerCase().includes(q)) : adminUsers;
             return filtered.length === 0 ? (
-              <EmptyState icon="👤" text="Nessun utente trovato." />
+              <EmptyState text="Nessun utente trovato." />
             ) : (
               <>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', marginBottom: 10 }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginBottom: 10 }}>
                   {filtered.length} utenti registrati
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -830,7 +838,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                           background: 'var(--orange)',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                           fontFamily: 'var(--font-mono)', fontSize: 16, color: '#000',
-                          fontWeight: 700, flexShrink: 0,
+                          fontWeight: 600, flexShrink: 0,
                         }}>
                           {u.username[0].toUpperCase()}
                         </div>
@@ -841,11 +849,11 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                               @{u.username}
                             </span>
                             {u.instagram_handle && (
-                              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)' }}>
+                              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)' }}>
                                 IG: @{u.instagram_handle}
                               </span>
                             )}
-                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-600)', marginLeft: 'auto' }}>
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginLeft: 'auto' }}>
                               {new Date(u.created_at).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
                           </div>
@@ -853,15 +861,15 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                           {/* Stats row */}
                           <div style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
                             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: u.spot_count > 0 ? 'var(--bone)' : 'var(--gray-600)' }}>
-                              🗺️ {u.spot_count} spot
+                              {u.spot_count} spot
                             </span>
                             {u.pending_spots > 0 && (
                               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ffce4d' }}>
-                                ⏳ {u.pending_spots} in attesa
+                                {u.pending_spots} in attesa
                               </span>
                             )}
                             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: u.comment_count > 0 ? 'var(--bone)' : 'var(--gray-600)' }}>
-                              💬 {u.comment_count} commenti
+                              {u.comment_count} commenti
                             </span>
                           </div>
 
@@ -888,7 +896,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                             display: 'inline-flex', alignItems: 'center',
                           }}
                         >
-                          🔗 Vedi profilo
+                          Vedi profilo
                         </a>
                         {u.comment_count > 0 && (
                           <button
@@ -900,7 +908,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                               padding: '6px 12px', cursor: 'pointer',
                             }}
                           >
-                            🗑️ Elimina commenti ({u.comment_count})
+                            Elimina commenti ({u.comment_count})
                           </button>
                         )}
                         <button
@@ -912,7 +920,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                             padding: '6px 12px', cursor: 'pointer',
                           }}
                         >
-                          ⛔ Sospendi
+                          Sospendi
                         </button>
                       </div>
                     </div>
@@ -951,7 +959,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               </div>
 
               {loadingEvents ? <Loading /> : events.length === 0 ? (
-                <EmptyState icon="📅" text="Nessun evento. Creane uno!" />
+                <EmptyState text="Nessun evento. Creane uno." />
               ) : (
                 events.map(e => (
                   <EventRow
@@ -992,7 +1000,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
               </div>
 
               {loadingNews ? <Loading /> : newsList.length === 0 ? (
-                <EmptyState icon="📰" text="Nessun articolo. Creane uno!" />
+                <EmptyState text="Nessun articolo. Creane uno." />
               ) : (
                 newsList.map(n => (
                   <NewsRow
@@ -1023,7 +1031,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
           </div>
           {pendingPhotos.length === 0 && !loadingPhotos && (
             <div style={{ textAlign: 'center', padding: '40px 0', fontFamily: 'var(--font-mono)', color: 'var(--gray-500)' }}>
-              Nessuna foto in attesa ✓
+              Nessuna foto in attesa
             </div>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
@@ -1037,7 +1045,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--bone)', marginBottom: 4 }}>
                     {(photo.spots as any)?.name ?? 'Spot sconosciuto'}
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', marginBottom: 8 }}>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginBottom: 8 }}>
                     {(photo.spots as any)?.city ?? ''} · {new Date(photo.created_at).toLocaleDateString('it-IT')}
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
@@ -1046,10 +1054,10 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                       style={{
                         flex: 1, padding: '8px', border: 'none', borderRadius: 4,
                         background: '#00c851', color: '#000', fontFamily: 'var(--font-mono)',
-                        fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                        fontSize: 12, fontWeight: 600, cursor: 'pointer',
                       }}
                     >
-                      ✓ APPROVA
+                      Approva
                     </button>
                     <button
                       onClick={() => handlePhotoAction(photo.id, 'reject')}
@@ -1059,7 +1067,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                         fontSize: 12, cursor: 'pointer',
                       }}
                     >
-                      ✕ RIFIUTA
+                      Rifiuta
                     </button>
                   </div>
                 </div>
@@ -1072,7 +1080,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
       {/* ── TAB: IMPORTA ── */}
       {tab === 'import' && (
         <div style={{ padding: '16px 20px 0' }}>
-          <AdminImportKML onImportDone={(n) => { showMsg(`✅ Importati ${n} spot!`); setTab('all'); setAllSpots([]); }} />
+          <AdminImportKML onImportDone={(n) => { showMsg(`Importati ${n} spot!`); setTab('all'); setAllSpots([]); }} />
         </div>
       )}
 
@@ -1081,7 +1089,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
         <div style={{ padding: '20px' }}>
           {allSpots.length === 0 && !loadingAll && (
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
-              <button onClick={() => { setLoadingAll(true); fetch('/api/admin/all-spots').then(r => r.json()).then(j => { if(j.ok) setAllSpots(j.data); }).finally(() => setLoadingAll(false)); }}
+              <button onClick={() => { setLoadingAll(true); fetch('/api/admin/all-spots').then(r => r.json()).then(j => { if (j.ok) setAllSpots(j.data); else showMsg(j.error ?? LOAD_ERROR); }).catch(() => showMsg(LOAD_ERROR)).finally(() => setLoadingAll(false)); }}
                 className="btn-secondary" style={{ margin: '0 auto' }}>Carica statistiche</button>
             </div>
           )}
@@ -1093,10 +1101,10 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                 <StatCard label="Alive"              value={String(byCondition.alive)}                        color="#00c851" />
                 <StatCard label="Bustati/Demoliti"   value={String(byCondition.bustato + byCondition.demolito)} color="#888" />
               </div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>Per tipo</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 10 }}>Per tipo</div>
               {byType.map(({ type, info, count }) => (
                 <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                  <span style={{ fontSize: 18, width: 28 }}>{info.emoji}</span>
+                  <span style={{ width: 28 }}><MapIcon name={type} size={18} /></span>
                   <div style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>{info.label}</div>
                   <div style={{ width: `${total > 0 ? (count / total) * 140 : 0}px`, height: 8, background: info.color, borderRadius: 2 }} />
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--orange)', width: 30, textAlign: 'right' }}>{count}</span>
@@ -1166,7 +1174,7 @@ function EventForm({
   return (
     <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: 20 }}>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--orange)', marginBottom: 20 }}>
-        {event.id ? '✏️ Modifica evento' : '+ Nuovo evento'}
+        {event.id ? 'Modifica evento' : '+ Nuovo evento'}
       </div>
 
       <div style={{ display: 'grid', gap: 14 }}>
@@ -1183,15 +1191,15 @@ function EventForm({
           <div>
             <label style={labelStyle}>Stato</label>
             <select style={inputStyle} value={event.status ?? 'published'} onChange={e => set('status', e.target.value)}>
-              <option value="published">✅ Pubblicato</option>
-              <option value="draft">📝 Bozza</option>
+              <option value="published">Pubblicato</option>
+              <option value="draft">Bozza</option>
             </select>
           </div>
         </div>
 
         {/* ── Spot collegato ── */}
         <div>
-          <label style={labelStyle}>📍 Spot collegato (opzionale)</label>
+          <label style={labelStyle}>Spot collegato (opzionale)</label>
           {event.spot_id ? (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8,
@@ -1201,14 +1209,12 @@ function EventForm({
               borderRadius: 4,
             }}>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--orange)', flex: 1 }}>
-                📍 {event.spot?.name ?? event.spot_id}
+                {event.spot?.name ?? event.spot_id}
               </span>
               <button
                 onClick={clearSpot}
                 style={{ background: 'transparent', border: 'none', color: 'var(--gray-400)', cursor: 'pointer', fontSize: 16, padding: 0, lineHeight: 1 }}
-              >
-                ✕
-              </button>
+              ><MapIcon name="close" size={20} /></button>
             </div>
           ) : (
             <div style={{ position: 'relative' }}>
@@ -1222,7 +1228,7 @@ function EventForm({
               {spotBusy && (
                 <span style={{
                   position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                  fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
+                  fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)',
                 }}>
                   ...
                 </span>
@@ -1252,7 +1258,7 @@ function EventForm({
                         {s.name}
                       </span>
                       {s.city && (
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)' }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)' }}>
                           {s.city}
                         </span>
                       )}
@@ -1262,7 +1268,7 @@ function EventForm({
               )}
             </div>
           )}
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', marginTop: 4 }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
             Collega un park/spot del database → comparirà come link diretto nella pagina eventi
           </div>
         </div>
@@ -1284,7 +1290,7 @@ function EventForm({
         </div>
 
         <div>
-          <label style={labelStyle}>📸 Cover / locandina</label>
+          <label style={labelStyle}>Cover / locandina</label>
           <ImageUploader value={event.cover_url ?? ''} onChange={url => onChange({ ...event, cover_url: url })} />
         </div>
 
@@ -1299,7 +1305,7 @@ function EventForm({
           onClick={onSave} disabled={saving}
           style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 14, background: 'var(--orange)', color: '#000', border: 'none', borderRadius: 4, padding: '10px', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
         >
-          {saving ? 'Salvataggio...' : event.id ? '💾 Salva modifiche' : '✅ Crea evento'}
+          {saving ? 'Salvataggio...' : event.id ? 'Salva modifiche' : 'Crea evento'}
         </button>
         <button
           onClick={onCancel}
@@ -1313,8 +1319,8 @@ function EventForm({
 }
 
 function EventRow({ event: e, onEdit, onDelete }: { event: AdminEvent; onEdit: () => void; onDelete: () => void }) {
-  const date = e.event_date ? new Date(e.event_date).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  const isPast = e.event_date && new Date(e.event_date) < new Date();
+  const date = e.event_date ? formatEventRange(e) : '';
+  const isPast = !!e.event_date && isEventPast(e, todayInRome());
   const isPending = e.moderation_status === 'pending';
   return (
     <div style={{
@@ -1327,22 +1333,22 @@ function EventRow({ event: e, onEdit, onDelete }: { event: AdminEvent; onEdit: (
           {e.title}
         </div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          {date && <span>📅 {date}</span>}
-          {e.city && <span>📍 {e.city}</span>}
-          <span style={{ color: isPast ? 'var(--gray-400)' : '#00c851' }}>{isPast ? 'PASSATO' : 'PROSSIMO'}</span>
-          <span style={{ color: e.status === 'published' ? 'var(--orange)' : 'var(--gray-400)' }}>{e.status === 'published' ? 'LIVE' : 'BOZZA'}</span>
+          {date && <span>{date}</span>}
+          {e.city && <span>{e.city}</span>}
+          <span style={{ color: isPast ? 'var(--gray-400)' : '#00c851' }}>{isPast ? 'Passato' : 'In arrivo'}</span>
+          <span style={{ color: e.status === 'published' ? 'var(--orange)' : 'var(--gray-400)' }}>{e.status === 'published' ? 'Pubblicato' : 'Bozza'}</span>
           {isPending && (
             <span style={{
               background: '#ffaa00', color: '#000', padding: '2px 8px', borderRadius: 999,
-              fontWeight: 700, fontSize: 11, letterSpacing: '0.04em',
+              fontWeight: 600, fontSize: 12, 
             }}>
-              📥 DA MODERARE{e.submitted_by_username ? ` · @${e.submitted_by_username}` : ''}
+              Da moderare{e.submitted_by_username ? ` · @${e.submitted_by_username}` : ''}
             </span>
           )}
         </div>
       </div>
-      <button onClick={onEdit} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid var(--gray-600)', borderRadius: 4, color: 'var(--bone)', padding: '6px 12px', cursor: 'pointer' }}>✏️</button>
-      <button onClick={onDelete} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid rgba(255,50,50,0.4)', borderRadius: 4, color: '#ff4444', padding: '6px 12px', cursor: 'pointer' }}>🗑️</button>
+      <button onClick={onEdit} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid var(--gray-600)', borderRadius: 4, color: 'var(--bone)', padding: '6px 12px', cursor: 'pointer' }}>Modifica</button>
+      <button onClick={onDelete} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid rgba(255,50,50,0.4)', borderRadius: 4, color: '#ff4444', padding: '6px 12px', cursor: 'pointer' }}>Elimina</button>
     </div>
   );
 }
@@ -1364,7 +1370,7 @@ function NewsForm({
   return (
     <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: 20 }}>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--orange)', marginBottom: 20 }}>
-        {article.id ? '✏️ Modifica articolo' : '+ Nuovo articolo'}
+        {article.id ? 'Modifica articolo' : '+ Nuovo articolo'}
       </div>
 
       <div style={{ display: 'grid', gap: 14 }}>
@@ -1377,8 +1383,8 @@ function NewsForm({
           <div>
             <label style={labelStyle}>Stato</label>
             <select style={inputStyle} value={article.status ?? 'draft'} onChange={e => set('status', e.target.value)}>
-              <option value="draft">📝 Bozza</option>
-              <option value="published">✅ Pubblicato</option>
+              <option value="draft">Bozza</option>
+              <option value="published">Pubblicato</option>
             </select>
           </div>
           <div>
@@ -1393,7 +1399,7 @@ function NewsForm({
         </div>
 
         <div>
-          <label style={labelStyle}>📸 Immagine copertina</label>
+          <label style={labelStyle}>Immagine copertina</label>
           <ImageUploader value={article.cover_url ?? ''} onChange={url => onChange({ ...article, cover_url: url })} />
         </div>
 
@@ -1408,7 +1414,7 @@ function NewsForm({
         </div>
 
         <div>
-          <label style={labelStyle}>📸 Foto extra (un URL per riga, opzionale: url | caption)</label>
+          <label style={labelStyle}>Foto extra (un URL per riga, opzionale: url | caption)</label>
           <textarea
             style={{ ...inputStyle, resize: 'vertical', minHeight: 80, lineHeight: 1.6 }}
             value={article.extra_photos_text ?? ''}
@@ -1423,7 +1429,7 @@ function NewsForm({
           onClick={onSave} disabled={saving}
           style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 14, background: 'var(--orange)', color: '#000', border: 'none', borderRadius: 4, padding: '10px', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
         >
-          {saving ? 'Salvataggio...' : article.id ? '💾 Salva modifiche' : '✅ Pubblica articolo'}
+          {saving ? 'Salvataggio...' : article.id ? 'Salva modifiche' : 'Pubblica articolo'}
         </button>
         <button
           onClick={onCancel}
@@ -1452,14 +1458,14 @@ function NewsRow({ article: n, onEdit, onDelete }: { article: AdminNews; onEdit:
         </div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <span>{date}</span>
-          <span style={{ color: n.status === 'published' ? '#00c851' : 'var(--gray-400)' }}>{n.status === 'published' ? 'LIVE' : 'BOZZA'}</span>
-          {n.post_type === 'request' && <span style={{ color: '#38bdf8' }}>📍 REQ</span>}
-          {n.request_resolved && <span style={{ color: '#00c851' }}>✅</span>}
+          <span style={{ color: n.status === 'published' ? '#00c851' : 'var(--gray-400)' }}>{n.status === 'published' ? 'Pubblicato' : 'Bozza'}</span>
+          {n.post_type === 'request' && <span style={{ color: '#38bdf8' }}>REQ</span>}
+          {n.request_resolved && <span style={{ color: '#00c851' }}>Risolta</span>}
           {tags.slice(0, 2).map(t => <span key={t} style={{ color: 'var(--orange)' }}>#{t}</span>)}
         </div>
       </div>
-      <button onClick={onEdit} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid var(--gray-600)', borderRadius: 4, color: 'var(--bone)', padding: '6px 12px', cursor: 'pointer' }}>✏️</button>
-      <button onClick={onDelete} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid rgba(255,50,50,0.4)', borderRadius: 4, color: '#ff4444', padding: '6px 12px', cursor: 'pointer' }}>🗑️</button>
+      <button onClick={onEdit} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid var(--gray-600)', borderRadius: 4, color: 'var(--bone)', padding: '6px 12px', cursor: 'pointer' }}>Modifica</button>
+      <button onClick={onDelete} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid rgba(255,50,50,0.4)', borderRadius: 4, color: '#ff4444', padding: '6px 12px', cursor: 'pointer' }}>Elimina</button>
     </div>
   );
 }
@@ -1475,10 +1481,9 @@ function Loading() {
   );
 }
 
-function EmptyState({ icon, text }: { icon: string; text: string }) {
+function EmptyState({ text }: { text: string }) {
   return (
     <div style={{ textAlign: 'center', paddingTop: 60 }}>
-      <div style={{ fontSize: 48, marginBottom: 12 }}>{icon}</div>
       <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--bone)', fontSize: 16, lineHeight: 1.5 }}>{text}</p>
     </div>
   );
@@ -1488,7 +1493,7 @@ function StatCard({ label, value, color }: { label: string; value: string; color
   return (
     <div style={{ background: 'var(--gray-800)', border: `1px solid ${color}22`, borderRadius: 6, padding: '16px 18px' }}>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 32, color, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginTop: 4, textTransform: 'uppercase' }}>{label}</div>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginTop: 4, }}>{label}</div>
     </div>
   );
 }
@@ -1541,7 +1546,7 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
               padding: '4px 10px', cursor: 'pointer',
             }}
           >
-            ✕ Rimuovi
+            Rimuovi
           </button>
         </div>
       )}
@@ -1567,7 +1572,7 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
             opacity: uploading ? 0.6 : 1,
           }}
         >
-          {uploading ? '⏳ Upload...' : '📸 Carica foto'}
+          {uploading ? 'Upload...' : 'Carica foto'}
         </button>
       </div>
 
@@ -1585,8 +1590,8 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
       />
 
       {err && (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff5555', marginTop: 5 }}>
-          ❌ {err}
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff5555', marginTop: 5 }}>
+          {err}
         </div>
       )}
     </div>
@@ -1598,7 +1603,7 @@ function Riquadro({ titolo, nota, children }: { titolo: string; nota?: string; c
   return (
     <div style={{ border: '1px solid var(--gray-700)', borderRadius: 8, padding: '14px', background: 'rgba(255,255,255,0.02)' }}>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--orange)', marginBottom: 2 }}>{titolo}</div>
-      {nota && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', marginBottom: 12, lineHeight: 1.5 }}>{nota}</div>}
+      {nota && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginBottom: 12, lineHeight: 1.5 }}>{nota}</div>}
       {children}
     </div>
   );
@@ -1610,7 +1615,7 @@ function Numero({ etichetta, valore, suffisso }: { etichetta: string; valore: nu
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 24, color: 'var(--bone)', fontVariantNumeric: 'tabular-nums' }}>
         {valore}{suffisso ?? ''}
       </div>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', }}>
         {etichetta}
       </div>
     </div>

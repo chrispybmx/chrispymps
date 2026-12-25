@@ -42,7 +42,6 @@ export async function POST(req: NextRequest) {
   if (profileError) return databaseError();
   const likerUsername = likerProfile?.username
     ?? (user.user_metadata?.username as string)
-    ?? user.email?.split('@')[0]
     ?? 'qualcuno';
 
   // Controlla se il like esiste già
@@ -72,12 +71,13 @@ export async function POST(req: NextRequest) {
     // Notifica all'autore del commento (solo se diverso da chi mette like)
     if (comment.user_id && comment.user_id !== user.id) {
       const preview = comment.text.length > 60 ? comment.text.slice(0, 60) + '…' : comment.text;
-      void admin.from('notifications').insert({
+      const { error: notifErr } = await admin.from('notifications').insert({
         user_id: comment.user_id,
         type:    'comment_like',
         title:   `@${likerUsername} ha messo like al tuo commento`,
         body:    `"${preview}"`,
-      }).then(({ error }) => { if (error) console.error(error); });
+      });
+      if (notifErr) console.error('[comment-likes] notification:', notifErr.message);
     }
 
     return NextResponse.json({ ok: true, liked: true, likes_count: newCount });

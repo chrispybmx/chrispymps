@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -76,7 +77,7 @@ export default function Lightbox({ urls, initialIdx, onClose }: LightboxProps) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             pointerEvents: 'all',
           }}
-        >✕</button>
+        ><MapIcon name="close" size={20} /></button>
       </div>
 
       {/* Scrollable strip */}

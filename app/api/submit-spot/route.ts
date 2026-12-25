@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabase';
 import { sendAdminNotification } from '@/lib/email';
 import { optimizeImage } from '@/lib/image';
+import { completeAccount } from '@/lib/auth-onboarding';
 import { TIPI_SPOT_TUTTI, OSTACOLI_TUTTI } from '@/lib/constants';
 
 /**
@@ -150,15 +151,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Non autorizzato. Accedi prima di inviare uno spot.' }, { status: 401 });
   }
 
+  /* Le foto pre-caricate devono essere di chi invia: upload-image le salva come
+     uploads/<id utente>_... Altrimenti uno spot falso potrebbe citare i file di
+     un altro spot, e cancellarlo dall'admin eliminerebbe le foto vere. */
+  const ownPrefix = `${STORAGE_PREFIX}spot-photos/uploads/${user.id}_`;
+  if (parsed.photo_urls?.some(url => !url.startsWith(ownPrefix) || url.includes('..'))) {
+    return NextResponse.json({ ok: false, error: 'Controlla il campo: foto.', campi: ['foto'] }, { status: 422 });
+  }
+
   // 2. Ottieni username dal profilo
-  const { data: profile } = await supabase
+  const readProfile = () => supabase
     .from('profiles')
     .select('username')
     .eq('id', user.id)
-    .single();
+    .maybeSingle();
+  let { data: profile, error: profileErr } = await readProfile();
 
+  /* Il profilo nasce al primo accesso: se quella chiamata era fallita, «Riprova»
+     non bastava mai. Qui lo si completa e si rilegge. */
+  if (!profile && !profileErr) {
+    try { await completeAccount(user); } catch (e) { console.error('[submit-spot] profile completion:', e); }
+    ({ data: profile, error: profileErr } = await readProfile());
+  }
+
+  if (profileErr) {
+    console.error('[submit-spot] profile read:', profileErr.message);
+    return NextResponse.json({ ok: false, error: 'Errore interno. Riprova più tardi.' }, { status: 503 });
+  }
   if (!profile) {
-    return NextResponse.json({ ok: false, error: 'Profilo non trovato. Riprova.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Completa il profilo scegliendo uno username, poi invia di nuovo lo spot.' }, { status: 400 });
   }
 
   // 3. Crea spot (errori DB non esposti al client)
@@ -210,8 +231,9 @@ export async function POST(req: NextRequest) {
   const uploadedUrls: string[] = []; // per la pulizia se poi il DB fallisce
 
   if (parsed.photo_urls && parsed.photo_urls.length > 0) {
-    // FAST PATH: foto gia caricate (pre-upload), crea solo i record
-    uploadedUrls.push(...parsed.photo_urls);
+    // FAST PATH: foto gia caricate (pre-upload), crea solo i record.
+    // I file restano nello storage anche se l'insert fallisce: il client
+    // riprova con gli stessi URL e cancellarli pubblicherebbe foto rotte.
     const { error: photoErr } = await supabase.from('spot_photos').insert(
       parsed.photo_urls.map((url, position) => ({ spot_id: spot.id, url, position, credit_name: profile.username }))
     );

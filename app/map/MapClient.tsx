@@ -58,29 +58,18 @@ const SpotMap = dynamic(() => import('@/components/SpotMap'), {
       background: 'var(--gray-800)',
       position: 'relative', overflow: 'hidden',
     }}>
-      {/* Shimmer skeleton */}
-      <div style={{
-        position: 'absolute', inset: 0,
-        background: 'linear-gradient(110deg, var(--gray-800) 30%, rgba(255,106,0,0.04) 50%, var(--gray-800) 70%)',
-        backgroundSize: '200% 100%',
-        animation: 'shimmer 1.8s ease-in-out infinite',
-      }} />
       <div style={{
         position: 'relative', zIndex: 1,
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12,
       }}>
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" strokeWidth="1.5" strokeLinecap="round" style={{ opacity: 0.6, animation: 'pulse 1.5s ease-in-out infinite' }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" strokeWidth="1.5" strokeLinecap="round" style={{ opacity: 0.6 }}>
           <path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/>
           <path d="M8 2v16M16 6v16"/>
         </svg>
         <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--orange)', fontSize: 14, opacity: 0.7 }}>
-          CARICAMENTO MAPPA...
+          Caricamento mappa…
         </span>
       </div>
-      <style>{`
-        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-        @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 0.8; } }
-      `}</style>
     </div>
   ),
 });
@@ -180,8 +169,10 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
   }, [user]);
 
   /* ── Auto-open add modal se URL contiene ?add=1 ── */
+  const autoAddDone = useRef(false); // `user` cambia a ogni refresh del token: senza, la finestra si riapriva da sola
   useEffect(() => {
-    if (autoAdd && user !== undefined) {
+    if (autoAdd && !autoAddDone.current && user !== undefined) {
+      autoAddDone.current = true;
       if (user) setAddOpen(true);
       else { pendingAddRef.current = true; setAuthOpen(true); }
     }
@@ -290,8 +281,8 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
             const km = result.nearestKm!;
             const rounded = km < 1 ? km.toFixed(1) : km.toFixed(0);
             const msg = result.count === 1
-              ? `📡 C'è uno spot a circa ${rounded} km da te.`
-              : `📡 Ci sono ${result.count} spot entro 5 km. Il più vicino è a ${rounded} km.`;
+              ? `C'è uno spot a circa ${rounded} km da te.`
+              : `Ci sono ${result.count} spot entro 5 km. Il più vicino è a ${rounded} km.`;
             toast(msg, 'info');
           },
           () => {},

@@ -341,7 +341,7 @@ function Lightbox({
 
       {/* Chiudi */}
       <button onClick={onClose} aria-label={text("Chiudi", "Close")}
-        style={{ position: 'absolute', top: 'calc(12px + env(safe-area-inset-top,0))', right: 14, background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: '50%', width: 44, height: 44, fontSize: 20, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, backdropFilter: 'blur(6px)' }}>✕</button>
+        style={{ position: 'absolute', top: 'calc(12px + env(safe-area-inset-top,0))', right: 14, background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: '50%', width: 44, height: 44, fontSize: 20, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, }}><MapIcon name="close" size={20} /></button>
 
       {/* Frecce desktop (nascoste su touch) */}
       {photos.length > 1 && (
@@ -393,7 +393,7 @@ function arrowStyle(side: 'left' | 'right'): React.CSSProperties {
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     color: '#fff', fontSize: 26, cursor: 'pointer',
     fontFamily: 'serif', lineHeight: 1, padding: 0,
-    backdropFilter: 'blur(6px)',
+    
     zIndex: 2,
   };
 }

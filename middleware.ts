@@ -175,9 +175,9 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // ── 6. Rate limit su upload immagini: 10 / 10 minuti per IP ──
+  // ── 6. Rate limit su upload immagini: 20 / 10 minuti per IP ──
   if (pathname === '/api/upload-image' && req.method === 'POST') {
-    const { allowed } = await checkRateLimit(`upload:${ip}`, 10, 10 * 60 * 1000);
+    const { allowed } = await checkRateLimit(`upload:${ip}`, 20, 10 * 60 * 1000);
     if (!allowed) {
       return NextResponse.json({ ok: false, error: 'Troppi upload. Riprova tra qualche minuto.' }, { status: 429 });
     }
@@ -239,7 +239,16 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // ── 12. Admin routes: verifica cookie sessione admin presente (difesa in profondità) ──
+  // ── 14. Rate limit geocoding: 30 / minuto per IP. Lo slot verso Nominatim e'
+  // condiviso da tutto il sito: un solo client in loop bloccava gli altri.
+  if (pathname === '/api/geocoding') {
+    const { allowed } = await checkRateLimit(`geocoding:${ip}`, 30, 60 * 1000);
+    if (!allowed) {
+      return NextResponse.json({ ok: false, error: 'Troppe ricerche. Riprova tra un minuto.' }, { status: 429, headers: { 'Retry-After': '30' } });
+    }
+  }
+
+  // ── 15. Admin routes: verifica cookie sessione admin presente (difesa in profondità) ──
   /* Eccezione per i link di moderazione via email: il token HMAC firmato E'
      l'autorizzazione, ed e' cosi' che si modera dal telefono senza fare il
      login.
@@ -292,6 +301,8 @@ export const config = {
     '/api/submit-news',
     '/api/status-confirm',
     '/api/newsletter/subscribe',
+    '/api/newsletter/confirm',
+    '/api/geocoding',
     '/api/user/delete',
     '/api/events/jamroma/:path*',
   ],

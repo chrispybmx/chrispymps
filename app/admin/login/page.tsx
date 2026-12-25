@@ -22,16 +22,16 @@ export default async function AdminLoginPage({
       padding: 20,
     }}>
       <div style={{ width: '100%', maxWidth: 360 }}>
-        <div style={{
+        <h1 style={{
           fontFamily: 'var(--font-mono)',
           fontSize: 28,
           color: 'var(--orange)',
           textAlign: 'center',
           marginBottom: 32,
         }}>
-          🏴 ADMIN<br />
-          <span style={{ fontSize: 14, color: 'var(--gray-400)' }}>CHRISPYMPS</span>
-        </div>
+          Admin<br />
+          <span style={{ fontSize: 14, color: 'var(--gray-400)' }}>Chrispy Maps</span>
+        </h1>
 
         <form action="/api/admin/login" method="POST" className="vhs-card" style={{ padding: 24 }}>
           <div style={{ marginBottom: 16 }}>
@@ -39,7 +39,7 @@ export default async function AdminLoginPage({
               display: 'block',
               fontFamily: 'var(--font-mono)',
               fontSize: 12, color: 'var(--gray-400)',
-              textTransform: 'uppercase', letterSpacing: '0.05em',
+              
               marginBottom: 6,
             }}>
               Password
@@ -60,7 +60,7 @@ export default async function AdminLoginPage({
               fontFamily: 'var(--font-mono)',
               fontSize: 13, marginBottom: 12,
             }}>
-              ⚠ {error}
+              {error}
             </p>
           )}
 
@@ -69,7 +69,7 @@ export default async function AdminLoginPage({
             className="btn-primary"
             style={{ width: '100%', justifyContent: 'center' }}
           >
-            ACCEDI
+            Accedi
           </button>
         </form>
       </div>

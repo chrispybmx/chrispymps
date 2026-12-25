@@ -23,19 +23,19 @@ interface SideMenuProps {
    cuore sulle card della mappa salvava in una cartella che dalla mappa non
    si poteva aprire. */
 const MENU_ITEMS = [
-  { href: '/map',      label: 'Mappa', labelEn: 'Map',    emoji: '🗺️' },
-  { href: '/sfoglia',   label: 'Sfoglia', labelEn: 'Browse',   emoji: '🃏' },
-  { href: '/preferiti', label: 'Preferiti', labelEn: 'Saved spots', emoji: '❤️' },
-  ...(SESSION_INVITES_PUBLIC ? [{ href: '/messaggi', label: 'Messaggi', labelEn: 'Messages', emoji: '' }] : []),
-  { href: '/events',   label: 'Eventi', labelEn: 'Events',   emoji: '📅' },
-  { href: '/news',       label: 'News', labelEn: 'News',       emoji: '📰' },
-  { href: '/classifica', label: 'Classifica', labelEn: 'Leaderboard', emoji: '🏆' },
-  { href: '/cerca-spot', label: 'Cerca Spot', labelEn: 'Find spots', emoji: '📍' },
-  { href: '/sessioni',  label: 'Sessioni', labelEn: 'Sessions',   emoji: '🔴', liveOnly: false },
+  { href: '/map',      icon: 'layers', label: 'Mappa', labelEn: 'Map' },
+  { href: '/sfoglia',   icon: 'photo', label: 'Sfoglia', labelEn: 'Browse' },
+  { href: '/preferiti', icon: 'heart', label: 'Preferiti', labelEn: 'Saved spots' },
+  ...(SESSION_INVITES_PUBLIC ? [{ href: '/messaggi', icon: 'message', label: 'Messaggi', labelEn: 'Messages' }] : []),
+  { href: '/events',   icon: 'calendar', label: 'Eventi', labelEn: 'Events' },
+  { href: '/news',       icon: 'news', label: 'Community', labelEn: 'Community' },
+  { href: '/classifica', icon: 'trophy', label: 'Classifica', labelEn: 'Leaderboard' },
+  { href: '/cerca-spot', icon: 'search', label: 'Cerca spot', labelEn: 'Find spots' },
+  { href: '/sessioni',  icon: 'route', label: 'Sessioni', labelEn: 'Sessions', liveOnly: false },
   { divider: true },
-  { href: LINKS.youtube,   label: 'Tutorial', labelEn: 'Tutorials',    emoji: '▶️', external: true },
-  { href: '/map/support',  label: 'Supporta', labelEn: 'Support',    emoji: '☕' },
-  { href: '/map/about',    label: 'Chi siamo', labelEn: 'About',   emoji: '🏴' },
+  { href: LINKS.youtube, icon: 'play',   label: 'Tutorial', labelEn: 'Tutorials', external: true },
+  { href: '/map/support',  icon: 'like', label: 'Supporta', labelEn: 'Support' },
+  { href: '/map/about',    icon: 'user', label: 'Chi siamo', labelEn: 'About' },
 ];
 
 export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
@@ -81,7 +81,7 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
       {open && (
         <div
           onClick={onClose}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 59, backdropFilter: 'none' }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 59, }}
           aria-hidden="true"
         />
       )}
@@ -158,7 +158,7 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 14,
                     padding: '14px 20px', color: 'var(--bone)', textDecoration: 'none',
-                    fontFamily: 'var(--font-mono)', fontSize: 18, letterSpacing: '0.03em',
+                    fontFamily: 'var(--font-mono)', fontSize: 18, 
                     transition: 'background 0.1s, color 0.1s',
 
                   }}
@@ -173,13 +173,13 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
                     (e.currentTarget as HTMLElement).style.color = 'var(--bone)';
                   }}
                 >
-                  <span aria-hidden="true" style={{ fontSize: 20, minWidth: 28 }}><MapIcon name={({ Messaggi: 'message', Mappa: 'layers', Sfoglia: 'photo', Preferiti: 'heart', Eventi: 'calendar', News: 'news', Classifica: 'trophy', Tutorial: 'play' } as Record<string,string>)[item.label] ?? 'pin'} /></span>
+                  <span aria-hidden="true" style={{ fontSize: 20, minWidth: 28 }}><MapIcon name={item.icon ?? 'pin'} /></span>
                   <span>{text(item.label, item.labelEn)}</span>
                   {'liveOnly' in item && item.liveOnly && !!liveRiders && (
                     <span style={{
                       marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 14,
-                      color: '#000', background: '#ff3b30', borderRadius: 10,
-                      padding: '2px 8px', letterSpacing: '0.04em', whiteSpace: 'nowrap',
+                      color: '#000', background: '#ff3b30', borderRadius: 8,
+                      padding: '2px 8px', whiteSpace: 'nowrap',
                     }}>
                       {liveRiders} {text('ORA', 'NOW')}
                     </span>

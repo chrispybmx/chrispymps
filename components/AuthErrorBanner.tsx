@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useEffect, useState } from 'react';
 import { AUTH_ERROR_PARAM, authErrorMessage } from '@/lib/auth-errors';
 
@@ -47,14 +48,13 @@ export default function AuthErrorBanner() {
         zIndex: 60,
         background: '#2a1210',
         border: '1px solid rgba(255,77,77,0.45)',
-        borderRadius: 10,
+        borderRadius: 8,
         padding: '12px 14px',
         display: 'flex', alignItems: 'flex-start', gap: 10,
         boxShadow: '0 4px 24px rgba(0,0,0,0.5)',
         animation: 'slideUp 0.25s ease-out',
       }}
     >
-      <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1.3 }}>⚠️</span>
       <div style={{
         flex: 1, minWidth: 0,
         fontFamily: 'var(--font-mono)', fontSize: 12,
@@ -63,7 +63,7 @@ export default function AuthErrorBanner() {
         {messaggio}
         {dettaglio && (
           <div style={{
-            marginTop: 6, fontSize: 11, color: 'var(--gray-400)',
+            marginTop: 6, fontSize: 12, color: 'var(--gray-400)',
             wordBreak: 'break-word',
           }}>
             Dettaglio tecnico: {dettaglio}
@@ -78,9 +78,7 @@ export default function AuthErrorBanner() {
           fontSize: 16, lineHeight: 1, cursor: 'pointer', padding: '0 2px',
           flexShrink: 0,
         }}
-      >
-        ✕
-      </button>
+      ><MapIcon name="close" size={20} /></button>
     </div>
   );
 }

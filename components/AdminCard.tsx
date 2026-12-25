@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState } from 'react';
 import type { Spot } from '@/lib/types';
 import { TIPI_SPOT, CONDIZIONI, tipoSpot, condizioneSpot } from '@/lib/constants';
@@ -93,18 +94,18 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
             <div style={{
               position: 'absolute', top: 10, right: 10,
               background: tipo.color, color: 'var(--black)',
-              fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700,
-              padding: '3px 10px', borderRadius: 2, textTransform: 'uppercase',
+              fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+              padding: '3px 10px', borderRadius: 2, 
             }}>
-              {tipo.emoji} {tipo.label}
+              {tipo.label}
             </div>
 
             {/* Condition badge */}
             <div style={{
               position: 'absolute', bottom: 10, left: 10,
               background: cond.bg, color: cond.color,
-              fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700,
-              padding: '3px 10px', borderRadius: 2, textTransform: 'uppercase',
+              fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+              padding: '3px 10px', borderRadius: 2, 
             }}>
               {cond.label}
             </div>
@@ -114,10 +115,10 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
               <div style={{
                 position: 'absolute', bottom: 10, right: 10,
                 background: isPending ? '#ffce4d' : '#00c851', color: '#000',
-                fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700,
-                padding: '3px 10px', borderRadius: 2, textTransform: 'uppercase',
+                fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+                padding: '3px 10px', borderRadius: 2, 
               }}>
-                {isPending ? '⏳ PENDING' : '✅ LIVE'}
+                {isPending ? 'In attesa' : 'Pubblicato'}
               </div>
             )}
           </div>
@@ -153,8 +154,8 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
           display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', gap: 6,
         }}>
-          <span style={{ fontSize: 32 }}>{tipo.emoji}</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)' }}>NESSUNA FOTO</span>
+          <MapIcon name={spot.type} size={28} />
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)' }}>Nessuna foto</span>
         </div>
       )}
 
@@ -167,7 +168,7 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
         </h3>
         {spot.city && (
           <div style={{ color: 'var(--gray-300)', fontSize: 13, marginBottom: 10 }}>
-            📍 {spot.city}{spot.region ? `, ${spot.region}` : ''}
+            {spot.city}{spot.region ? `, ${spot.region}` : ''}
           </div>
         )}
 
@@ -186,17 +187,17 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
         {/* Meta grid */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px', marginBottom: 12 }}>
           {spot.difficulty && (
-            <MetaRow icon="🎯" label="Difficoltà" value={spot.difficulty} />
+            <MetaRow label="Difficoltà" value={spot.difficulty} />
           )}
           {spot.surface && (
-            <MetaRow icon="🛣️" label="Superficie" value={spot.surface} />
+            <MetaRow label="Superficie" value={spot.surface} />
           )}
-          <MetaRow icon="🕯️" label="Cera" value={spot.wax_needed ? 'Sì' : 'No'} />
+          <MetaRow label="Cera" value={spot.wax_needed ? 'Sì' : 'No'} />
           {spot.youtube_url && (
             <div style={{ gridColumn: '1 / -1' }}>
               <a href={spot.youtube_url} target="_blank" rel="noopener noreferrer"
                 style={{ color: '#ff4444', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-                ▶ VIDEO YOUTUBE ↗
+                Video YouTube
               </a>
             </div>
           )}
@@ -204,12 +205,12 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
 
         {/* GPS + maps */}
         <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 11,
+          fontFamily: 'var(--font-mono)', fontSize: 12,
           color: 'var(--gray-400)', marginBottom: 10,
           display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8,
         }}>
           <span>{spot.lat.toFixed(5)}, {spot.lon.toFixed(5)}</span>
-          <span style={{ color: 'var(--gray-600)' }}>·</span>
+          <span style={{ color: 'var(--gray-500)' }}>·</span>
           <a href={mapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--orange)' }}>
             Maps ↗
           </a>
@@ -220,7 +221,7 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
 
         {/* Submitter */}
         <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 11,
+          fontFamily: 'var(--font-mono)', fontSize: 12,
           color: 'var(--gray-400)', marginBottom: 12,
           padding: '6px 10px', background: 'rgba(255,255,255,0.04)', borderRadius: 2,
         }}>
@@ -233,7 +234,7 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
           {spot.reviewer_notes && (
             <>
               <br />
-              <span style={{ color: '#ffce4d' }}>⚠ Note: {spot.reviewer_notes}</span>
+              <span style={{ color: '#ffce4d' }}>Note: {spot.reviewer_notes}</span>
             </>
           )}
         </div>
@@ -247,12 +248,12 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
               style={{
                 flex: 3,
                 background: '#00c851', color: '#000',
-                fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700,
+                fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600,
                 border: 'none', borderRadius: 3, padding: '14px 8px', cursor: 'pointer',
-                letterSpacing: '0.05em',
+                
               }}
             >
-              ✅ APPROVA
+              Approva
             </button>
             <button
               onClick={() => onEdit(spot.id)}
@@ -265,7 +266,7 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
                 padding: '14px 8px', cursor: 'pointer',
               }}
             >
-              ✏️ Modifica
+              Modifica
             </button>
             <button
               onClick={() => onReject(spot.id)}
@@ -273,13 +274,13 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
               style={{
                 flex: 2,
                 background: 'rgba(220, 53, 69, 0.12)', color: '#ff4d4d',
-                fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700,
+                fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600,
                 border: '2px solid #ff4d4d', borderRadius: 3,
                 padding: '14px 8px', cursor: 'pointer',
-                letterSpacing: '0.05em',
+                
               }}
             >
-              ✕ RIFIUTA
+              Rifiuta
             </button>
           </div>
         ) : (
@@ -290,7 +291,7 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
               className="btn-secondary"
               style={{ flex: 2, justifyContent: 'center', fontSize: 14 }}
             >
-              ✏️ Modifica
+              Modifica
             </button>
             <button
               onClick={() => onDelete(spot.id, spot.name)}
@@ -304,7 +305,7 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}
             >
-              🗑️ Elimina
+              Elimina
             </button>
           </div>
         )}
@@ -314,10 +315,10 @@ export default function AdminCard({ spot, onApprove, onReject, onEdit, onDelete,
 }
 
 /* ── Helper component ── */
-function MetaRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+function MetaRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-      <span style={{ color: 'var(--gray-500)' }}>{icon} {label}: </span>
+      <span style={{ color: 'var(--gray-500)' }}>{label}: </span>
       <span style={{ color: 'var(--bone)' }}>{value}</span>
     </div>
   );

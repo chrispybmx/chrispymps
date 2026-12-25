@@ -120,7 +120,7 @@
         <p style="font-size:12px;color:var(--cb-g400);margin-top:12px;line-height:1.5">Iscrivendoti accetti di ricevere la newsletter di ChrispyBMX. Useremo la tua email solo per inviarti aggiornamenti BMX. Puoi disiscriverti in qualsiasi momento tramite il link presente in ogni email. Leggi la <a href="https://www.iubenda.com/privacy-policy/84160410" target="_blank" rel="noopener" style="color:var(--cb-orange)">Privacy Policy</a>.</p>
         <label class="cb-checkbox">
           <input id="cb-consent" type="checkbox" />
-          <span>Acconsento a ricevere la newsletter di ChrispyBMX secondo la Privacy Policy.</span>
+          <span>Ho almeno 16 anni e desidero ricevere via email la newsletter BMX di Chrispy Maps. Posso revocare il consenso in qualsiasi momento dal profilo o dal link in ogni newsletter. Ho letto l’informativa privacy.</span>
         </label>
         <p class="cb-msg" id="cb-msg" aria-live="polite">Tre minuti di lettura. Zero spam. Disiscrizione con un click.</p>
       </form>
@@ -198,10 +198,11 @@
     // Aspetta la conferma prima del redirect → l'iscrizione è garantita (no email perse).
     // keepalive:true: se l'utente chiude/naviga, la richiesta si completa lo stesso.
     fetch(API, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email, username: email.split('@')[0], source: 'newsletter' }) })
+      // consentVersion: tenere uguale a NEWSLETTER_CONSENT_VERSION in lib/newsletter-consent.ts
+      body: JSON.stringify({ email: email, source: 'newsletter', consent: true, over16: true, consentVersion: '2026-09-26-v1' }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
-        if (d && d.ok) { sent = true; btn.textContent = '✓ Iscritto'; btn.className = 'cb-done'; input.disabled = true;
+        if (d && d.ok) { sent = true; btn.textContent = 'Controlla la mail'; btn.className = 'cb-done'; input.disabled = true;
           window.location.href = 'https://chrispybmx.com/newsletter-grazie/'; }
         else { btn.disabled = false; consent.disabled = false; btn.textContent = 'Iscriviti'; setMsg((d && d.error) || 'Qualcosa non ha funzionato. Riprova.', 'cb-err'); }
       })

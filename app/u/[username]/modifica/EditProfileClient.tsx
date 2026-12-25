@@ -5,6 +5,7 @@ import Link from 'next/link';
 import EmailVerification from '@/components/EmailVerification';
 import RiderPreferences from '@/components/RiderPreferences';
 import { useRouter } from 'next/navigation';
+import { uploadAvatar } from '@/lib/upload-avatar';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 
 interface Profile {
@@ -44,6 +45,7 @@ export default function EditProfileClient({ profile }: Props) {
 
   const [saving,    setSaving]    = useState(false);
   const [msg,       setMsg]       = useState('');
+  const [msgOk, setMsgOk] = useState(false);
 
   const [zonaAperta, setZonaAperta] = useState(false);
   const [conferma,   setConferma]   = useState('');
@@ -61,27 +63,14 @@ export default function EditProfileClient({ profile }: Props) {
   }, [profile.id]);
 
   const handleAvatarUpload = async (file: File) => {
-    if (!token || file.size > 5 * 1024 * 1024) return;
-    setUploadingAvatar(true);
+    if (!token) return;
+    setUploadingAvatar(true); setMsg('');
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('access_token', token);
-      fd.append('purpose', 'general');
-      const res = await fetch('/api/upload-image', { method: 'POST', body: fd });
-      const j = await res.json();
-      if (j.ok && j.url) {
-        setAvatarUrl(j.url);
-        await fetch('/api/profile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ avatar_url: j.url }),
-        });
-        setMsg('✅ Foto aggiornata');
-        setTimeout(() => setMsg(''), 3000);
-      }
-    } catch { /* silenzioso: l'utente riprova */ }
-    finally { setUploadingAvatar(false); }
+      setAvatarUrl(await uploadAvatar(file, token));
+      setMsgOk(true); setMsg('Foto aggiornata');
+    } catch (error) {
+      setMsgOk(false); setMsg(error instanceof Error && !(error instanceof TypeError) ? error.message : 'Errore di rete. Riprova.');
+    } finally { setUploadingAvatar(false); }
   };
 
   const handleSave = async () => {
@@ -98,15 +87,13 @@ export default function EditProfileClient({ profile }: Props) {
       });
       const j = await res.json();
       if (j.ok) {
-        setMsg('✅ Profilo aggiornato');
+        setMsgOk(true); setMsg('Profilo aggiornato');
         setTimeout(() => router.push(`/u/${profile.username}`), 700);
       } else {
-        setMsg('❌ ' + (j.error ?? 'Errore'));
-        setTimeout(() => setMsg(''), 3000);
+        setMsgOk(false); setMsg(j.error ?? 'Salvataggio non riuscito. Riprova.');
       }
     } catch {
-      setMsg('❌ Errore di rete');
-      setTimeout(() => setMsg(''), 3000);
+      setMsgOk(false); setMsg('Errore di rete. Riprova.');
     } finally { setSaving(false); }
   };
 
@@ -123,11 +110,11 @@ export default function EditProfileClient({ profile }: Props) {
         await supabaseBrowser().auth.signOut();
         router.push('/map');
       } else {
-        setMsg('❌ ' + (j.error ?? 'Impossibile eliminare l\'account'));
+        setMsgOk(false); setMsg(j.error ?? 'Impossibile eliminare l\'account');
         setDeleting(false);
       }
     } catch {
-      setMsg('❌ Errore di rete. Riprova più tardi.');
+      setMsgOk(false); setMsg('Errore di rete. Riprova più tardi.');
       setDeleting(false);
     }
   };
@@ -143,7 +130,6 @@ export default function EditProfileClient({ profile }: Props) {
   if (!isOwn) {
     return (
       <div style={{ padding: '48px 20px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-        <div style={{ fontSize: 32, marginBottom: 12 }}>🔒</div>
         <div style={{ fontSize: 14, color: 'var(--bone)', marginBottom: 8 }}>
           Questo profilo non è tuo
         </div>
@@ -155,15 +141,15 @@ export default function EditProfileClient({ profile }: Props) {
   }
 
   const label: React.CSSProperties = {
-    display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11,
-    color: 'var(--gray-400)', textTransform: 'uppercase',
-    letterSpacing: '0.05em', marginBottom: 6,
+    display: 'block', fontFamily: 'var(--font-mono)', fontSize: 12,
+    color: 'var(--gray-400)', 
+    marginBottom: 6,
   };
   const field: React.CSSProperties = {
     width: '100%', background: 'var(--gray-700)',
     border: '1px solid var(--gray-600)', borderRadius: 4,
     color: 'var(--bone)', fontSize: 14, padding: '10px',
-    fontFamily: 'inherit', boxSizing: 'border-box', outline: 'none',
+    fontFamily: 'inherit', boxSizing: 'border-box', 
   };
 
   return (
@@ -198,9 +184,9 @@ export default function EditProfileClient({ profile }: Props) {
               padding: '7px 12px', cursor: uploadingAvatar ? 'default' : 'pointer',
             }}
           >
-            {uploadingAvatar ? 'Caricamento…' : '📷 Cambia foto'}
+            {uploadingAvatar ? 'Caricamento…' : 'Cambia foto'}
           </button>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', marginTop: 6 }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginTop: 6 }}>
             JPG, PNG o WebP · max 5MB
           </div>
         </div>
@@ -225,7 +211,7 @@ export default function EditProfileClient({ profile }: Props) {
           placeholder="Rider di BMX da… street, trail, park…"
           style={{ ...field, resize: 'vertical' }}
         />
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', marginTop: 4, textAlign: 'right' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginTop: 4, textAlign: 'right' }}>
           {bio.length}/200
         </div>
       </div>
@@ -248,9 +234,9 @@ export default function EditProfileClient({ profile }: Props) {
       </div>
 
       {msg && (
-        <div style={{
+        <div role={msgOk ? 'status' : 'alert'} style={{
           fontFamily: 'var(--font-mono)', fontSize: 12, marginBottom: 12,
-          color: msg.startsWith('✅') ? '#00c851' : '#ff4444',
+          color: msgOk ? '#4caf7a' : '#ff8d7a',
         }}>
           {msg}
         </div>
@@ -264,11 +250,11 @@ export default function EditProfileClient({ profile }: Props) {
           padding: '13px', border: 'none', borderRadius: 8,
           background: saving ? 'var(--gray-700)' : 'var(--orange)',
           color: saving ? 'var(--gray-400)' : '#000',
-          cursor: saving ? 'default' : 'pointer', fontWeight: 700,
-          letterSpacing: '0.04em',
+          cursor: saving ? 'default' : 'pointer', fontWeight: 600,
+          
         }}
       >
-        {saving ? 'Salvataggio…' : '💾 SALVA'}
+        {saving ? 'Salvataggio…' : 'Salva'}
       </button>
 
       {token && <EmailVerification token={token} />}

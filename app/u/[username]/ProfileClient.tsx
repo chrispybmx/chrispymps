@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/Toast';
+import { uploadAvatar } from '@/lib/upload-avatar';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 
 interface Profile {
@@ -19,6 +21,7 @@ interface Props {
 
 export default function ProfileClient({ profile, joinDate }: Props) {
   const router = useRouter();
+  const { toast } = useToast();
   const [isOwn,    setIsOwn]    = useState(false);
   const [bio]      = useState(profile.bio ?? '');
   const [insta]    = useState(profile.instagram_handle ?? '');
@@ -33,33 +36,20 @@ export default function ProfileClient({ profile, joinDate }: Props) {
       const t = data.session?.access_token ?? null;
       setToken(t);
       if (u) {
-        const uname = u.user_metadata?.username ?? u.email?.split('@')[0];
-        setIsOwn(uname === profile.username);
+        setIsOwn(u.id === profile.id);
       }
     });
-  }, [profile.username]);
+  }, [profile.id]);
 
   const handleAvatarUpload = async (file: File) => {
-    if (!token || file.size > 5 * 1024 * 1024) return;
+    if (!token) return;
     setUploadingAvatar(true);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('access_token', token);
-      fd.append('purpose', 'general');
-      const res = await fetch('/api/upload-image', { method: 'POST', body: fd });
-      const j = await res.json();
-      if (j.ok && j.url) {
-        setAvatarUrl(j.url);
-        // Save avatar URL to profile
-        await fetch('/api/profile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ avatar_url: j.url }),
-        });
-      }
-    } catch {}
-    finally { setUploadingAvatar(false); }
+      setAvatarUrl(await uploadAvatar(file, token));
+      toast('Foto aggiornata', 'success');
+    } catch (error) {
+      toast(error instanceof Error && !(error instanceof TypeError) ? error.message : 'Errore di rete. Riprova.', 'error');
+    } finally { setUploadingAvatar(false); }
   };
 
   const instaHandle = insta || profile.instagram_handle;
@@ -68,32 +58,15 @@ export default function ProfileClient({ profile, joinDate }: Props) {
     <div style={{ padding: '0' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18 }}>
         {/* Avatar — tap to change if owner */}
-        <div
-          onClick={() => { if (isOwn && !uploadingAvatar) avatarInputRef.current?.click(); }}
-          style={{
-            width: 72, height: 72, borderRadius: '50%',
-            background: avatarUrl ? 'transparent' : 'var(--orange)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: 'var(--font-mono)', fontSize: 32, color: '#000',
-            flexShrink: 0, border: '3px solid var(--gray-700)',
-            overflow: 'hidden', cursor: isOwn ? 'pointer' : 'default',
-            position: 'relative', opacity: uploadingAvatar ? 0.5 : 1,
-          }}
-        >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt={profile.username} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          ) : (
-            profile.username[0].toUpperCase()
-          )}
+        <div style={{ flexShrink: 0 }}>
+          <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--gray-700)', color: 'var(--bone)', fontSize: 28, fontWeight: 600, opacity: uploadingAvatar ? 0.5 : 1 }}>
+            {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : profile.username[0].toUpperCase()}
+          </div>
           {isOwn && (
-            <div style={{
-              position: 'absolute', bottom: 0, left: 0, right: 0,
-              background: 'rgba(0,0,0,0.6)', textAlign: 'center',
-              fontFamily: 'var(--font-mono)', fontSize: 8, color: '#fff',
-              padding: '2px 0',
-            }}>
-              📷
-            </div>
+            <button type="button" disabled={uploadingAvatar} onClick={() => avatarInputRef.current?.click()} aria-label="Cambia foto profilo"
+              style={{ width: 72, minHeight: 44, padding: 0, border: 0, background: 'none', color: 'var(--orange)', fontSize: 13, cursor: 'pointer' }}>
+              {uploadingAvatar ? 'Carico…' : 'Cambia'}
+            </button>
           )}
         </div>
         <input
@@ -126,7 +99,7 @@ export default function ProfileClient({ profile, joinDate }: Props) {
               target="_blank" rel="noopener noreferrer"
               style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              📸 @{instaHandle.replace('@','')}
+              @{instaHandle.replace('@','')}
             </a>
           )}
 
@@ -135,15 +108,15 @@ export default function ProfileClient({ profile, joinDate }: Props) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               <a
                 href={`/u/${profile.username}/modifica`}
-                style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', background: 'none', border: '1px solid var(--gray-600)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', background: 'none', border: '1px solid var(--gray-600)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
               >
-                ✏️ Modifica profilo
+                Modifica profilo
               </a>
               <a
                 href="/preferiti"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff4d6d', background: 'rgba(255,77,109,0.08)', border: '1px solid rgba(255,77,109,0.4)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff4d6d', background: 'rgba(255,77,109,0.08)', border: '1px solid rgba(255,77,109,0.4)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
               >
-                ❤️ Spot salvati
+                Spot salvati
               </a>
             </div>
           )}

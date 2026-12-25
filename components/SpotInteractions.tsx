@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { requestSignIn } from '@/lib/auth-navigation';
 import { useUser } from '@/hooks/useUser';
 import { useLanguage } from '@/components/LanguageProvider';
+import MapIcon from '@/components/MapIcon';
 
 interface Comment {
   id:          string;
@@ -20,6 +21,8 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
   const { text: t, language } = useLanguage();
   const [comments,    setComments]   = useState<Comment[]>([]);
   const [commLoading, setCommLoad]   = useState(true);
+  const [loadError,   setLoadError]  = useState(false);
+  const [reload,      setReload]     = useState(0);
   const [posting,     setPosting]    = useState(false);
   const [postError,   setPostError]  = useState('');
   const [commentText, setCommentTxt] = useState('');
@@ -52,18 +55,29 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
         if (j.ok) {
           setComments(j.data);
           setMyLikes(new Set(j.myLikes ?? []));
-        }
+          setLoadError(false);
+        } else setLoadError(true);
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setCommLoad(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spotSlug, token]);
+  }, [spotSlug, token, reload]);
 
   /* ── Like toggle ── */
   const handleLike = async (commentId: string) => {
     if (!token) return;
     // Ottimistico
     const wasLiked = myLikes.has(commentId);
+    const rollback = () => {
+      setMyLikes(prev => {
+        const next = new Set(prev);
+        wasLiked ? next.add(commentId) : next.delete(commentId);
+        return next;
+      });
+      setComments(prev => prev.map(c =>
+        c.id === commentId ? { ...c, likes_count: Math.max(0, c.likes_count + (wasLiked ? 1 : -1)) } : c
+      ));
+    };
     setMyLikes(prev => {
       const next = new Set(prev);
       wasLiked ? next.delete(commentId) : next.add(commentId);
@@ -92,15 +106,8 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
           j.liked ? next.add(commentId) : next.delete(commentId);
           return next;
         });
-      }
-    } catch {
-      // Rollback ottimistico
-      setMyLikes(prev => {
-        const next = new Set(prev);
-        wasLiked ? next.add(commentId) : next.delete(commentId);
-        return next;
-      });
-    }
+      } else rollback();
+    } catch { rollback(); }
   };
 
   /* ── Pubblica commento principale ── */
@@ -153,7 +160,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
       {/* Titolo */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
         <div style={{ flex: 1, height: 1, background: 'var(--gray-700)' }} />
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', }}>
           {t('commenti', 'comments')} {comments.length > 0 ? `(${comments.length})` : ''}
         </span>
         <div style={{ flex: 1, height: 1, background: 'var(--gray-700)' }} />
@@ -162,9 +169,14 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
       {/* Lista */}
       {commLoading ? (
         <div style={{ color: 'var(--gray-500)', fontSize: 13, fontFamily: 'var(--font-mono)', padding: '8px 0 16px' }}>{t('Caricamento…', 'Loading…')}</div>
+      ) : loadError ? (
+        <div role="alert" style={{ fontSize: 14, padding: '8px 0 16px' }}>
+          {t('Commenti non caricati.', 'Could not load comments.')}{' '}
+          <button type="button" className="btn-ghost" style={{ color: 'var(--orange)' }} onClick={() => { setCommLoad(true); setReload(value => value + 1); }}>{t('Riprova', 'Try again')}</button>
+        </div>
       ) : roots.length === 0 ? (
-        <div style={{ color: 'var(--gray-600)', fontSize: 13, fontFamily: 'var(--font-mono)', padding: '12px 0 16px', textAlign: 'center' }}>
-          {t('Nessun commento ancora. Scrivi il primo!', 'No comments yet. Add the first one!')}
+        <div style={{ color: 'var(--gray-500)', fontSize: 13, fontFamily: 'var(--font-mono)', padding: '12px 0 16px', textAlign: 'center' }}>
+          {t('Nessun commento. Scrivi il primo.', 'No comments yet. Write the first one.')}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
@@ -206,8 +218,8 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                   marginLeft: 20, marginTop: 8,
                   borderLeft: '1px solid var(--gray-600)', paddingLeft: 12,
                 }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', marginBottom: 6 }}>
-                    ↩ {t('Rispondi a', 'Reply to')} <span style={{ color: 'var(--orange)' }}>@{replyTo.username}</span>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 6 }}>
+                    {t('Rispondi a', 'Reply to')} <span style={{ color: 'var(--orange)' }}>@{replyTo.username}</span>
                   </div>
                   <textarea
                     autoFocus
@@ -220,17 +232,17 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                       width: '100%', background: '#0a0a0a', border: '1px solid var(--orange)',
                       borderRadius: 6, color: 'var(--bone)', fontSize: 13,
                       padding: '8px 10px', fontFamily: 'inherit', resize: 'none',
-                      boxSizing: 'border-box', outline: 'none',
+                      boxSizing: 'border-box', 
                     }}
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-                    <span style={{ fontSize: 11, color: replyError ? '#e05555' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
+                    <span style={{ fontSize: 12, color: replyError ? '#e05555' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
                       {replyError || `${replyText.length}/500`}
                     </span>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
                         onClick={() => { setReplyTo(null); setReplyText(''); }}
-                        style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', background: 'none', border: '1px solid var(--gray-600)', borderRadius: 4, padding: '5px 10px', cursor: 'pointer' }}
+                        style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', background: 'none', border: '1px solid var(--gray-600)', borderRadius: 4, padding: '5px 10px', cursor: 'pointer' }}
                       >{t('Annulla', 'Cancel')}</button>
                       <button
                         onClick={handleSubmitReply}
@@ -238,10 +250,10 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                         style={{
                           background: (replyPosting || replyText.trim().length < 2) ? 'var(--gray-700)' : 'var(--orange)',
                           color:      (replyPosting || replyText.trim().length < 2) ? 'var(--gray-500)' : '#000',
-                          border: 'none', borderRadius: 4, fontFamily: 'var(--font-mono)', fontSize: 11,
-                          padding: '5px 12px', cursor: 'pointer', textTransform: 'uppercase',
+                          border: 'none', borderRadius: 4, fontFamily: 'var(--font-mono)', fontSize: 12,
+                          padding: '5px 12px', cursor: 'pointer', 
                         }}
-                      >{replyPosting ? '…' : t('Invia ↩', 'Send ↩')}</button>
+                      >{replyPosting ? '…' : t('Invia', 'Send')}</button>
                     </div>
                   </div>
                 </div>
@@ -253,8 +265,8 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
 
       {/* Box commenta principale */}
       {token ? (
-        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 10, padding: '12px 14px', marginBottom: 24 }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', marginBottom: 8 }}>
+        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: '12px 14px', marginBottom: 24 }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 8 }}>
             {t('Commenta come', 'Comment as')} <span style={{ color: 'var(--orange)' }}>@{username}</span>
           </div>
           <textarea
@@ -268,13 +280,13 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
               width: '100%', background: '#0a0a0a', border: '1px solid var(--gray-600)',
               borderRadius: 6, color: 'var(--bone)', fontSize: 14,
               padding: '10px 12px', fontFamily: 'inherit', resize: 'vertical',
-              boxSizing: 'border-box', outline: 'none',
+              boxSizing: 'border-box', 
             }}
             onFocus={e  => { e.currentTarget.style.borderColor = 'var(--orange)'; }}
             onBlur={e   => { e.currentTarget.style.borderColor = 'var(--gray-600)'; }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-            <span style={{ fontSize: 11, color: postError ? '#e05555' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: 12, color: postError ? '#e05555' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
               {postError || `${commentText.length}/500`}
             </span>
             <button
@@ -285,20 +297,20 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                 color:      (posting || commentText.trim().length < 2) ? 'var(--gray-500)' : '#000',
                 border: 'none', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 12,
                 padding: '8px 18px', cursor: (posting || commentText.trim().length < 2) ? 'default' : 'pointer',
-                transition: 'background 0.15s', textTransform: 'uppercase', letterSpacing: '0.04em',
+                transition: 'background 0.15s', 
               }}
-            >{posting ? t('Invio…', 'Posting…') : t('Pubblica →', 'Post →')}</button>
+            >{posting ? t('Invio…', 'Posting…') : t('Pubblica', 'Post')}</button>
           </div>
         </div>
       ) : (
-        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 10, padding: '16px 14px', textAlign: 'center', marginBottom: 24 }}>
+        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: '16px 14px', textAlign: 'center', marginBottom: 24 }}>
           <p style={{ color: 'var(--gray-400)', fontSize: 14, marginBottom: 12 }}>
             {t('Accedi per commentare o mettere like', 'Sign in to comment or like')}
           </p>
           <button type="button" onClick={requestSignIn} style={{
             display: 'inline-block', background: 'var(--orange)', color: '#000',
             fontFamily: 'var(--font-mono)', fontSize: 12, padding: '8px 20px',
-            borderRadius: 6, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.04em',
+            borderRadius: 6, textDecoration: 'none', 
           }}>
             {t('Accedi / Registrati', 'Sign in / Register')} →
           </button>
@@ -329,17 +341,17 @@ function CommentBubble({
     <div style={{
       background: isReply ? 'rgba(255,106,0,0.04)' : 'var(--gray-800)',
       border: `1px solid ${isReply ? 'rgba(255,106,0,0.15)' : 'var(--gray-700)'}`,
-      borderRadius: 10, padding: '10px 14px',
+      borderRadius: 8, padding: '10px 14px',
     }}>
       {/* Header: username + data */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
         <a
           href={`/u/${comment.username}`}
-          style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--orange)', textDecoration: 'none' }}
+          style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', textDecoration: 'none' }}
         >
           @{comment.username}
         </a>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)' }}>{dateStr}</span>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)' }}>{dateStr}</span>
       </div>
 
       {/* Testo */}
@@ -364,8 +376,8 @@ function CommentBubble({
             transition: 'background 0.15s, border-color 0.15s',
           }}
         >
-          <span style={{ fontSize: 13 }}>{liked ? '❤️' : '🤍'}</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: liked ? '#ff3b5c' : 'var(--gray-500)' }}>
+          <MapIcon name="heart" size={16} filled={liked} />
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: liked ? '#ff3b5c' : 'var(--gray-500)' }}>
             {comment.likes_count > 0 ? comment.likes_count : ''}
           </span>
         </button>
@@ -383,7 +395,7 @@ function CommentBubble({
             }}
           >
             <span style={{ fontSize: 12 }}>↩</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: isReplyOpen ? 'var(--orange)' : 'var(--gray-500)' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: isReplyOpen ? 'var(--orange)' : 'var(--gray-500)' }}>
               {t('Rispondi', 'Reply')}
             </span>
           </button>

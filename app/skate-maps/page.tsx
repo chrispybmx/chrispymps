@@ -1,3 +1,4 @@
+import MapIcon from '@/components/MapIcon';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TIPI_SPOT, CITTA_ITALIANE, APP_CONFIG } from '@/lib/constants';
@@ -69,17 +70,13 @@ export default function SkateMapPage() {
           <Link href="/" style={{ color: 'var(--gray-400)', textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 13 }}>
             ← Mappa
           </Link>
-          <div style={{ flex: 1 }} />
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--orange)' }}>
-            SKATE MAPS
-          </div>
         </div>
       </div>
 
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '32px 20px 60px' }}>
 
         {/* Hero */}
-        <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 'clamp(26px, 5vw, 38px)', color: 'var(--bone)', margin: '0 0 12px', lineHeight: 1.2 }}>
+        <h1 style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 'clamp(34px, 5vw, 40px)', color: 'var(--bone)', margin: '0 0 12px', lineHeight: 1.2 }}>
           Skate Maps Italia
         </h1>
         <p style={{ color: 'var(--gray-400)', fontSize: 16, lineHeight: 1.7, margin: '0 0 32px', maxWidth: 560 }}>
@@ -89,7 +86,7 @@ export default function SkateMapPage() {
 
         <Link href="/" style={{
           display: 'inline-flex', alignItems: 'center', gap: 8,
-          fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700,
+          fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600,
           background: 'var(--orange)', color: '#000',
           padding: '12px 24px', borderRadius: 8, textDecoration: 'none',
           marginBottom: 40,
@@ -99,7 +96,7 @@ export default function SkateMapPage() {
 
         {/* Spot types */}
         <section style={{ marginBottom: 40 }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', margin: '0 0 16px' }}>
+          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--bone)', margin: '0 0 16px' }}>
             Tipi di spot
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
@@ -109,9 +106,9 @@ export default function SkateMapPage() {
                 padding: '12px 14px',
                 background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8,
                 textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 14,
-                color: t.color,
+                color: 'var(--bone)',
               }}>
-                <span>{t.emoji}</span>
+                <MapIcon name={t.key} size={18} />
                 <span>{t.label}</span>
               </Link>
             ))}
@@ -120,7 +117,7 @@ export default function SkateMapPage() {
 
         {/* Cities grid */}
         <section style={{ marginBottom: 40 }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', margin: '0 0 16px' }}>
+          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--bone)', margin: '0 0 16px' }}>
             Spot per città
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
@@ -139,7 +136,7 @@ export default function SkateMapPage() {
 
         {/* FAQ */}
         <section style={{ marginBottom: 40 }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', margin: '0 0 16px' }}>
+          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--bone)', margin: '0 0 16px' }}>
             Domande frequenti
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

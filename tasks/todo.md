@@ -5,6 +5,17 @@ permalink: ai/antigravity/tasks/todo
 ---
 
 
+# Debug e unslop (24 dicembre 2026, branch `fix/debug-e-unslop`)
+
+1. [x] Bug: date eventi, coordinate, invio foto, cancellazione account, notifiche, mappa città → verify: 946 test, `npm run verifica`
+2. [x] Unslop: pagine secondarie, modali, menu, admin, email → verify: crawl 28 pagine × 2 formati, screenshot
+3. [x] Next 15.5.31 e dipendenze vulnerabili → verify: build
+4. [ ] Commit, merge su `main`, push (= deploy)
+5. [ ] Snippet newsletter aggiornati da incollare in WordPress (`static-landing/newsletter/`)
+6. [ ] Migration notifiche: `supabase/migrations/20261224_notification_types.sql`, da eseguire a mano
+7. [ ] Calendario eventi: nessun evento futuro
+8. [ ] `resend` 4 → 6: 5 avvisi npm, cambio non compatibile
+
 # Anti-template (ottobre 2026)
 
 1. [x] Homepage: prima vista mai vuota → verify: apro / senza storage, lista mostra spot (>0)

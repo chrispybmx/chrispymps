@@ -20,7 +20,7 @@ export default function SpotPageActions({ spotId, initialLikes }: Props) {
   const identity = useRef(user?.id); identity.current = user?.id;
   const { toast } = useToast();
 
-  // 🔥 Likes
+  // Likes
   const likeVersion = useRef(0);
   const [likeCount, setLikeCount] = useState(initialLikes);
   const [liked, setLiked] = useState(false);
@@ -61,7 +61,7 @@ export default function SpotPageActions({ spotId, initialLikes }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
       {favoriteError && <p role="alert" style={{fontSize:14}}>{text('Preferiti non sincronizzati. Riprova dalla pagina Preferiti.', 'Favorites are not synced. Try again from Favorites.')}</p>}
-      {/* Top row: 🔥 + ❤️ */}
+      {/* Top row: + */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         <button aria-label={text("Mi piace","Like")} disabled={likeLoading} aria-pressed={liked} onClick={handleLike}
           style={{
@@ -71,7 +71,7 @@ export default function SpotPageActions({ spotId, initialLikes }: Props) {
             color: liked ? 'var(--orange)' : 'var(--gray-500)',
             fontFamily: 'var(--font-mono)', fontSize: 13,
             cursor: 'pointer', fontWeight: liked ? 700 : 400,
-            transition: 'all 0.15s',
+            transition: 'background-color .15s, border-color .15s, color .15s',
           }}>
           <MapIcon name="like" size={18} />{likeCount > 0 ? ` ${likeCount}` : ''}
         </button>
@@ -157,7 +157,7 @@ export function SpotStarRating({ spotId }: { spotId: string }) {
               transition: 'color 0.1s, transform 0.1s',
               transform: star === hover ? 'scale(1.2)' : 'scale(1)',
             }}>
-            ★
+
           </button>
         ))}
       </div>

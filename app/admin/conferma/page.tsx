@@ -74,7 +74,6 @@ export default async function ConfermaPage(props: Props) {
       slug={spot.slug}
       citta={spot.city ?? null}
       tipo={TIPI_SPOT[spot.type]?.label ?? spot.type}
-      emoji={TIPI_SPOT[spot.type]?.emoji ?? '📍'}
       descrizione={spot.description ?? null}
       autore={spot.submitted_by_username ?? null}
       stato={spot.status}
@@ -106,9 +105,9 @@ function Scaduto() {
         <Link href="/admin" style={{
           display: 'inline-block', background: 'var(--orange)', color: '#000',
           padding: '11px 22px', borderRadius: 8, textDecoration: 'none',
-          fontSize: 13, fontWeight: 700, letterSpacing: '0.04em',
+          fontSize: 13, fontWeight: 600, 
         }} prefetch={false}>
-          APRI LA DASHBOARD
+          Apri la dashboard
         </Link>
       </div>
     </main>
@@ -142,7 +141,6 @@ async function ConfermaEvento({ token, azione }: { token: string; azione: string
       slug=""
       citta={e.city}
       tipo="Evento"
-      emoji="📅"
       descrizione={e.description}
       autore={null}
       stato={e.moderation_status === 'pending' ? 'pending' : 'approved'}

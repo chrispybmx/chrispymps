@@ -4,47 +4,18 @@ import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type { CalendarEvent } from './EventsCalendar';
 import { escapeHtml } from '@/lib/escape-html';
+import { formatEventRange } from '@/lib/event-dates';
+import { EVENT_DISCIPLINES, EVENT_LEVELS } from '@/lib/events';
+import styles from './events.module.css';
 
 let L: typeof import('leaflet') | null = null;
 
-const DISCIPLINE_COLOR: Record<string, string> = {
-  park:     '#ff6b00',
-  street:   '#06b6d4',
-  flatland: '#a855f7',
-  race:     '#10b981',
-  dirt:     '#a16207',
-  mixed:    '#facc15',
-};
-
-const DISCIPLINE_EMOJI: Record<string, string> = {
-  park:     '🛹',
-  street:   '🏙️',
-  flatland: '🌀',
-  race:     '🏁',
-  dirt:     '🏞️',
-  mixed:    '🎯',
-};
-
-const LEVEL_LABEL: Record<string, string> = {
-  'uci-wc':  '🏆 UCI WC',
-  'uci-c1':  '🥇 UCI C1',
-  'uci-c2':  '🥈 UCI C2',
-  'uci-cc':  '🌍 Continental',
-  'uci-wch': '🏆 World Champ',
-  'national': 'Nazionale',
-  'regional': 'Regionale',
-  'local-jam': 'Local Jam',
-  'international': 'Internazionale',
-};
-
 function pinSvg(discipline: string): string {
-  const color = DISCIPLINE_COLOR[discipline] || '#999';
-  const emoji = DISCIPLINE_EMOJI[discipline] || '📍';
+  const color = EVENT_DISCIPLINES[discipline]?.color ?? '#999';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 30 38">
     <path d="M15 0C6.72 0 0 6.72 0 15c0 8.28 15 23 15 23S30 23.28 30 15C30 6.72 23.28 0 15 0z"
           fill="${color}" stroke="#0a0a0a" stroke-width="1.5"/>
-    <circle cx="15" cy="15" r="9" fill="rgba(0,0,0,0.22)"/>
-    <text x="15" y="15.5" text-anchor="middle" font-size="11" dominant-baseline="middle">${emoji}</text>
+    <circle cx="15" cy="15" r="5" fill="#0a0a0a"/>
   </svg>`;
 }
 
@@ -97,33 +68,24 @@ export default function EventsMap({ events }: { events: CalendarEvent[] }) {
           popupAnchor: [0, -36],
         });
 
-        const date = new Date(ev.event_date).toLocaleDateString('it-IT', {
-          day: 'numeric', month: 'short', year: 'numeric',
-        });
-        const dateEnd = ev.date_end && ev.date_end !== ev.event_date
-          ? ' → ' + new Date(ev.date_end).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
-          : '';
-
-        const flagEmoji = ev.country_code && ev.country_code.length === 2
-          ? String.fromCodePoint(...ev.country_code.toUpperCase().split('').map(c => 0x1F1E6 + c.charCodeAt(0) - 65))
-          : '';
+        const details = [
+          ev.discipline && (EVENT_DISCIPLINES[ev.discipline]?.label ?? ev.discipline),
+          ev.level && (EVENT_LEVELS[ev.level] ?? ev.level),
+        ].filter(Boolean).join(' · ');
+        const site = ev.registration_url || ev.link_url || ev.source_url;
+        const line = (text: string) => text ? `<div style="margin-top:4px;color:#555">${escapeHtml(text)}</div>` : '';
 
         const popup = `
-          <div style="min-width:200px;font-family:-apple-system,sans-serif">
-            <div style="font-weight:600;font-size:14px;margin-bottom:6px;line-height:1.3">${escapeHtml(ev.title)}</div>
-            <div style="font-size:12px;color:#666;margin-bottom:4px">
-              ${flagEmoji} ${escapeHtml(ev.city)} ${ev.country ? '· ' + escapeHtml(ev.country) : ''}
-            </div>
-            <div style="font-size:12px;color:#666;margin-bottom:8px">📅 ${date}${dateEnd}</div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
-              ${ev.discipline ? `<span style="font-size:10px;padding:2px 6px;background:${DISCIPLINE_COLOR[ev.discipline]||'#999'}22;color:${DISCIPLINE_COLOR[ev.discipline]||'#999'};border-radius:3px;text-transform:uppercase">${DISCIPLINE_EMOJI[ev.discipline]||''} ${escapeHtml(ev.discipline)}</span>` : ''}
-              ${ev.level ? `<span style="font-size:10px;padding:2px 6px;background:#facc1522;color:#a16207;border-radius:3px">${escapeHtml(LEVEL_LABEL[ev.level] || ev.level)}</span>` : ''}
-            </div>
-            <a href="https://maps.chrispybmx.com/events" style="font-size:12px;color:#ff6b00;text-decoration:none;font-weight:500">Vedi su Chrispy Maps →</a>
+          <div style="min-width:200px;font:500 14px/1.4 var(--font-ui)">
+            <div style="font-size:15px;font-weight:600">${escapeHtml(ev.title)}</div>
+            ${line(formatEventRange(ev))}
+            ${line([ev.city, ev.country].filter(Boolean).join(' · '))}
+            ${line(details)}
+            ${site && /^https?:\/\//i.test(site) ? `<a href="${escapeHtml(site)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 0;color:#a84300;font-weight:600">Sito dell’evento</a>` : ''}
           </div>
         `;
 
-        const marker = L.marker([ev.lat!, ev.lng!], { icon })
+        const marker = L.marker([ev.lat!, ev.lng!], { icon, title: ev.title, alt: ev.title })
           .addTo(mapInstanceRef.current!)
           .bindPopup(popup, { maxWidth: 280 });
 
@@ -150,55 +112,15 @@ export default function EventsMap({ events }: { events: CalendarEvent[] }) {
     };
   }, []);
 
-  const validCount = events.filter(e => e.lat != null && e.lng != null).length;
-  const noGeoCount = events.length - validCount;
+  const noGeoCount = events.filter(e => e.lat == null || e.lng == null).length;
 
   return (
-    <div style={{ position: 'relative' }}>
-      <div
-        ref={mapRef}
-        style={{
-          width: '100%',
-          height: '60vh',
-          minHeight: 400,
-          borderRadius: 12,
-          overflow: 'hidden',
-          border: '1px solid var(--gray-700)',
-        }}
-      />
-      {/* Legenda colori */}
-      <div style={{
-        position: 'absolute',
-        bottom: 12,
-        left: 12,
-        background: 'rgba(10,10,10,0.92)',
-        border: '1px solid var(--gray-700)',
-        borderRadius: 8,
-        padding: '8px 12px',
-        fontFamily: 'var(--font-mono)',
-        fontSize: 10,
-        color: 'var(--bone)',
-        zIndex: 500,
-      }}>
-        <div style={{ marginBottom: 4, fontSize: 9, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Discipline</div>
-        {Object.entries(DISCIPLINE_COLOR).map(([k, color]) => (
-          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-            <span style={{ display: 'inline-block', width: 10, height: 10, background: color, borderRadius: '50%' }} />
-            <span>{DISCIPLINE_EMOJI[k]} {k}</span>
-          </div>
-        ))}
+    <>
+      <div ref={mapRef} className={styles.map} />
+      <div className={styles.legend}>
+        {Object.values(EVENT_DISCIPLINES).map(({ label, color }) => <span key={label}><i style={{ background: color }} />{label}</span>)}
+        {noGeoCount > 0 && <span>{noGeoCount === 1 ? '1 evento non ha una posizione' : `${noGeoCount} eventi non hanno una posizione`}</span>}
       </div>
-      {noGeoCount > 0 && (
-        <div style={{
-          position: 'absolute', top: 12, right: 12,
-          background: 'rgba(10,10,10,0.92)', border: '1px solid var(--gray-700)',
-          borderRadius: 6, padding: '6px 10px',
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
-          zIndex: 500,
-        }}>
-          {validCount}/{events.length} mappati
-        </div>
-      )}
-    </div>
+    </>
   );
 }

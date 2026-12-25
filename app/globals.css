@@ -62,8 +62,6 @@ body {
   padding: 2px 8px;
   border: 1px solid currentColor;
   border-radius: 2px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 /* ===== MOBILE TOUCH OPTIMIZATIONS ===== */
@@ -93,15 +91,15 @@ select {
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   padding: 10px 20px;
   border: none;
-  border-radius: 2px;
+  border-radius: 4px;
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   gap: 6px;
   -webkit-appearance: none;
 }
@@ -113,15 +111,15 @@ select {
   color: var(--bone);
   font-family: var(--font-mono);
   font-size: 16px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   padding: 10px 20px;
   border: 1px solid var(--gray-600);
-  border-radius: 2px;
+  border-radius: 4px;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   gap: 6px;
   -webkit-appearance: none;
 }
@@ -438,9 +436,6 @@ select.input-vhs {
     object-fit: contain !important;
     max-height: 620px;
   }
-  .news-cover-gradient {
-    background: linear-gradient(to bottom, transparent 70%, var(--black) 100%) !important;
-  }
 
   /* ── News content wider on desktop ── */
   .news-content-wrap {
@@ -459,23 +454,6 @@ select.input-vhs {
     max-height: 620px;
   }
   .spot-carousel-wrap img {
-    object-fit: contain !important;
-  }
-
-  /* ── Event poster cover: contain for flyers ── */
-  .event-poster-img {
-    object-fit: contain !important;
-    background: var(--gray-800);
-    aspect-ratio: auto !important;
-    max-height: 500px;
-  }
-
-  /* ── Event card cover: taller, contain ── */
-  .event-card-cover-wrap {
-    height: 260px !important;
-    background: var(--gray-800);
-  }
-  .event-card-img {
     object-fit: contain !important;
   }
 
@@ -584,7 +562,9 @@ a { text-underline-offset:3px; }
 .cm-photo-open img { width:100%; height:100%; object-fit:contain; }
 .cm-photo-controls { position:absolute; bottom:12px; right:12px; display:flex; align-items:center; background:var(--black); border-radius:4px; font-size:12px; }
 .cm-photo-controls button { width:44px; height:44px; background:none; border:0; cursor:pointer; }
+/* Etichetta sovrapposta alla foto; dentro la didascalia resta testo normale. */
 .cm-photo-source { position:absolute; left:12px; top:12px; background:var(--black); padding:4px 8px; border-radius:3px; font-size:12px; }
+.cm-photo-caption .cm-photo-source { position:static; padding:0; background:none; font-size:inherit; }
 .cm-preview-info { padding:20px; }
 .cm-preview-info h2 { font-family:var(--font-heading); font-size:2rem; letter-spacing:-.01em; line-height:1.1; font-weight:700; margin:8px 0; }
 .cm-features { display:flex; flex-wrap:wrap; gap:8px 12px; margin:16px 0; }
@@ -676,7 +656,8 @@ a { text-underline-offset:3px; }
  .cm-topbar .topbar-mobile-actions { display:none !important; }
 }
 .cm-filter-sheet button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
-.cm-filter-sheet>div:last-child { position:sticky; bottom:0; padding:12px 20px !important; background:var(--black); border-top:1px solid var(--gray-700); }
+.cm-filter-sheet { padding-bottom:0 !important; }
+.cm-filter-sheet>div:last-child { position:sticky; bottom:0; padding:12px 20px calc(12px + env(safe-area-inset-bottom, 0px)) !important; background:var(--black); border-top:1px solid var(--gray-700); }
 .cm-filter-sheet>div:nth-child(2) { position:sticky; top:0; background:var(--black); z-index:1; }
 .cm-menu-close { position:absolute; right:8px; top:8px; }
 .cm-detail-ratings>div { background:none !important; border:0 !important; padding:0 !important; flex-wrap:wrap; }
@@ -767,3 +748,17 @@ a { text-underline-offset:3px; }
 .cm-radius-filter select:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
 @media(hover:hover) { .cm-sheet-toggle:hover, .cm-map-locate:not(:disabled):hover { background:var(--gray-800); } }
 @media(max-width:767px) { .cm-panel-surface { border-radius:6px 6px 0 0; } }
+.cm-event-banner { position:fixed; right:12px; bottom:calc(68px + env(safe-area-inset-bottom, 0px)); left:12px; z-index:50; display:flex; align-items:center; max-width:480px; border:1px solid var(--gray-600); border-radius:6px; background:var(--gray-800); animation:slideUp .25s ease-out; }
+.cm-event-banner a { flex:1; display:flex; align-items:center; gap:12px; min-width:0; padding:10px 0 10px 12px; color:var(--bone); text-decoration:none; }
+.cm-event-banner-cover { flex:0 0 44px; display:flex; align-items:center; justify-content:center; height:44px; overflow:hidden; border-radius:4px; background:var(--gray-700); color:var(--orange); }
+.cm-event-banner-cover img { width:100%; height:100%; object-fit:cover; }
+.cm-event-banner-text { min-width:0; font-size:.875rem; }
+.cm-event-banner-text > * { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cm-event-banner-text strong { font-size:.9375rem; font-weight:600; }
+.cm-event-banner-text span { color:var(--gray-300); }
+.cm-toasts { position:fixed; bottom:calc(76px + env(safe-area-inset-bottom, 0px)); left:50%; z-index:10000; display:flex; flex-direction:column; gap:8px; width:calc(100% - 32px); max-width:400px; transform:translateX(-50%); pointer-events:none; }
+.cm-toast { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:10px 16px; border:1px solid var(--gray-600); border-left:3px solid var(--orange); border-radius:4px; background:var(--gray-800); color:var(--bone); font-size:.9375rem; font-weight:500; line-height:1.4; text-align:left; cursor:pointer; pointer-events:auto; animation:cm-toast-in .2s ease-out; }
+.cm-toast[data-type=success] { border-left-color:#4caf7a; }
+.cm-toast[data-type=error] { border-left-color:#ff6b57; }
+@keyframes cm-toast-in { from { opacity:0; transform:translateY(8px); } }
+@media (prefers-reduced-motion:reduce) { .cm-toast,.cm-event-banner { animation:none; } }

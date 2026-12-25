@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { UUID_RE } from '@/lib/validation';
-import { JAM_ROMA } from '@/lib/jamroma';
+import { JAM_ROMA, getJamState } from '@/lib/jamroma';
 import { publicPresenceKey } from '@/lib/jamroma-presence-key';
 
 const SLUG = JAM_ROMA.slug;
@@ -35,6 +35,10 @@ export async function GET() {
 
 /** POST — aggiorna posizione live */
 export async function POST(req: NextRequest) {
+  // Evento finito: nessuna posizione va piu' raccolta.
+  if (getJamState() === 'after') {
+    return NextResponse.json({ ok: false, error: 'La jam è finita' }, { status: 410 });
+  }
   const sb = supabaseAdmin();
 
   let body: Record<string, unknown>;

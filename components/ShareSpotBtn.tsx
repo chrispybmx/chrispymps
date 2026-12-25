@@ -55,7 +55,7 @@ export default function ShareSpotBtn({ spotName, spotSlug, city }: Props) {
           fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 600,
           padding: '13px 16px',
           cursor: 'pointer',
-          letterSpacing: '0.06em',
+          
           transition: 'border-color 0.15s, color 0.15s',
         }}
         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--orange)'; (e.currentTarget as HTMLElement).style.color = 'var(--orange)'; }}
@@ -94,8 +94,7 @@ export default function ShareSpotBtn({ spotName, spotSlug, city }: Props) {
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
           >
-            <span style={{ fontSize: 16 }}>{copied ? '✓' : '🔗'}</span>
-            {copied ? t('Link copiato!', 'Link copied!') : t('Copia link', 'Copy link')}
+            {copied ? t('Link copiato', 'Link copied') : t('Copia link', 'Copy link')}
           </button>
 
           {/* WhatsApp */}

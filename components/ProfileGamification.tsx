@@ -50,15 +50,15 @@ export default function ProfileGamification({ username }: Props) {
         style={{ width: 48, height: 48, objectFit: 'contain' }}
       />
       <div style={{
-        fontFamily: 'var(--font-mono)', fontSize: 9,
-        color: 'var(--orange)', textTransform: 'uppercase',
-        letterSpacing: '0.04em', textAlign: 'center',
+        fontFamily: 'var(--font-mono)', fontSize: 12,
+        color: 'var(--orange)', 
+        textAlign: 'center',
         lineHeight: 1.2,
       }}>
         {level.current.name}
       </div>
       <div style={{
-        fontFamily: 'var(--font-mono)', fontSize: 9,
+        fontFamily: 'var(--font-mono)', fontSize: 12,
         color: 'var(--gray-500)',
       }}>
         {stats.lifetime_xp} XP
@@ -80,7 +80,7 @@ export default function ProfileGamification({ username }: Props) {
 
       {/* Progress text */}
       <div style={{
-        fontFamily: 'var(--font-mono)', fontSize: 8,
+        fontFamily: 'var(--font-mono)', fontSize: 12,
         color: 'var(--gray-500)', textAlign: 'center',
         marginTop: 1, lineHeight: 1.3,
       }}>
@@ -93,11 +93,11 @@ export default function ProfileGamification({ username }: Props) {
       {/* Streak display */}
       {streak > 0 && (
         <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 9,
+          fontFamily: 'var(--font-mono)', fontSize: 12,
           color: streakColor, marginTop: 2,
           textAlign: 'center',
         }}>
-          🔥 {streak}w streak
+          {streak}w streak
         </div>
       )}
     </div>

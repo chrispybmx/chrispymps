@@ -1,81 +1,26 @@
 'use client';
 
 import { useState } from 'react';
+import MapIcon from './MapIcon';
 import SubmitEventModal from './SubmitEventModal';
 import SubmitNewsModal from './SubmitNewsModal';
 import SubmitRequestModal from './SubmitRequestModal';
+import styles from './SecondaryPage.module.css';
 
-export function ProponiEventoBtn() {
+function ActionButton({ icon, label, Modal }: {
+  icon: string; label: string; Modal: (props: { open: boolean; onClose: () => void }) => React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        style={{
-          fontFamily: 'var(--font-mono)', fontSize: 13,
-          padding: '10px 18px',
-          background: 'rgba(255,106,0,0.1)',
-          border: '1px solid rgba(255,106,0,0.4)',
-          borderRadius: 8,
-          color: 'var(--orange)',
-          cursor: 'pointer',
-          display: 'inline-flex', alignItems: 'center', gap: 6,
-          letterSpacing: '0.04em',
-        }}
-      >
-        📅 PROPONI EVENTO
+      <button type="button" className={styles.action} onClick={() => setOpen(true)}>
+        <MapIcon name={icon} size={18} /> {label}
       </button>
-      <SubmitEventModal open={open} onClose={() => setOpen(false)} />
+      <Modal open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
 
-export function ScriviPostBtn() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        style={{
-          fontFamily: 'var(--font-mono)', fontSize: 13,
-          padding: '10px 18px',
-          background: 'rgba(255,106,0,0.1)',
-          border: '1px solid rgba(255,106,0,0.4)',
-          borderRadius: 8,
-          color: 'var(--orange)',
-          cursor: 'pointer',
-          display: 'inline-flex', alignItems: 'center', gap: 6,
-          letterSpacing: '0.04em',
-        }}
-      >
-        📝 SCRIVI UN POST
-      </button>
-      <SubmitNewsModal open={open} onClose={() => setOpen(false)} />
-    </>
-  );
-}
-
-export function CercaSpotBtn() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        style={{
-          fontFamily: 'var(--font-mono)', fontSize: 13,
-          padding: '10px 18px',
-          background: 'rgba(255,106,0,0.1)',
-          border: '1px solid rgba(255,106,0,0.4)',
-          borderRadius: 8,
-          color: 'var(--orange)',
-          cursor: 'pointer',
-          display: 'inline-flex', alignItems: 'center', gap: 6,
-          letterSpacing: '0.04em',
-        }}
-      >
-        📍 CERCA UNO SPOT
-      </button>
-      <SubmitRequestModal open={open} onClose={() => setOpen(false)} />
-    </>
-  );
-}
+export const ProponiEventoBtn = () => <ActionButton icon="calendar" label="Proponi un evento" Modal={SubmitEventModal} />;
+export const ScriviPostBtn = () => <ActionButton icon="message" label="Scrivi un post" Modal={SubmitNewsModal} />;
+export const CercaSpotBtn = () => <ActionButton icon="search" label="Chiedi uno spot" Modal={SubmitRequestModal} />;

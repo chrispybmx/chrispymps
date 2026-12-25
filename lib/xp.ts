@@ -222,11 +222,11 @@ async function updateUserStats(userId: string) {
   const streakWeeks = calculateStreak(events);
 
   // Count contributions by type
+  // (gli spot non creano righe in spot_contributions: si contano dalla loro tabella)
   const { count: spotsCount } = await sb
-    .from('spot_contributions')
+    .from('spots')
     .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('contribution_type', 'new_spot')
+    .eq('submitted_by_user_id', userId)
     .eq('status', 'approved');
 
   const { count: photosCount } = await sb

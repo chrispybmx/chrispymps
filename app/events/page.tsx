@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import EventsCalendar, { type CalendarEvent } from './EventsCalendar';
 import { ProponiEventoBtn } from '@/components/CommunityActions';
+import SecondaryPage from '@/components/SecondaryPage';
+import { todayInRome } from '@/lib/event-dates';
+import { PUBLIC_EVENT_COLUMNS } from '@/lib/events';
 import { supabaseServer } from '@/lib/supabase';
 
 export const metadata: Metadata = {
@@ -25,65 +27,27 @@ export const dynamic = 'force-dynamic';
 
 async function getEvents(): Promise<CalendarEvent[]> {
   const supabase = await supabaseServer();
-
-  let result = await supabase
+  const { data, error } = await supabase
     .from('events')
-    .select('*, spot:spots(name, slug)')
+    .select(`${PUBLIC_EVENT_COLUMNS}, spot:spots(name, slug)`)
     .eq('status', 'published')
     .order('event_date', { ascending: true });
 
-  if (result.error) {
-    result = await supabase
-      .from('events')
-      .select('*')
-      .eq('status', 'published')
-      .order('event_date', { ascending: true });
+  if (error) {
+    // Database giu' non vuol dire «nessun evento»: meglio la pagina di errore con «Riprova».
+    console.error('[events/page] Supabase error:', error.message);
+    throw new Error('Could not load events');
   }
 
-  if (result.error) {
-    console.error('[events/page] Supabase error:', result.error.message);
-    return [];
-  }
-
-  return (result.data ?? []) as CalendarEvent[];
+  return (data ?? []) as unknown as CalendarEvent[];
 }
 
 export default async function EventsPage() {
   const events = await getEvents();
 
   return (
-    <div style={{ background: 'var(--black)', minHeight: '100dvh' }}>
-      {/* Header */}
-      <div style={{
-        borderBottom: '1px solid var(--gray-700)',
-        background: 'rgba(10,10,10,0.98)',
-        position: 'sticky', top: 0, zIndex: 20,
-        backdropFilter: 'blur(8px)',
-      }}>
-        <div style={{
-          maxWidth: 640, margin: '0 auto',
-          padding: '14px 20px',
-          display: 'flex', alignItems: 'center', gap: 12,
-        }}>
-          <Link href="/" style={{
-            color: 'var(--gray-400)', textDecoration: 'none',
-            fontFamily: 'var(--font-mono)', fontSize: 13,
-          }}>
-            ← Mappa
-          </Link>
-          <div style={{ flex: 1 }} />
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
-            📅 EVENTI
-          </div>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 640, margin: '0 auto', padding: '20px 16px 60px' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-          <ProponiEventoBtn />
-        </div>
-        <EventsCalendar events={events} />
-      </div>
-    </div>
+    <SecondaryPage title="Eventi" intro="Gare, jam e contest BMX in Italia e nel mondo." action={<ProponiEventoBtn />}>
+      <EventsCalendar events={events} today={todayInRome()} />
+    </SecondaryPage>
   );
 }

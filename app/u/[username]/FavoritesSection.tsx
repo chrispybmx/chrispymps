@@ -1,8 +1,9 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { TIPI_SPOT } from '@/lib/constants';
+import { tipoSpot } from '@/lib/constants';
 import type { SpotType } from '@/lib/types';
 
 interface FavSpot {
@@ -38,17 +39,16 @@ export default function FavoritesSection({ profileUsername, profileId }: Props) 
 
   return (
     <div style={{ marginTop: 28 }}>
-      <div style={{
-        fontFamily: 'var(--font-mono)', fontSize: 12,
-        color: 'var(--gray-400)', textTransform: 'uppercase',
-        letterSpacing: '0.08em', marginBottom: 14,
+      <h2 style={{
+        fontSize: 15,
+        margin: '0 0 14px',
         borderTop: '1px solid var(--gray-700)', paddingTop: 24,
       }}>
-        ❤️ PREFERITI DI @{profileUsername.toUpperCase()} ({spots.length})
-      </div>
+        Preferiti di @{profileUsername} ({spots.length})
+      </h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {spots.map(spot => {
-          const tipo = TIPI_SPOT[spot.type];
+          const tipo = tipoSpot(spot.type);
           const cover = spot.spot_photos?.sort((a, b) => a.position - b.position)?.[0]?.url;
           return (
             <Link key={spot.id} href={`/map/spot/${spot.slug}`} style={{ textDecoration: 'none', display: 'block', minWidth: 0 }}>
@@ -56,12 +56,12 @@ export default function FavoritesSection({ profileUsername, profileId }: Props) 
                 <div style={{ width: '100%', paddingBottom: '100%', background: 'var(--gray-700)', overflow: 'hidden', position: 'relative' }}>
                   {cover
                     ? <img src={cover} alt={spot.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
-                    : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 36 }}>{tipo.emoji}</span></div>}
+                    : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><MapIcon name={spot.type} size={28} /></div>}
                 </div>
                 <div style={{ padding: '8px 10px', height: 52, overflow: 'hidden' }}>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--bone)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 3 }}>{spot.name}</div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {tipo.emoji} {tipo.label}{spot.city ? ` · ${spot.city}` : ''}
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {tipo.label}{spot.city ? ` · ${spot.city}` : ''}
                   </div>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-.cm-messages { --msg-line:#383634; --msg-muted:#b3aea5; --msg-surface:#191918; height:var(--cm-msg-height,100dvh); min-height:0; display:flex; flex-direction:column; overflow:hidden; background:#101010; color:#f3ead8; font:400 16px/1.5 Arial,Helvetica,sans-serif; }
+.cm-messages { --msg-line:#383634; --msg-muted:#b3aea5; --msg-surface:#191918; height:var(--cm-msg-height,100dvh); min-height:0; display:flex; flex-direction:column; overflow:hidden; background:#101010; color:#f3ead8; font:400 16px/1.5 var(--font-ui); }
 .cm-messages button,.cm-messages input,.cm-messages textarea { font:inherit; }
 .cm-messages a { color:inherit; text-decoration:none; }
 .cm-messages button { cursor:pointer; }
@@ -67,7 +67,7 @@
 .cm-msg-invite-form fieldset { border:0; min-width:0; }
 .cm-msg-invite-form legend { font-size:19px; font-weight:700; margin-bottom:10px; }
 .cm-msg-invite-form label,.cm-msg-safety label { display:block; font-size:15px; font-weight:600; }
-.cm-messages :is(input[type=search],input[type=date],input[type=time],textarea) { display:block; width:100%; min-width:0; border:1px solid #625a52; border-radius:3px; background:#201f1d; color:#f3ead8; padding:11px 12px; min-height:46px; font:400 16px/1.5 Arial,Helvetica,sans-serif; margin-top:6px; color-scheme:dark; }
+.cm-messages :is(input[type=search],input[type=date],input[type=time],textarea) { display:block; width:100%; min-width:0; border:1px solid #625a52; border-radius:3px; background:#201f1d; color:#f3ead8; padding:11px 12px; min-height:46px; font:400 16px/1.5 var(--font-ui); margin-top:6px; color-scheme:dark; }
 .cm-messages textarea { resize:vertical; }
 .cm-messages :is(input,textarea)::placeholder { color:#a8a097; opacity:1; }
 .cm-msg-hint { color:var(--msg-muted); font-size:13px; margin-top:8px; line-height:1.5; }

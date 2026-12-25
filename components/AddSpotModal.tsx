@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import 'leaflet/dist/leaflet.css';
 import { NEWSLETTER_CONSENT_TEXT } from '@/lib/newsletter-consent';
 import { readSpotDraft, saveSpotDraft, deleteSpotDraft } from '@/lib/spot-draft';
@@ -15,6 +16,7 @@ import PhotoUpload from './PhotoUpload';
 import { useUser } from '@/hooks/useUser';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { signIn, signUp, checkUsername, resetPassword } from '@/lib/auth-client';
+import { parseCoordInput } from '@/lib/parse-coords';
 import { createPhotoUploadBatch } from '@/lib/photo-upload-batch';
 import { checkPhoto } from '@/lib/photo-check';
 import { photoMetaFor, rememberPhotoMeta } from '@/lib/photo-meta';
@@ -44,73 +46,19 @@ const inp: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box',
   background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
   borderRadius: 4, color: 'var(--bone)', fontFamily: 'var(--font-mono)',
-  fontSize: 16, padding: '10px 12px', outline: 'none',
+  fontSize: 16, padding: '10px 12px', 
 };
 const lbl: React.CSSProperties = {
   fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)',
-  textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6,
+  display: 'block', marginBottom: 6,
 };
 
-/* ── Estrai coordinate da URL Google Maps, Apple Maps, DMS iPhone o stringa "lat, lon" ── */
 /** Primo tentativo subito, poi due attese (il proxy risponde Retry-After: 2). */
 const GEO_RETRY_DELAYS_MS = [0, 2000, 4000];
-
-function parseCoordInput(raw: string): { lat: number; lon: number } | null {
-  // Rimuovi parentesi, virgolette e spazi extra — gestisce "(lat, lon)", "[lat, lon]" ecc.
-  const s = raw.trim().replace(/^[\s([\]"']+|[\s)\]"']+$/g, '').trim();
-
-  // Google Maps URL con @lat,lon
-  const m1 = s.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-  if (m1) return { lat: parseFloat(m1[1]), lon: parseFloat(m1[2]) };
-
-  // ?q=lat,lon (solo numeri)
-  const m2 = s.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
-  if (m2) return { lat: parseFloat(m2[1]), lon: parseFloat(m2[2]) };
-
-  // ?ll=lat,lon or ?coordinate=lat,lon (Apple Maps)
-  const m3 = s.match(/[?&](?:ll|coordinate)=(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-  if (m3) return { lat: parseFloat(m3[1]), lon: parseFloat(m3[2]) };
-
-  // DMS iPhone: 45°27'35.2"N 11°00'42.1"E  oppure  45°27'35"N, 11°0'42"E
-  const dms = parseDMS(s);
-  if (dms) return dms;
-
-  // iPhone decimal con virgola italiana: "46,66343° N, 11,15918° E"
-  const mIT = s.match(/(\d+[,.]?\d*)\s*°?\s*([NSns])\s*[,;\s]+\s*(\d+[,.]?\d*)\s*°?\s*([EWew])/);
-  if (mIT) {
-    let lat = parseFloat(mIT[1].replace(',', '.'));
-    let lon = parseFloat(mIT[3].replace(',', '.'));
-    if (mIT[2].toUpperCase() === 'S') lat = -lat;
-    if (mIT[4].toUpperCase() === 'W') lon = -lon;
-    if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) return { lat, lon };
-  }
-
-  // "lat, lon" | "lat lon" | "lat;lon" — anche con virgola italiana (46,66 11,15)
-  // Normalizza virgole italiane se ci sono lettere o doppia virgola
-  const normalized = s.replace(/(\d),(\d)/g, '$1.$2');
-  const m4 = normalized.match(/^(-?\d+\.?\d*)[,;\s]+(-?\d+\.?\d*)$/);
-  if (m4) return { lat: parseFloat(m4[1]), lon: parseFloat(m4[2]) };
-
-  return null;
-}
-
-/* ── Parse coordinate in formato DMS (gradi minuti secondi) ── */
-function parseDMS(input: string): { lat: number; lon: number } | null {
-  // Match pattern: 45°27'35.2"N 11°00'42.1"E (with various separators)
-  const re = /(\d+)[°]\s*(\d+)[''′]\s*(\d+(?:\.\d+)?)[""″]?\s*([NSns])\s*[,;\s]+\s*(\d+)[°]\s*(\d+)[''′]\s*(\d+(?:\.\d+)?)[""″]?\s*([EWew])/;
-  const m = input.match(re);
-  if (!m) return null;
-
-  let lat = parseInt(m[1]) + parseInt(m[2]) / 60 + parseFloat(m[3]) / 3600;
-  let lon = parseInt(m[5]) + parseInt(m[6]) / 60 + parseFloat(m[7]) / 3600;
-
-  if (m[4].toUpperCase() === 'S') lat = -lat;
-  if (m[8].toUpperCase() === 'W') lon = -lon;
-
-  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
-
-  return { lat, lon };
-}
+/** Limite prudente sotto i ~4,5 MB di corpo accettati da Vercel. */
+const MAX_MULTIPART_BYTES = 4_000_000;
+/** Oltre questo il controllo doppioni si arrende e il rider va avanti. */
+const NEARBY_TIMEOUT_MS = 4000;
 
 /* ── Mappa preview con pin draggabile (Leaflet) ── */
 function LocationMapPicker({
@@ -209,7 +157,7 @@ function LocationMapPicker({
         fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)',
         pointerEvents: 'none', whiteSpace: 'nowrap',
       }}>
-        {lat != null ? `📍 ${lat.toFixed(5)}, ${lon!.toFixed(5)}` : text("Clicca sulla mappa per posizionare il pin", "Tap the map to place the pin")}
+        {lat != null ? `${lat.toFixed(5)}, ${lon!.toFixed(5)}` : text("Clicca sulla mappa per posizionare il pin", "Tap the map to place the pin")}
       </div>
     </div>
   );
@@ -238,6 +186,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
   const [geoPreGranted, setGeoPreGranted] = useState<boolean | null>(null);
   const [coordInput,  setCoordInput]  = useState('');
   const [coordError,  setCoordError]  = useState<string | null>(null);
+  /* Il fix GPS puo' arrivare dopo 10 secondi: se nel frattempo il rider ha
+     scelto la posizione a mano, quella lettura non deve sostituirla. */
+  const gpsRequest = useRef(0);
   const [gpsState,    setGpsState]    = useState<'idle' | 'loading' | 'ok' | 'error' | 'denied' | 'timeout'>('idle');
 
   /* Step 2 — photos + pre-upload */
@@ -249,6 +200,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
 
   useEffect(() => {
     if (!open) {
+      ++gpsRequest.current;
       photoUploadBatch.current.invalidate();
       setPreUploadedUrls([]); setUploading(false); setUploadError(null);
     }
@@ -260,6 +212,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
      la posizione di un'apertura precedente non vale piu'. */
   const wasOpen = useRef(false);
   useEffect(() => {
+    /* Dal percorso sessione il genitore chiude senza passare da handleClose:
+       si ripartirebbe dalla schermata «inviato». */
+    if (open && !wasOpen.current && step === 'successo') clearForm();
     if (open && !wasOpen.current && step === 'posizione' && initialLat == null) {
       setLat(null); setLon(null); setGpsState('idle');
     }
@@ -303,16 +258,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     });
   }, []);
 
-  /* Pre-upload photos as soon as selected — runs in background while user fills step 3 */
-  const handlePhotosChange = useCallback(async (files: File[]) => {
-    setPhotos(files);
-    photoUploadBatch.current.invalidate();
-    setPreUploadedUrls([]); setUploading(false); setUploadError(null);
-    if (!user || files.length === 0) return;
+  /* Foto gia' caricate: aggiungerne una non deve rimandare tutte le altre,
+     altrimenti alla quinta si superava il limite di upload per IP. */
+  const uploadedPhotos = useRef(new WeakMap<File, string>());
+  useEffect(() => { uploadedPhotos.current = new WeakMap(); }, [user?.id]);
 
-    setUploading(true);
+  /* Una richiesta per foto: tutte insieme superano il limite di Vercel (~4,5 MB). */
+  const uploadPhotos = useCallback((files: File[]) => {
     const sessionRequest = Promise.resolve().then(() => supabaseBrowser().auth.getSession());
-    const result = await photoUploadBatch.current.run(files, async file => {
+    const uploaded = uploadedPhotos.current;
+    return photoUploadBatch.current.run(files, async file => {
+      const known = uploaded.get(file);
+      if (known) return known;
       const { data: { session } } = await sessionRequest;
       if (!session?.access_token) return null;
       const compressed = await compressImage(file);
@@ -322,13 +279,26 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
       fd.append('purpose', 'general');
       const res = await fetch('/api/upload-image', { method: 'POST', body: fd });
       const j = await res.json();
-      return res.ok && j.ok ? j.url : null;
+      if (!res.ok || !j.ok) return null;
+      uploaded.set(file, j.url);
+      return j.url;
     });
+  }, [compressImage]);
+
+  /* Pre-upload photos as soon as selected — runs in background while user fills step 3 */
+  const handlePhotosChange = useCallback(async (files: File[]) => {
+    setPhotos(files);
+    photoUploadBatch.current.invalidate();
+    setPreUploadedUrls([]); setUploading(false); setUploadError(null);
+    if (!user || files.length === 0) return;
+
+    setUploading(true);
+    const result = await uploadPhotos(files);
     if (!result) return; // The selection changed or the dialog closed while uploading.
     setUploading(false);
     setPreUploadedUrls(result.urls);
     if (result.failed) setUploadError(text("Caricamento foto incompleto. I file sono ancora selezionati: riprova oppure invia lo spot per ricaricarli tutti.", "Some photos did not upload. Your files are still selected: retry, or submit the spot to upload them all again."));
-  }, [user, compressImage, text]);
+  }, [user, uploadPhotos, text]);
 
   /* Step 3 */
   const [name,        setName]        = useState('');
@@ -411,11 +381,14 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     setNearbySpots([]); setNearbyDismissed(false); setNearbyError(false);
     if (!open || lat == null || lon == null) { setNearbyLoading(false); return; }
     setNearbyLoading(true);
+    /* Con poco segnale «Avanti» non compariva mai: dopo qualche secondo si
+       sblocca, e se la risposta arriva tardi l'avviso doppioni esce lo stesso. */
+    const timer = setTimeout(() => { setNearbyError(true); setNearbyLoading(false); }, NEARBY_TIMEOUT_MS);
     fetch(`/api/spots/nearby?lat=${lat}&lon=${lon}&radius=150`, { signal: controller.signal })
-      .then(async r => { const j = await r.json(); if (!r.ok || !j.ok) throw new Error(); if (!controller.signal.aborted) setNearbySpots(j.data ?? []); })
+      .then(async r => { const j = await r.json(); if (!r.ok || !j.ok) throw new Error(); if (!controller.signal.aborted) { setNearbyError(false); setNearbySpots(j.data ?? []); } })
       .catch(() => { if (!controller.signal.aborted) setNearbyError(true); })
-      .finally(() => { if (!controller.signal.aborted) setNearbyLoading(false); });
-    return () => controller.abort();
+      .finally(() => { clearTimeout(timer); if (!controller.signal.aborted) setNearbyLoading(false); });
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [lat, lon, open]);
 
   const [draftOwner, setDraftOwner] = useState<string | null>(null);
@@ -431,16 +404,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
       /* Se la bozza era ancora alla posizione, quelle coordinate sono vecchie
          (magari prese a casa o al lavoro): si riparte dal GPS. Dopo, la
          posizione e' stata confermata e si tiene. */
-      const keepDraftPosition = draft != null && draft.step !== 'posizione';
+      /* Un punto chiesto esplicitamente (sessione, mappa) vince sulla bozza. */
+      const requestedPoint = initialLat != null && initialLon != null;
+      const keepDraftPosition = draft != null && draft.step !== 'posizione' && !requestedPoint;
       setStep(draft?.step ?? 'posizione');
       setLat(keepDraftPosition ? draft!.lat : initialLat ?? null); setLon(keepDraftPosition ? draft!.lon : initialLon ?? null);
-      setCity(draft?.city ?? ''); setCountry(draft?.country ?? ''); setCountryCode(draft?.countryCode ?? '');
+      if (!requestedPoint) { setCity(draft?.city ?? ''); setCountry(draft?.country ?? ''); setCountryCode(draft?.countryCode ?? ''); }
       setName(draft?.name ?? ''); setType(draft?.type ?? ''); setOstacoli(draft?.ostacoli ?? []);
       setDescription(draft?.description ?? ''); setNotes(draft?.notes ?? ''); setDifficulty(draft?.difficulty ?? '');
       const restored = draft?.photos ?? [];
       restored.forEach((file, i) => { const meta = draft?.photoMeta?.[i]; if (meta) rememberPhotoMeta(file, meta); });
       setPhotos(restored); setDraftOwner(owner);
-      if (draft) { setGpsState(keepDraftPosition && draft.lat != null ? 'ok' : 'idle'); setDraftStatus('saved'); }
+      if (draft) { setGpsState(requestedPoint || (keepDraftPosition && draft.lat != null) ? 'ok' : 'idle'); setDraftStatus('saved'); }
     }).catch(() => { if (active) { setDraftOwner(owner); setDraftStatus('error'); } });
     return () => { active = false; };
   // The draft belongs to an account, never to a login token refresh.
@@ -457,10 +432,10 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
   }, [draftOwner, user?.id, step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos]);
 
   /* Reset */
-  const discardDraft = useCallback(() => {
+  const clearForm = () => {
     photoUploadBatch.current.invalidate();
+    ++gpsRequest.current;
     ++draftGeneration.current;
-    if (user?.id) void deleteSpotDraft(user.id).catch(() => setDraftStatus('error'));
     setDraftStatus(''); setDiscardOpen(false); setDifficulty('');
     setStep('posizione');
     setLat(null); setLon(null); setCity(''); setCountry(''); setCountryCode('');
@@ -478,8 +453,12 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     setAuthError(null); setAuthDone(null);
     setRegUsername(''); setRegEmail(''); setRegPassword('');
     setLoginEmail(''); setLoginPassword('');
+  };
+  const discardDraft = () => {
+    clearForm();
+    if (user?.id) void deleteSpotDraft(user.id).catch(() => setDraftStatus('error'));
     onClose();
-  }, [onClose, user?.id]);
+  };
   const handleClose = () => {
     if (submitting) return;
     if (step === 'successo') { discardDraft(); return; }
@@ -490,6 +469,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
 
   /* Parse input (URL o coordinate) — supporta anche link corti maps.app.goo.gl */
   const handleConfirmCoords = async () => {
+    ++gpsRequest.current;
     setCoordError(null);
 
     const trimmed = coordInput.trim();
@@ -500,7 +480,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
       trimmed.startsWith('https://goo.gl/maps/');
 
     if (isShortLink) {
-      setCoordError(text("⏳ Risolvo il link…", "⏳ Opening the map link…"));
+      setCoordError(text("Risolvo il link…", "Opening the map link…"));
       try {
         const res = await fetch(`/api/resolve-gmaps?url=${encodeURIComponent(trimmed)}`);
         const json = await res.json();
@@ -564,18 +544,23 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, geoPreGranted, locMode, lat, lon, gpsState, draftOwner, user?.id]);
 
+  const chooseCoords = () => { ++gpsRequest.current; setGpsState('idle'); setLocMode('coords'); };
+
   /* GPS */
   const getGPS = () => {
     if (!navigator.geolocation) { setGpsState('error'); return; }
     setGpsState('loading');
+    const request = ++gpsRequest.current;
     navigator.geolocation.getCurrentPosition(
       pos => {
+        if (request !== gpsRequest.current) return;
         const { latitude, longitude } = pos.coords;
         setLat(latitude); setLon(longitude); setGpsState('ok');
         navigator.vibrate?.(15);
         fetchCity(latitude, longitude);
       },
       (err) => {
+        if (request !== gpsRequest.current) return;
         if (err.code === 1) setGpsState('denied');       // utente ha negato
         else if (err.code === 3) setGpsState('timeout'); // timeout
         else setGpsState('error');                        // non disponibile
@@ -596,7 +581,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
         return;
       }
       // Only a complete upload of this exact selection can replace its files.
-      const photoUrls = photoUploadBatch.current.urlsFor(photos);
+      let photoUrls = photoUploadBatch.current.urlsFor(photos);
+      if (!photoUrls) {
+        // Bozza ripristinata o caricamento fallito: si ricarica una foto alla volta.
+        const uploaded = await uploadPhotos(photos);
+        setUploading(false);
+        if (uploaded && !uploaded.failed) { photoUrls = uploaded.urls; setPreUploadedUrls(uploaded.urls); setUploadError(null); }
+      }
       const photo_checks = photos.map((p) => checkPhoto(photoMetaFor(p), { lat, lon }));
 
       let res: Response;
@@ -620,7 +611,10 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           }),
         });
       } else {
-        // Fallback: send files in FormData
+        // Fallback: send files in FormData, only when they fit in one request
+        if (photos.reduce((total, photo) => total + photo.size, 0) > MAX_MULTIPART_BYTES) {
+          throw new Error(text("Le foto non sono state caricate. Controlla la connessione e riprova: la bozza è salva.", "Your photos did not upload. Check your connection and try again: your draft is safe."));
+        }
         const fd = new FormData();
         fd.append('data', JSON.stringify({
           name: name.trim(), type, lat, lon,
@@ -637,8 +631,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
         photos.forEach((p, i) => fd.append(`photo_${i}`, p));
         res = await fetch('/api/submit-spot', { method: 'POST', body: fd });
       }
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? text("Errore durante l'invio.", "Could not submit the spot."));
+      // Un errore della piattaforma (413, 504) risponde in HTML, non in JSON.
+      const json = await res.json().catch(() => ({ ok: false }));
+      if (!json.ok) throw new Error(json.error ?? text("Errore durante l'invio. Riprova.", "Could not submit the spot."));
       navigator.vibrate?.([30, 60, 30]);
       trackMetric('contribution_sent', 'add');
       ++draftGeneration.current;
@@ -696,7 +691,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
   return (
     <>
       <div onClick={handleClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, backdropFilter: 'none' }}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, }}
         aria-hidden />
 
       <div ref={dialogRef} role="dialog" aria-modal aria-label={text("Aggiungi spot BMX", "Add a BMX spot")} style={{
@@ -719,7 +714,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
               </div>
             )}
           </div>
-          <button onClick={handleClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}>✕</button>
+          <button onClick={handleClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>
 
         {user && step !== 'successo' && <div style={{ padding: '8px 20px', fontSize: 14 }}>
@@ -748,8 +743,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           {!isLoading && (!user || needsAuth) && (
             authDone === 'confirm_email' ? (
               <div style={{ textAlign: 'center', padding: '32px 0 40px' }}>
-                <div style={{ fontSize: 52, marginBottom: 16 }}>📬</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', marginBottom: 10 }}>{text("CONTROLLA LA TUA EMAIL", "CHECK YOUR EMAIL")}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', marginBottom: 10 }}>{text("Controlla la tua email", "Check your email")}</div>
                 <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 24 }}>
                   {text("Link inviato a", "Link sent to")} <strong style={{ color: 'var(--orange)' }}>{regEmail}</strong>.<br />
                   {text("Dopo la conferma, accedi qui.", "After confirming, sign in here.")}
@@ -771,7 +765,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                       border: 'none', background: 'transparent',
                       color: authTab === t ? 'var(--orange)' : 'var(--gray-400)',
                       borderBottom: `2px solid ${authTab === t ? 'var(--orange)' : 'transparent'}`,
-                      cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em',
+                      cursor: 'pointer', 
                     }}>
                       {t === 'accedi' ? text("Accedi", "Sign in") : text("Registrati", "Sign up")}
                     </button>
@@ -785,11 +779,11 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     {authError && <ErrBox msg={authError} />}
                     {resetSent && (
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', background: 'rgba(0,200,81,0.08)', border: '1px solid rgba(0,200,81,0.2)', borderRadius: 6, padding: '10px 14px' }}>
-                        {text("✅ Email inviata! Controlla la casella e clicca il link per reimpostare la password. Scade in 1 ora.", "✅ Email sent! Check your inbox and follow the password reset link. It expires in 1 hour.")}
+                        {text("Email inviata! Controlla la casella e clicca il link per reimpostare la password. Scade in 1 ora.", "Email sent! Check your inbox and follow the password reset link. It expires in 1 hour.")}
                       </div>
                     )}
                     <button onClick={handleSignIn} disabled={authLoading} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: authLoading ? 0.6 : 1 }}>
-                      {authLoading ? text("⏳ Accesso...", "⏳ Signing in...") : text("Accedi", "Sign in")}
+                      {authLoading ? text("Accesso...", "Signing in...") : text("Accedi", "Sign in")}
                     </button>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', margin: 0 }}>
@@ -809,7 +803,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                           finally { setResetLoading(false); }
                         }}
                         style={{ background: 'none', border: 'none', color: 'var(--orange)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 14, textDecoration: 'underline', opacity: resetLoading ? 0.5 : 1 }}>
-                        {resetLoading ? '⏳...' : text("Password dimenticata?", "Forgot password?")}
+                        {resetLoading ? '…' : text("Password dimenticata?", "Forgot password?")}
                       </button>
                     </div>
                   </div>
@@ -820,7 +814,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     <div>
                       <label htmlFor="add-username" style={lbl}>Username *</label>
                       <div style={{ position: 'relative' }}>
-                        <input type="text"
+                        <input id="add-username" type="text"
                           style={{ ...inp, paddingLeft: 28, borderColor: usernameOk === false ? '#ff4444' : usernameOk === true ? '#00c851' : 'var(--gray-600)' }}
                           value={regUsername} onChange={e => onUsernameChange(e.target.value)}
                           placeholder={text("es. chrispy_bmx", "e.g. chrispy_bmx")} maxLength={30} />
@@ -854,7 +848,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     {authError && <ErrBox msg={authError} />}
                     <button onClick={handleSignUp} disabled={authLoading || usernameOk === false} className="btn-primary"
                       style={{ width: '100%', justifyContent: 'center', opacity: (authLoading || usernameOk === false) ? 0.6 : 1 }}>
-                      {authLoading ? text("⏳ Registrazione...", "⏳ Creating account...") : text("Crea account", "Create account")}
+                      {authLoading ? text("Registrazione...", "Creating account...") : text("Crea account", "Create account")}
                     </button>
                     <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', textAlign: 'center', lineHeight: 1.6, margin: 0 }}>
                       {text("Registrandoti accetti la", "By signing up, you accept the")} <a href="/privacy" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Privacy Policy</a>.
@@ -891,7 +885,6 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                           background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.25)',
                           borderRadius: 8, padding: '16px 14px', textAlign: 'center',
                         }}>
-                          <div style={{ fontSize: 32, marginBottom: 8 }}>📍</div>
                           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)', marginBottom: 6 }}>
                             {text("Prendiamo la posizione dello spot dal tuo telefono", "Use your phone to locate the spot")}
                           </div>
@@ -907,7 +900,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                   )}
                   {gpsState === 'loading' && (
                     <div style={{ textAlign: 'center', padding: '24px 0', fontFamily: 'var(--font-mono)', color: 'var(--orange)', fontSize: 14 }}>
-                      {text("⏳ Rilevamento GPS in corso...", "⏳ Finding your location...")}
+                      {text("Rilevamento GPS in corso...", "Finding your location...")}
                     </div>
                   )}
                   {gpsState === 'denied' && (
@@ -917,21 +910,21 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                         borderRadius: 8, padding: '12px 14px',
                         fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff6b6b', lineHeight: 1.7,
                       }}>
-                        <div style={{ marginBottom: 6 }}>{text("⚠ Permesso posizione bloccato.", "⚠ Location permission is blocked.")}</div>
+                        <div style={{ marginBottom: 6 }}>{text("Permesso posizione bloccato.", "Location permission is blocked.")}</div>
                         <div style={{ color: 'var(--gray-300)', fontSize: 14 }}>
-                          <strong style={{ color: 'var(--bone)' }}>📱 iPhone/Safari:</strong><br />
+                          <strong style={{ color: 'var(--bone)' }}>iPhone/Safari:</strong><br />
                           {text("Impostazioni → Privacy → Servizi di localizzazione → Safari →", "Settings → Privacy → Location Services → Safari →")} <em>{text("Mentre si usa l'app", "While Using the App")}</em>
                         </div>
                         <div style={{ color: 'var(--gray-300)', fontSize: 14, marginTop: 6 }}>
-                          <strong style={{ color: 'var(--bone)' }}>🤖 Android/Chrome:</strong><br />
+                          <strong style={{ color: 'var(--bone)' }}>Android/Chrome:</strong><br />
                           {text("Tocca il lucchetto nella barra URL → Autorizzazioni → Posizione → Consenti", "Tap the site controls in the address bar → Permissions → Location → Allow")}
                         </div>
                       </div>
                       <button onClick={() => { setGpsState('idle'); getGPS(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("🔄 Riprova GPS", "🔄 Retry GPS")}
+                        {text("Riprova GPS", "Retry GPS")}
                       </button>
-                      <button onClick={() => { setLocMode('coords'); setGpsState('idle'); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("🗺️ Inserisci posizione manualmente", "🗺️ Enter location manually")}
+                      <button onClick={() => { chooseCoords(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
+                        {text("Inserisci posizione manualmente", "Enter location manually")}
                       </button>
                     </>
                   )}
@@ -939,23 +932,23 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     <>
                       <ErrBox msg={text("GPS troppo lento. Spostati all'aperto o in un posto con segnale migliore e riprova.", "GPS is taking too long. Move outdoors or somewhere with a better signal and try again.")} />
                       <button onClick={() => { getGPS(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("🔄 Riprova GPS", "🔄 Retry GPS")}
+                        {text("Riprova GPS", "Retry GPS")}
                       </button>
-                      <button onClick={() => { setLocMode('coords'); setGpsState('idle'); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("🗺️ Inserisci posizione manualmente", "🗺️ Enter location manually")}
+                      <button onClick={() => { chooseCoords(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
+                        {text("Inserisci posizione manualmente", "Enter location manually")}
                       </button>
                     </>
                   )}
                   {gpsState === 'error' && (
                     <>
                       <ErrBox msg={text("GPS non disponibile su questo dispositivo. Usa il link Google Maps.", "GPS is unavailable on this device. Use a Google Maps link.")} />
-                      <button onClick={() => { setLocMode('coords'); setGpsState('idle'); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("🗺️ Inserisci posizione manualmente", "🗺️ Enter location manually")}
+                      <button onClick={() => { chooseCoords(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
+                        {text("Inserisci posizione manualmente", "Enter location manually")}
                       </button>
                     </>
                   )}
                   {/* Via di fuga per chi NON è sullo spot — piccola, sotto tutto. */}
-                  <button onClick={() => { setLocMode('coords'); setGpsState('idle'); }} style={backLink}>
+                  <button onClick={() => { chooseCoords(); }} style={backLink}>
                     {text("Non sono nello spot: inserisci le coordinate →", "I am not at the spot: enter coordinates →")}
                   </button>
                 </div>
@@ -974,7 +967,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                       placeholder={text("https://maps.google.com/?q=...\noppure\n45.4384, 10.9916\noppure\n45°26'18.2\"N 10°59'29.8\"E", "https://maps.google.com/?q=...\nor\n45.4384, 10.9916\nor\n45°26'18.2\"N 10°59'29.8\"E")}
                       autoFocus
                     />
-                    {coordError && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff6a00', marginTop: 4 }}>⚠ {coordError}</div>}
+                    {coordError && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff6a00', marginTop: 4 }}>{coordError}</div>}
                   </div>
                   <button
                     onClick={handleConfirmCoords}
@@ -1016,7 +1009,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                   </div>
                   <div style={{ background: 'var(--gray-700)', border: '1px solid rgba(0,200,81,0.4)', borderRadius: 6, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', marginBottom: 2 }}>{text("✅ Posizione confermata", "✅ Location confirmed")}</div>
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', marginBottom: 2 }}>{text("Posizione confermata", "Location confirmed")}</div>
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)' }}>{lat!.toFixed(5)}, {lon!.toFixed(5)}</div>
                     </div>
                     <button
@@ -1034,7 +1027,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     onClick={() => {
                       setLat(null); setLon(null);
                       setCoordInput(''); setCoordError(null);
-                      setGpsState('idle'); setLocMode('coords');
+                      chooseCoords();
                     }}
                     style={backLink}
                   >
@@ -1057,7 +1050,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                     }}>
                       <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255,106,0,0.15)' }}>
                         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', marginBottom: 4 }}>
-                          {text(`⚠️ Spot vicini trovati (${nearbySpots.length})`, `⚠️ Nearby spots found (${nearbySpots.length})`)}
+                          {text(`Spot vicini trovati (${nearbySpots.length})`, `Nearby spots found (${nearbySpots.length})`)}
                         </div>
                         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.5 }}>
                           {text("Ci sono già spot entro 150m. Il tuo è uno di questi o un ostacolo diverso?", "There are already spots within 150 m. Is yours one of these, or a different obstacle?")}
@@ -1082,7 +1075,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                               }}>
                                 {cover
                                   ? <img src={cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                  : <span style={{ fontSize: 20 }}>{tipo.emoji}</span>
+                                  : <MapIcon name={ns.type} size={20} />
                                 }
                               </div>
                               {/* Info */}
@@ -1091,7 +1084,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                                   {ns.name}
                                 </div>
                                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)' }}>
-                                  {tipo.emoji} {tipo.label} · {ns.distance}m · {ns.city ?? ''}
+                                  {tipo.label} · {ns.distance}m · {ns.city ?? ''}
                                 </div>
                               </div>
                               {/* "È questo" → redirect to spot page */}
@@ -1106,7 +1099,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                                   whiteSpace: 'nowrap', flexShrink: 0,
                                 }}
                               >
-                                {text("È QUESTO →", "THIS IS IT →")}
+                                {text("È questo", "This is it")}
                               </a>
                             </div>
                           );
@@ -1152,7 +1145,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
               {uploadError && <div role="status"><ErrBox msg={uploadError} /><button type="button" className="btn-secondary" onClick={() => handlePhotosChange(photos)}>{text("Riprova caricamento foto", "Retry photo upload")}</button></div>}
               {preUploadedUrls.length > 0 && !uploading && (
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', textAlign: 'center' }}>
-                  {text(`✓ ${preUploadedUrls.length} foto pronte`, `✓ ${preUploadedUrls.length} photos ready`)}
+                  {text(`${preUploadedUrls.length} foto pronte`, `${preUploadedUrls.length} photos ready`)}
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8 }}>
@@ -1187,9 +1180,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                       borderRadius: 2,
                       background: type === t ? info.color : 'transparent',
                       color: type === t ? 'var(--black)' : 'var(--bone)',
-                      fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer', transition: 'all 0.1s',
+                      fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
                     }}>
-                      {info.emoji} {info.label}
+                      {info.label}
                     </button>
                   ))}
                 </div>
@@ -1214,10 +1207,10 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                           borderRadius: 2,
                           background: scelto ? 'var(--orange)' : 'transparent',
                           color: scelto ? 'var(--black)' : 'var(--bone)',
-                          fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer', transition: 'all 0.1s',
+                          fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
                         }}
                       >
-                        {info.emoji} {text(info.label, o === 'stairs' ? 'Stairs' : o === 'curb' ? 'Curb' : info.label)}
+                        {text(info.label, o === 'stairs' ? 'Stairs' : o === 'curb' ? 'Curb' : info.label)}
                       </button>
                     );
                   })}
@@ -1251,7 +1244,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                         background: difficulty === d.value ? 'rgba(255,106,0,0.15)' : 'transparent',
                         color: difficulty === d.value ? 'var(--orange)' : 'var(--bone)',
                         fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer',
-                        textTransform: 'uppercase', letterSpacing: '0.05em',
+                        
                       }}
                     >
                       {d.label}
@@ -1283,7 +1276,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
                   className="btn-primary"
                   style={{ flex: 2, justifyContent: 'center', opacity: (!name.trim() || !type || submitting) ? 0.5 : 1 }}
                 >
-                  {submitting ? text("⏳ Invio...", "⏳ Sending...") : text("Invia spot", "Submit spot")}
+                  {submitting ? text("Invio...", "Sending...") : text("Invia spot", "Submit spot")}
                 </button>
               </div>
             </div>
@@ -1292,13 +1285,12 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon, on
           {/* ══ SUCCESSO ══ */}
           {step === 'successo' && (
             <div style={{ textAlign: 'center', padding: '20px 0 30px' }}>
-              <div style={{ fontSize: 60, marginBottom: 16 }}>🏴</div>
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: 24, color: 'var(--orange)', marginBottom: 10 }}>{text("SPOT INVIATO!", "SPOT SUBMITTED!")}</h3>
+              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: 24, color: 'var(--orange)', marginBottom: 10 }}>{text("Spot inviato", "Spot submitted")}</h3>
               <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 12 }}>
                 {text("Grazie", "Thanks")} <strong style={{ color: 'var(--orange)' }}>@{user?.username}</strong>!
               </p>
               <div style={{ background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.25)', borderRadius: 8, padding: '14px 16px', marginBottom: 24, textAlign: 'left' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', marginBottom: 6 }}>{text("⏳ IN REVISIONE", "⏳ AWAITING REVIEW")}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', marginBottom: 6 }}>{text("In revisione", "Awaiting review")}</div>
                 <p style={{ color: 'var(--bone)', fontSize: 14, lineHeight: 1.5, margin: 0 }}>
                   {text("Lo spot apparirà sulla mappa entro 24-48 ore, dopo la mia revisione manuale.", "The spot will appear on the map within 24–48 hours, after my manual review.")}
                 </p>
@@ -1325,7 +1317,7 @@ const backLink: React.CSSProperties = {
 function ErrBox({ msg }: { msg: string }) {
   return (
     <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff4444', background: 'rgba(255,50,50,0.08)', border: '1px solid rgba(255,50,50,0.2)', borderRadius: 4, padding: '10px 12px' }}>
-      ⚠ {msg}
+      {msg}
     </div>
   );
 }

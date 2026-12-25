@@ -36,7 +36,7 @@ export default async function ModificaProfiloPage(props: Props) {
       {/* Header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 20,
-        background: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(8px)',
+        background: 'rgba(10,10,10,0.95)', 
         borderBottom: '1px solid var(--gray-700)',
         padding: '12px 16px',
         display: 'flex', alignItems: 'center', gap: 12,

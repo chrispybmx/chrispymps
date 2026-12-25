@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useEffect, useState } from 'react';
 import { TIPI_SPOT, APP_CONFIG, tipoSpot } from '@/lib/constants';
 import type { SpotType } from '@/lib/types';
@@ -57,7 +58,7 @@ export default function AdminApprovati() {
     const tipo = tipoSpot(s.type);
     const dove = s.city ? ` a ${s.city}` : '';
     const chi  = s.autore ? ` — grazie @${s.autore}` : '';
-    return `Nuovo spot sulla mappa: ${s.name}${dove} ${tipo?.emoji ?? ''}${chi}\n${link(s)}`;
+    return `Nuovo spot sulla mappa: ${s.name}${dove}${chi}\n${link(s)}`;
   };
 
   /* Condivisione nativa dove c'è (telefono), copia negli appunti altrove. */
@@ -95,7 +96,7 @@ export default function AdminApprovati() {
             <div key={s.id} style={{
               display: 'flex', gap: 12, alignItems: 'center',
               background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
-              borderRadius: 10, padding: 10,
+              borderRadius: 8, padding: 10,
             }}>
               {/* Copertina */}
               <div style={{
@@ -104,7 +105,7 @@ export default function AdminApprovati() {
               }}>
                 {s.cover
                   ? <img src={miniatura(s.cover, 160)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
-                  : <span style={{ fontSize: 24, opacity: 0.3 }}>{tipo?.emoji ?? '📍'}</span>}
+                  : <MapIcon name={s.type} size={24} />}
               </div>
 
               {/* Dati */}
@@ -119,12 +120,12 @@ export default function AdminApprovati() {
                 >
                   {s.name}
                 </a>
-                <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--gray-500)', marginTop: 3, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <span>{tipo?.emoji} {tipo?.label ?? s.type}</span>
-                  {s.city && <span>📍 {s.city}</span>}
+                <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-500)', marginTop: 3, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <span>{tipo?.label ?? s.type}</span>
+                  {s.city && <span>{s.city}</span>}
                   <span>{s.nFoto} foto</span>
                 </div>
-                <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--gray-600)', marginTop: 2 }}>
+                <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-500)', marginTop: 2 }}>
                   {quando(s.approved_at)}{s.autore ? ` · @${s.autore}` : ''}
                 </div>
               </div>
@@ -138,10 +139,10 @@ export default function AdminApprovati() {
                   background: copiato === s.id ? 'rgba(255,106,0,0.15)' : 'transparent',
                   color: copiato === s.id ? 'var(--orange)' : 'var(--bone)',
                   fontFamily: mono, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap',
-                  transition: 'all .15s',
+                  transition: 'background-color .15s, border-color .15s, color .15s',
                 }}
               >
-                {copiato === s.id ? '✓ copiato' : 'Condividi'}
+                {copiato === s.id ? 'Copiato' : 'Condividi'}
               </button>
             </div>
           );

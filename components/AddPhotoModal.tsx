@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState, useCallback, useRef } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
 import AuthModal from '@/components/AuthModal';
@@ -67,7 +68,7 @@ export default function AddPhotoModal({ open, onClose, spotId, spotName }: AddPh
     <>
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onSuccess={() => setAuthOpen(false)} />
       <div onClick={handleClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, backdropFilter: 'none' }}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, }}
       />
 
       <div ref={dialogRef} role="dialog" aria-modal aria-label={text("Aggiungi foto allo spot", "Add spot photos")} style={{
@@ -94,14 +95,13 @@ export default function AddPhotoModal({ open, onClose, spotId, spotName }: AddPh
               {spotName}
             </div>
           </div>
-          <button onClick={handleClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}>✕</button>
+          <button onClick={handleClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>
 
         <div style={{ padding: '20px' }}>
 
           {done ? (
             <div style={{ textAlign: 'center', padding: '32px 0' }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>✓</div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: '#00c851', marginBottom: 8 }}>
                 {text('Foto in revisione', 'Photos under review')}
               </div>

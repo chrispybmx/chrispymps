@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { distanceKm } from '@/lib/nearby-radar';
+import { addDays, daysBetween, eventDay, isEventPast, todayInRome } from '@/lib/event-dates';
 
 /**
  * Prossimo evento vicino all'utente.
@@ -30,6 +31,8 @@ export interface NearbyEvent {
   km:         number;
   /** Giorni che mancano; 0 = oggi. */
   daysAway:   number;
+  /** Cominciato nei giorni scorsi e non ancora finito. */
+  ongoing:    boolean;
 }
 
 function num(v: string | null): number | null {
@@ -49,33 +52,33 @@ export async function GET(req: Request) {
 
   const radiusKm = Math.min(num(searchParams.get('radius')) ?? DEFAULT_RADIUS_KM, MAX_RADIUS_KM);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const horizon = new Date(today.getTime() + HORIZON_DAYS * 86_400_000);
+  const today = todayInRome();
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from('events')
-    .select('id, slug, title, city, event_date, cover_url, link_url, lat, lng')
+    .select('id, slug, title, city, event_date, date_end, cover_url, link_url, lat, lng')
     .eq('status', 'published')
-    .gte('event_date', today.toISOString())
-    .lte('event_date', horizon.toISOString())
+    // Anche quelli gia' cominciati, se durano piu' giorni e non sono finiti.
+    .or(`event_date.gte.${today},date_end.gte.${today}`)
+    .lt('event_date', addDays(today, HORIZON_DAYS + 1))
     .not('lat', 'is', null)
     .not('lng', 'is', null)
     .order('event_date', { ascending: true });
 
   if (error) {
     console.error('[api/events/nearby]', error.message);
-    return NextResponse.json({ ok: false, error: error.message, data: [] }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Eventi non disponibili', data: [] }, { status: 500 });
   }
 
   const rows = (data ?? []) as {
     id: string; slug: string | null; title: string; city: string | null;
-    event_date: string; cover_url: string | null; link_url: string | null;
+    event_date: string; date_end: string | null; cover_url: string | null; link_url: string | null;
     lat: number; lng: number;
   }[];
 
   const nearby: NearbyEvent[] = rows
+    .filter((e) => !isEventPast(e, today))
     .map((e) => ({
       id: e.id,
       slug: e.slug,
@@ -85,7 +88,8 @@ export async function GET(req: Request) {
       cover_url: e.cover_url,
       link_url: e.link_url,
       km: distanceKm({ lat, lon }, { lat: e.lat, lon: e.lng }),
-      daysAway: Math.max(0, Math.round((Date.parse(e.event_date) - today.getTime()) / 86_400_000)),
+      daysAway: Math.max(0, daysBetween(today, eventDay(e))),
+      ongoing: eventDay(e) < today,
     }))
     .filter((e) => e.km <= radiusKm)
     .sort((a, b) => Date.parse(a.event_date) - Date.parse(b.event_date));

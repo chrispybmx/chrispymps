@@ -188,7 +188,7 @@ export default async function SpotPage(props: Props) {
               ? `${text('al', 'as of')} ${formatSpotDate(spot.condition_updated_at, language)}`
               : spot.condition === 'alive' ? text('Da confermare', 'Not confirmed') : null}</span>
           </span>
-          {/* 🔥 Like + ❤️ Save — client component */}
+          {/* Like + Save — client component */}
           <SpotPageActions spotId={spot.id} initialLikes={spot.likes_count ?? 0} />
         </div>
       </div>
@@ -204,7 +204,7 @@ export default async function SpotPage(props: Props) {
         <div className="cm-detail-content">
       {/* ── TITOLO + TIPO ── */}
       <div className="cm-detail-title" style={{ padding: '20px 20px 0' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: tipo.color, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: tipo.color, marginBottom: 6, }}>
           <MapIcon name={spot.type} size={18} /> {tipo.label}
         </div>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, color: 'var(--orange)', margin: '0 0 8px', lineHeight: 1.15 }}>
@@ -221,8 +221,8 @@ export default async function SpotPage(props: Props) {
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             padding: '14px', borderRadius: 6, marginBottom: 16,
             background: 'var(--orange)', color: '#000',
-            fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700,
-            textDecoration: 'none', letterSpacing: '0.04em',
+            fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600,
+            textDecoration: 'none', 
             boxShadow: 'none',
           }}>
           <MapIcon name="route" /> {text("Apri indicazioni", "Get directions")}
@@ -252,12 +252,12 @@ export default async function SpotPage(props: Props) {
             <div style={{
               width: 40, height: 40, borderRadius: '50%', background: 'var(--orange)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontFamily: 'var(--font-mono)', fontSize: 18, color: '#000', fontWeight: 700, flexShrink: 0,
+              fontFamily: 'var(--font-mono)', fontSize: 18, color: '#000', fontWeight: 600, flexShrink: 0,
             }}>
               {spot.submitted_by_username[0].toUpperCase()}
             </div>
             <div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--orange)', fontWeight: 700 }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--orange)', fontWeight: 600 }}>
                 @{spot.submitted_by_username}
               </div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', marginTop: 1 }}>
@@ -322,7 +322,7 @@ export default async function SpotPage(props: Props) {
       {/* ── COMMENTI ── */}
       <SpotInteractions spotId={spot.id} spotSlug={spot.slug} />
 
-      <div style={{ textAlign: 'center', padding: '16px 20px 4px', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-600)' }}>
+      <div style={{ textAlign: 'center', padding: '16px 20px 4px', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)' }}>
         {fresh.label}{formatSpotDate(spot.condition_updated_at, language) ? ` · ${formatSpotDate(spot.condition_updated_at, language)}` : ''}
       </div>
 

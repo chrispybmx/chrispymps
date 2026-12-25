@@ -103,7 +103,7 @@ export default function SetupUsernamePage() {
     width: '100%', boxSizing: 'border-box',
     background: '#2a2a2a', border: '1px solid #444',
     borderRadius: 4, color: '#f0ebe3', fontFamily: 'var(--font-mono)',
-    fontSize: 16, padding: '12px 12px 12px 32px', outline: 'none',
+    fontSize: 16, padding: '12px 12px 12px 32px', 
   };
 
   if (session === undefined) {
@@ -119,10 +119,9 @@ export default function SetupUsernamePage() {
       <div style={{ width: '100%', maxWidth: 400 }}>
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🏴</div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: '#ff6a00', marginBottom: 8, letterSpacing: '0.04em' }}>
-            SCEGLI IL TUO USERNAME
-          </div>
+          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: '#ff6a00', marginBottom: 8, }}>
+            Scegli il tuo username
+          </h1>
           <p style={{ color: '#888', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
             Il tuo <strong style={{ color: '#f0ebe3' }}>@username</strong> apparirà sugli spot che aggiungi alla mappa.
           </p>
@@ -131,11 +130,11 @@ export default function SetupUsernamePage() {
         {/* Form */}
         <div style={{ display: 'grid', gap: 20 }}>
           <div>
-            <label style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#888', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>
+            <label htmlFor="setup-username" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#888', display: 'block', marginBottom: 6 }}>
               Username
             </label>
             <div style={{ position: 'relative' }}>
-              <input
+              <input id="setup-username" autoComplete="username"
                 type="text"
                 style={{
                   ...inp,
@@ -154,15 +153,15 @@ export default function SetupUsernamePage() {
               {!checkingUn && usernameOk === true  && <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#00c851' }}>✓</span>}
               {!checkingUn && usernameOk === false && <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#ff4444' }}>✗</span>}
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#666', marginTop: 5 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#666', marginTop: 5 }}>
               Solo lettere, numeri e _. Min 3 caratteri.
             </div>
-            {usernameOk === false && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff4444', marginTop: 3 }}>Username già in uso</div>}
+            {usernameOk === false && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff4444', marginTop: 3 }}>Username già in uso</div>}
           </div>
 
           {error && (
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: '#ff4444', background: 'rgba(255,50,50,0.08)', border: '1px solid rgba(255,50,50,0.2)', borderRadius: 4, padding: '8px 12px' }}>
-              ⚠ {error}
+              {error}
             </div>
           )}
 
@@ -174,10 +173,10 @@ export default function SetupUsernamePage() {
               background: (loading || usernameOk === false || username.length < 3) ? '#333' : '#ff6a00',
               color: (loading || usernameOk === false || username.length < 3) ? '#666' : '#000',
               border: 'none', borderRadius: 6, cursor: (loading || usernameOk === false || username.length < 3) ? 'not-allowed' : 'pointer',
-              fontWeight: 600, letterSpacing: '0.06em', transition: 'background 0.15s',
+              fontWeight: 600, transition: 'background 0.15s',
             }}
           >
-            {loading ? '⏳ Salvataggio...' : '🏴 ENTRA NELLA MAPPA →'}
+            {loading ? 'Salvataggio...' : 'Vai alla mappa'}
           </button>
         </div>
       </div>

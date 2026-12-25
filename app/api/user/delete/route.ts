@@ -67,12 +67,27 @@ export async function DELETE(req: NextRequest) {
        (spot approvati, foto, commenti, status, events, news)
        ═══════════════════════════════════════════════════════ */
 
-    // Spot approvati: restano sulla mappa come "Chrispy Maps"
+    /* Le foto inviate insieme allo spot non hanno uploaded_by: si trovano solo
+       passando dagli spot, quindi prima di scollegarli. */
+    const ownSpots = await step('read-own-spots',
+      sb.from('spots').select('id').eq('submitted_by_user_id', uid)
+    ) as { id: string }[] | null;
+    if (ownSpots?.length) {
+      await step('anonymize-spot-photos',
+        sb.from('spot_photos')
+          .update({ credit_name: 'Chrispy Maps' })
+          .in('spot_id', ownSpots.map(spot => spot.id))
+          .is('uploaded_by', null)
+      );
+    }
+
+    // Spot approvati: restano sulla mappa come "Chrispy Maps". Compresi quelli
+    // tornati in attesa per una modifica del proprietario (approved_at c'e').
     await step('anonymize-approved-spots',
       sb.from('spots')
         .update({ submitted_by_user_id: null, submitted_by_username: 'Chrispy Maps' })
         .eq('submitted_by_user_id', uid)
-        .eq('status', 'approved')
+        .or('status.eq.approved,approved_at.not.is.null')
     );
 
     // Spot pending/rejected: cancella (non ancora pubblici)
@@ -81,19 +96,21 @@ export async function DELETE(req: NextRequest) {
         .delete()
         .eq('submitted_by_user_id', uid)
         .neq('status', 'approved')
+        .is('approved_at', null)
     );
 
-    // Foto: anonimizza credit (le foto restano sugli spot)
+    // Foto: anonimizza credit (le foto restano sugli spot). contribution_id va
+    // staccato: la FK blocca la cancellazione di spot_contributions piu' sotto.
     await step('anonymize-photos',
       sb.from('spot_photos')
-        .update({ uploaded_by: null, credit_name: 'Chrispy Maps' })
+        .update({ uploaded_by: null, credit_name: 'Chrispy Maps', contribution_id: null })
         .eq('uploaded_by', uid)
     );
 
     // Status updates: scollega utente
     await step('anonymize-status-updates',
       sb.from('spot_status_updates')
-        .update({ user_id: null })
+        .update({ user_id: null, contribution_id: null })
         .eq('user_id', uid)
     );
 
@@ -122,6 +139,15 @@ export async function DELETE(req: NextRequest) {
        FASE 2 — Elimina dati personali
        (like, rating, preferiti, contributi, XP, profilo)
        ═══════════════════════════════════════════════════════ */
+
+    // Nome (e posizione) lasciati agli eventi: la FK li scollega, non li cancella.
+    await step('delete-event-rsvps',
+      sb.from('event_rsvps').delete().eq('user_id', uid)
+    );
+
+    await step('delete-event-presence',
+      sb.from('event_live_presence').delete().eq('user_id', uid)
+    );
 
     await step('delete-comment-likes',
       sb.from('comment_likes').delete().eq('user_id', uid)

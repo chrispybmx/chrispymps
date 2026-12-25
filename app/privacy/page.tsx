@@ -68,7 +68,7 @@ const styles = {
 
   section: {
     background: 'var(--gray-800)',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: '24px 24px 20px',
     marginBottom: 20,
   } as React.CSSProperties,
@@ -78,7 +78,7 @@ const styles = {
     fontSize: 22,
     color: 'var(--orange)',
     marginBottom: 14,
-    letterSpacing: '0.02em',
+    
   } as React.CSSProperties,
 
   h3: {
@@ -257,11 +257,11 @@ export default function PrivacyPage() {
       <div style={styles.container}>
         {/* Back link */}
         <Link href="/" style={styles.backLink}>
-          ← TORNA ALLA MAPPA
+          ← Torna alla mappa
         </Link>
 
         {/* Title */}
-        <h1 style={styles.h1}>PRIVACY POLICY</h1>
+        <h1 style={styles.h1}>Privacy policy</h1>
         <p style={styles.subtitle}>
           Informativa sul trattamento dei dati personali ai sensi dell&apos;Art. 13
           del Regolamento UE 2016/679 (GDPR)
@@ -271,7 +271,7 @@ export default function PrivacyPage() {
         {/*  1. Titolare del trattamento                              */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>1. TITOLARE DEL TRATTAMENTO</h2>
+          <h2 style={styles.h2}>1. Titolare del trattamento</h2>
           <p style={styles.p}>
             Il titolare del trattamento dei dati personali e:
           </p>
@@ -297,7 +297,7 @@ export default function PrivacyPage() {
         {/*  2. Dati raccolti e finalita                              */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>2. DATI RACCOLTI E FINALITA</h2>
+          <h2 style={styles.h2}>2. Dati raccolti e finalità</h2>
           <p style={styles.p}>
             Chrispy Maps raccoglie e tratta i seguenti dati personali per le
             finalita indicate, con le relative basi giuridiche e periodi di
@@ -366,7 +366,7 @@ export default function PrivacyPage() {
         {/*  3. Destinatari e sub-responsabili                        */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>3. DESTINATARI E FORNITORI</h2>
+          <h2 style={styles.h2}>3. Destinatari e fornitori</h2>
           <p style={styles.p}>
             I dati personali possono essere comunicati ai seguenti fornitori
             terzi coinvolti nel servizio. Il loro ruolo dipende dal trattamento e dagli accordi applicabili:
@@ -430,7 +430,7 @@ export default function PrivacyPage() {
         {/*  4. Trasferimenti extra-UE                                */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>4. TRASFERIMENTI EXTRA-UE</h2>
+          <h2 style={styles.h2}>4. Trasferimenti extra UE</h2>
           <p style={styles.p}>
             Alcuni sub-responsabili hanno sede negli Stati Uniti. I trasferimenti
             di dati personali verso gli USA avvengono sulla base di garanzie
@@ -454,7 +454,7 @@ export default function PrivacyPage() {
         {/*  5. Diritti dell'interessato                              */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>5. DIRITTI DELL&apos;INTERESSATO</h2>
+          <h2 style={styles.h2}>5. Diritti dell&apos;interessato</h2>
           <p style={styles.p}>
             In qualita di interessato, hai il diritto di:
           </p>
@@ -510,7 +510,7 @@ export default function PrivacyPage() {
         {/*  6. Reclamo al Garante                                    */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>6. RECLAMO AL GARANTE</h2>
+          <h2 style={styles.h2}>6. Reclamo al Garante</h2>
           <p style={styles.p}>
             Se ritieni che il trattamento dei tuoi dati personali violi il GDPR,
             hai diritto di proporre reclamo all&apos;autorita di controllo competente:
@@ -538,7 +538,7 @@ export default function PrivacyPage() {
         {/*  7. Minori                                                */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>7. MINORI</h2>
+          <h2 style={styles.h2}>7. Minori</h2>
           <p style={styles.p}>
             Il Servizio e riservato a utenti di almeno{' '}
             <strong>14 anni di eta</strong>, in conformita all&apos;Art. 2-quinquies
@@ -556,7 +556,7 @@ export default function PrivacyPage() {
         {/*  8. Cookie e tecnologie locali                            */}
         {/* -------------------------------------------------------- */}
         <section id="cookie" style={styles.section}>
-          <h2 style={styles.h2}>8. COOKIE E TECNOLOGIE LOCALI</h2>
+          <h2 style={styles.h2}>8. Cookie e tecnologie locali</h2>
           <p style={styles.p}>
             Chrispy Maps utilizza esclusivamente{' '}
             <strong>cookie tecnici e necessari</strong> per il funzionamento del
@@ -620,7 +620,7 @@ export default function PrivacyPage() {
         {/*  9. Ultimo aggiornamento                                  */}
         {/* -------------------------------------------------------- */}
         <section style={styles.section}>
-          <h2 style={styles.h2}>9. ULTIMO AGGIORNAMENTO</h2>
+          <h2 style={styles.h2}>9. Ultimo aggiornamento</h2>
           <p style={styles.p}>
             La presente informativa e stata aggiornata l&apos;ultima volta a{' '}
             <strong>2 ottobre 2026</strong>.
@@ -638,7 +638,7 @@ export default function PrivacyPage() {
         {/* Footer link */}
         <div style={{ textAlign: 'center', marginBottom: 40 }}>
           <Link href="/" style={styles.backLink}>
-            ← TORNA ALLA MAPPA
+            ← Torna alla mappa
           </Link>
         </div>
       </div>

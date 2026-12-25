@@ -126,7 +126,7 @@ async function approveSpot(spotId: string, req: NextRequest): Promise<NextRespon
      Niente email di benvenuto, XP o notifiche "nuovo spot": altrimenti
      modificare e farsi riapprovare diventerebbe un modo per accumulare punti. */
   if (spot.approved_at) {
-    revalidatePath(`/map/spot/${spot.slug}`);
+    revalidateSpotPages(spot);
     return NextResponse.json({ ok: true, riapprovato: true });
   }
 
@@ -143,8 +143,8 @@ async function approveSpot(spotId: string, req: NextRequest): Promise<NextRespon
     const { error: notifErr } = await supabase.from('notifications').insert({
       user_id:   spot.submitted_by_user_id,
       type:      'spot_approved',
-      title:     `"${spot.name}" è stato approvato! 🎉`,
-      body:      'Il tuo spot è ora visibile sulla mappa! +10 XP \ud83c\udf89',
+      title:     `"${spot.name}" è stato approvato`,
+      body:      'Il tuo spot è ora visibile sulla mappa. +10 XP',
       spot_slug: spot.slug,
     });
     if (notifErr) console.error('[approve] notifica:', notifErr.message);
@@ -190,19 +190,11 @@ async function approveSpot(spotId: string, req: NextRequest): Promise<NextRespon
   // Invalida le pagine cachate: senza questo un nuovo spot approvato non appare
   // su mappa/home per un massimo di 5 minuti (ISR revalidate=300) e sembra che
   // l'approvazione non abbia funzionato.
-  const cityPath = spot.city ? `/map/${citySlug(spot.city)}` : null;
-  try {
-    revalidatePath(`/map/spot/${spot.slug}`);
-    revalidatePath('/');
-    revalidatePath('/scopri');
-    revalidatePath('/sitemap.xml');
-    if (cityPath) revalidatePath(cityPath);
-  } catch (e) {
-    console.error('[approve] revalidate:', e);
-  }
+  revalidateSpotPages(spot);
 
   // Segnala la pagina appena pubblicata ai motori (Bing/Copilot): il sottodominio
   // ha pochi backlink, quindi senza ping i crawler ci mettono settimane.
+  const cityPath = spot.city ? `/map/${citySlug(spot.city)}` : null;
   await submitToIndexNow([
     `${APP_CONFIG.url}/map/spot/${spot.slug}`,
     ...(cityPath ? [`${APP_CONFIG.url}${cityPath}`] : []),
@@ -213,4 +205,17 @@ async function approveSpot(spotId: string, req: NextRequest): Promise<NextRespon
     return NextResponse.redirect(new URL(`/admin?msg=approved&spot=${encodeURIComponent(spot.name)}`, req.url));
   }
   return NextResponse.json({ ok: true, data: { id: spotId, slug: spot.slug } });
+}
+
+function revalidateSpotPages(spot: { slug: string; city?: string | null }) {
+  const cityPath = spot.city ? `/map/${citySlug(spot.city)}` : null;
+  try {
+    revalidatePath(`/map/spot/${spot.slug}`);
+    revalidatePath('/');
+    revalidatePath('/scopri');
+    revalidatePath('/sitemap.xml');
+    if (cityPath) revalidatePath(cityPath);
+  } catch (e) {
+    console.error('[approve] revalidate:', e);
+  }
 }

@@ -6,10 +6,12 @@ import { supabaseServer } from '@/lib/supabase';
 import { CITTA_ITALIANE, APP_CONFIG } from '@/lib/constants';
 import type { Spot } from '@/lib/types';
 import CityMapList from './CityMapList';
+import page from '@/components/SecondaryPage.module.css';
 import { cityCollectionData } from '@/lib/seo';
 import { safeJsonLd } from '@/lib/json-ld';
 import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
 import { getApprovedCityNames } from '@/lib/spot-cities';
+import { publicSpotPhotos } from '@/lib/public-spot-photos';
 import { PUBLIC_SPOT_COLUMNS } from '@/lib/public-spot';
 
 export const revalidate = 3600;
@@ -106,7 +108,7 @@ const getCitySpots = cache(async (slug: string): Promise<Spot[]> => {
     .in('city', names)
     .order('approved_at', { ascending: false });
   if (error) throw new Error('Could not load city spots');
-  return (data ?? []).map(spot => ({ ...spot, spot_photos: (spot.spot_photos ?? []).filter((photo: { moderation_status?: string | null }) => photo.moderation_status === 'approved' || photo.moderation_status === null) })) as unknown as Spot[];
+  return (data ?? []).map(spot => ({ ...spot, spot_photos: publicSpotPhotos(spot.spot_photos) })) as unknown as Spot[];
 });
 
 export default async function CityPage(props: Props) {
@@ -145,12 +147,7 @@ export default async function CityPage(props: Props) {
   const collectionJsonLd = spots.length > 0 ? cityCollectionData(cityLabel, url, spots) : null;
 
   return (
-    <main style={{
-      background: 'var(--black)',
-      minHeight: '100dvh',
-      paddingTop: 'var(--topbar-height)',
-      paddingBottom: 'calc(var(--strip-height) + 24px)',
-    }}>
+    <main className={page.page} style={{ paddingBottom: 48 }}>
       {/* JSON-LD */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       {faqs.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }} />}
@@ -158,89 +155,39 @@ export default async function CityPage(props: Props) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionJsonLd) }} />
       )}
 
-      {/* Header */}
-      <div style={{ padding: '24px 20px 16px', borderBottom: '1px solid var(--gray-700)' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 4 }}>
-          <Link href="/" style={{ color: 'var(--orange)', textDecoration: 'none' }}>← MAPPA</Link>
-          {' / '}
-          {cityLabel.toUpperCase()}
+      <header style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 12px) 20px 20px', borderBottom: '1px solid var(--gray-700)' }}>
+        <Link href="/" className={page.back}>← Mappa</Link>
+        <div className={page.heading} style={{ margin: '12px 0 0' }}>
+          <div>
+            <h1>Spot BMX a {cityLabel}</h1>
+            {spots.length > 0 && <p className={page.intro}>
+              {spots.length} spot per BMX, skate e scooter, con foto, posizione e stato segnalati dalla community.
+            </p>}
+          </div>
         </div>
-        <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 28, overflowWrap: 'anywhere', color: 'var(--orange)', margin: '4px 0 8px' }}>
-          SPOT BMX {cityLabel.toUpperCase()}
-        </h1>
-        <p style={{ color: 'var(--gray-400)', fontSize: 15, marginBottom: 4 }}>
-          {spots.length === 0
-            ? 'Nessuno spot approvato ancora. Sii il primo a segnalarne uno!'
-            : `${spots.length} spot pubblicati: BMX, skate e scooter`}
-        </p>
-        {/* Testo SEO visibile — descrive la città, aiuta il ranking */}
-        {spots.length > 0 && <p style={{ color: 'var(--gray-400)', fontSize: 12, fontFamily: 'var(--font-mono)', marginTop: 8, lineHeight: 1.5 }}>
-          Foto, posizione e stato degli spot segnalati dalla community.
-        </p>}
-      </div>
+      </header>
 
       {/* Mappa + Lista interattiva */}
       {spots.length === 0 ? (
-        <div style={{ textAlign: 'center', paddingTop: 64, padding: '64px 20px 0' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🏴</div>
-          <p style={{ color: 'var(--bone)', marginBottom: 20 }}>
-            Conosci qualche spot a {cityLabel}?
-          </p>
-          <Link href="/?add=1" className="btn-primary" style={{ textDecoration: 'none', padding: '12px 24px' }}>
-            Aggiungi il primo spot
-          </Link>
+        <div className={page.empty} style={{ padding: '40px 20px' }}>
+          <h2>Nessuno spot pubblicato</h2>
+          <p>Ne conosci uno a {cityLabel}? Aggiungilo: lo controlliamo prima di pubblicarlo.</p>
+          <Link href="/?add=1" className="btn-primary" style={{ textDecoration: 'none' }}>Aggiungi uno spot</Link>
         </div>
-      ) : (
-        <>
-          <CityMapList spots={spots} cityLabel={cityLabel} city={params.city} />
-
-          {/* Lista spot leggibile dai crawler — complement al componente client */}
-          <div style={{ padding: '24px 20px 0', borderTop: '1px solid var(--gray-800)', marginTop: 8 }}>
-            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 14 }}>
-              {spots.length} Spot a {cityLabel}
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {spots.map(spot => {
-                const t = (spot as Spot & { type: string }).type;
-                return (
-                  <Link
-                    key={spot.id}
-                    href={`/map/spot/${spot.slug}`}
-                    style={{
-                      display: 'block', padding: '10px 14px',
-                      background: 'var(--gray-800)',
-                      border: '1px solid var(--gray-700)',
-                      borderRadius: 6, textDecoration: 'none',
-                    }}
-                  >
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--bone)', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {spot.name}
-                    </div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase' }}>
-                      {t} · {cityLabel}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
+      ) : <CityMapList spots={spots} />}
 
       {/* Sezione FAQ testuale — aiuta Google a capire la pagina */}
-      {faqs.length > 0 && <div style={{ padding: '32px 20px 0', borderTop: '1px solid var(--gray-800)', marginTop: 24 }}>
-        <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--gray-400)', marginBottom: 16 }}>
-          Domande frequenti su {cityLabel}
-        </h2>
-        <div style={{ display: 'grid', gap: 12 }}>
+      {faqs.length > 0 && <section style={{ maxWidth: 720, padding: '32px 20px 0' }}>
+        <h2 className={page.sectionHeading}>Domande frequenti</h2>
+        <dl style={{ margin: 0, lineHeight: 1.6 }}>
           {faqs.map(([q, a]) => (
-            <div key={q} style={{ background: 'var(--gray-800)', borderRadius: 6, padding: '12px 16px', border: '1px solid var(--gray-700)' }}>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--bone)', marginBottom: 6 }}>{q}</div>
-              <div style={{ fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>{a}</div>
+            <div key={q} style={{ marginTop: 20 }}>
+              <dt style={{ fontWeight: 600 }}>{q}</dt>
+              <dd style={{ margin: '4px 0 0', color: 'var(--gray-400)' }}>{a}</dd>
             </div>
           ))}
-        </div>
-      </div>}
+        </dl>
+      </section>}
     </main>
   );
 }

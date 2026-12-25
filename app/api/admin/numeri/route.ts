@@ -16,6 +16,17 @@ import { getFreshness } from '@/lib/freshness';
 
 export const dynamic = 'force-dynamic';
 
+/** Supabase restituisce al massimo 1000 righe per richiesta: oltre, i conteggi si fermavano li'. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return { data: rows, error: null };
+  }
+}
+
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ ok: false, error: 'Non autorizzato' }, { status: 401 });
@@ -24,11 +35,14 @@ export async function GET() {
   const sb = supabaseAdmin();
   const daGiorni = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
+  const trentaGiorniFa = daGiorni(30);
+
   const [spots, swipes, funnel, riders] = await Promise.all([
     sb.from('spots').select('id, name, slug, condition, condition_updated_at').eq('status', 'approved'),
-    sb.from('spot_swipes').select('spot_id, direction, created_at'),
-    sb.from('funnel_events').select('attempt_id, step, field, ms_from_start, detail, created_at')
-      .gte('created_at', daGiorni(30)),
+    allRows((from, to) => sb.from('spot_swipes').select('spot_id, direction, created_at')
+      .order('created_at').order('spot_id').range(from, to)),
+    allRows((from, to) => sb.from('funnel_events').select('attempt_id, step, field, ms_from_start, detail, created_at')
+      .gte('created_at', trentaGiorniFa).order('created_at').order('attempt_id').range(from, to)),
     sb.from('rider_details').select('region, disciplines, birth_date'),
   ]);
   // Una query fallita non deve diventare "zero": l'admin leggerebbe numeri falsi.

@@ -57,7 +57,6 @@ export default function PersonalizzaMappa({ username, onFinito }: Props) {
   return (
     <div style={{ padding: '28px 24px 24px' }}>
       <div style={{ textAlign: 'center', marginBottom: 22 }}>
-        <div style={{ fontSize: 44, marginBottom: 10 }}>🏴</div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--orange)', marginBottom: 6 }}>
           {text("Ci sei, @", "You're in, @")}{username}
         </div>
@@ -68,7 +67,7 @@ export default function PersonalizzaMappa({ username, onFinito }: Props) {
 
       {/* Discipline */}
       <div style={{ marginBottom: 22 }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 8 }}>
           {text("Con cosa giri", "What you ride")}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -96,14 +95,14 @@ export default function PersonalizzaMappa({ username, onFinito }: Props) {
             );
           })}
         </div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', marginTop: 6 }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginTop: 6 }}>
           {text("Puoi sceglierne più di una.", "Choose as many as you like.")}
         </div>
       </div>
 
       {/* Anno di inizio — una rondella, dato vero */}
       <div style={{ marginBottom: 26 }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 8 }}>
           {text("Da che anno giri", "What year did you start riding?")}
         </div>
         <select
@@ -114,7 +113,7 @@ export default function PersonalizzaMappa({ username, onFinito }: Props) {
             width: '100%', background: 'var(--gray-700)',
             border: '1px solid var(--gray-600)', borderRadius: 6,
             color: 'var(--bone)', fontSize: 15, padding: '12px 10px',
-            fontFamily: 'inherit', outline: 'none',
+            fontFamily: 'inherit', 
             appearance: 'none', WebkitAppearance: 'none',
           }}
         >
@@ -129,7 +128,7 @@ export default function PersonalizzaMappa({ username, onFinito }: Props) {
         className="btn-primary"
         style={{ width: '100%', justifyContent: 'center' }}
       >
-        {salvando ? text("Salvo…", "Saving…") : text("FATTO →", "DONE →")}
+        {salvando ? text("Salvo…", "Saving…") : text("Fatto", "Done")}
       </button>
 
       <button

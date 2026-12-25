@@ -1,10 +1,11 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { useFavorites } from '@/hooks/useFavorites';
-import { TIPI_SPOT } from '@/lib/constants';
+import { tipoSpot } from '@/lib/constants';
 import CommentiCarta from './CommentiCarta';
 import type { SpotType } from '@/lib/types';
 
@@ -209,7 +210,6 @@ export default function SfogliaClient() {
 
   if (stato === 'anonimo') return (
     <Messaggio
-      emoji="🔑"
       titolo="Serve un account"
       testo="I tuoi mi piace finiscono nella tua cartella, quindi serve sapere di chi sono."
       azione={{ href: '/map', testo: 'Vai alla mappa e accedi' }}
@@ -218,11 +218,10 @@ export default function SfogliaClient() {
 
   if (stato === 'finito') return (
     <Messaggio
-      emoji="🗺️"
       titolo={piaciuti ? `${piaciuti} spot salvati` : 'Li hai visti tutti'}
       testo="Ora vai a esplorare la città e trovane di nuovi: quelli che aggiungi tu finiscono qui per tutti gli altri."
       azione={{ href: '/map', testo: 'Apri la mappa' }}
-      azioneSecondaria={piaciuti ? { href: '/preferiti', testo: '❤️ Vedi quelli che hai salvato' } : undefined}
+      azioneSecondaria={piaciuti ? { href: '/preferiti', testo: 'Vedi quelli che hai salvato' } : undefined}
     />
   );
 
@@ -236,22 +235,22 @@ export default function SfogliaClient() {
         <div role="alert" style={{
           background: 'rgba(255,77,77,0.1)', border: '1px solid rgba(255,77,77,0.4)',
           borderRadius: 8, padding: '9px 12px', marginBottom: 10,
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff8080',
+          fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff8080',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
         }}>
           <span>Voto non salvato: la carta è tornata nel mazzo.</span>
           <button onClick={() => setErroreSalvataggio(false)}
-            style={{ background: 'none', border: 'none', color: '#ff8080', cursor: 'pointer', fontSize: 14 }}>✕</button>
+            style={{ background: 'none', border: 'none', color: '#ff8080', cursor: 'pointer', fontSize: 14 }}><MapIcon name="close" size={20} /></button>
         </div>
       )}
 
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)',
+        fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)',
         marginBottom: 10,
       }}>
         <span>{carte.length} da vedere</span>
-        {piaciuti > 0 && <Link href="/preferiti" style={{ color: 'var(--orange)', textDecoration: 'none' }}>❤️ {piaciuti} salvati</Link>}
+        {piaciuti > 0 && <Link href="/preferiti" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{piaciuti} salvati</Link>}
       </div>
 
       <div style={{ position: 'relative', height: 'min(66vh, 520px)' }}>
@@ -274,21 +273,21 @@ export default function SfogliaClient() {
       </div>
 
       <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 18 }}>
-        <button onClick={() => vota('pass')} aria-label="Passo" style={tondo('#3a3a3a')}>✕</button>
+        <button onClick={() => vota('pass')} aria-label="Passo" style={tondo('#3a3a3a')}><MapIcon name="close" size={20} /></button>
         <button
           onClick={() => setCommentiAperti(v => !v)}
           aria-label="Commenti"
           style={{ ...tondo('#3a3a3a'), width: 50, height: 50, fontSize: 19 }}
         >
-          💬
+
         </button>
-        <button onClick={() => vota('like')} aria-label="Mi piace" style={tondo('var(--orange)')}>❤️</button>
+        <button onClick={() => vota('like')} aria-label="Mi piace" style={tondo('var(--orange)')}><MapIcon name="heart" size={28} filled /></button>
       </div>
       <div style={{
         textAlign: 'center', marginTop: 10, marginBottom: 16,
-        fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-600)', lineHeight: 1.6,
+        fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', lineHeight: 1.6,
       }}>
-        trascina per votare · tocca la foto per vederle tutte · 💬 per i commenti
+        trascina per votare · tocca la foto per vederle tutte · per i commenti
       </div>
     </div>
   );
@@ -306,7 +305,7 @@ function CartaVista({
   timbroSi?: React.RefObject<HTMLDivElement>;
   timbroNo?: React.RefObject<HTMLDivElement>;
 } & React.HTMLAttributes<HTMLDivElement>) {
-  const tipo   = TIPI_SPOT[dati.type];
+  const tipo   = tipoSpot(dati.type);
   const quante = dati.foto.length;
   const foto   = dati.foto[Math.min(indiceFoto, quante - 1)] ?? dati.foto[0];
 
@@ -316,7 +315,7 @@ function CartaVista({
       {...handlers}
       style={{
         position: 'absolute', inset: 0,
-        borderRadius: 16, overflow: 'hidden',
+        borderRadius: 8, overflow: 'hidden',
         background: 'var(--gray-800)',
         border: '1px solid var(--gray-700)',
         boxShadow: '0 8px 40px rgba(0,0,0,0.5)',
@@ -353,8 +352,8 @@ function CartaVista({
       {/* Timbri sempre presenti: l'opacità la muove il gesto, senza render */}
       {!dietro && (
         <>
-          <div ref={timbroSi} style={timbro('like')}>MI PIACE</div>
-          <div ref={timbroNo} style={timbro('pass')}>PASSO</div>
+          <div ref={timbroSi} style={timbro('like')}>Mi piace</div>
+          <div ref={timbroNo} style={timbro('pass')}>Passo</div>
         </>
       )}
 
@@ -366,8 +365,8 @@ function CartaVista({
         background: 'linear-gradient(transparent, rgba(0,0,0,0.9))',
         pointerEvents: 'none',
       }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: tipo.color, marginBottom: 4 }}>
-          {tipo.emoji} {tipo.label.toUpperCase()}
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: tipo.color, marginBottom: 4 }}>
+          {tipo.label}
           {dati.km !== null && <span style={{ color: 'var(--gray-400)' }}> · {dati.km < 10 ? dati.km.toFixed(1) : Math.round(dati.km)} km</span>}
         </div>
         <Link
@@ -384,7 +383,7 @@ function CartaVista({
         </Link>
         {dati.city && (
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginTop: 3 }}>
-            📍 {dati.city}{dati.autore ? ` · @${dati.autore}` : ''}
+            {dati.city}{dati.autore ? ` · @${dati.autore}` : ''}
           </div>
         )}
       </div>
@@ -400,20 +399,19 @@ function timbro(tipo: 'like' | 'pass'): React.CSSProperties {
     border: `3px solid ${tipo === 'like' ? 'var(--orange)' : '#999'}`,
     color: tipo === 'like' ? 'var(--orange)' : '#999',
     padding: '4px 14px', borderRadius: 8,
-    fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700,
-    letterSpacing: '0.08em', background: 'rgba(0,0,0,0.45)',
+    fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 600,
+    background: 'rgba(0,0,0,0.45)',
     opacity: 0, pointerEvents: 'none',
   } as React.CSSProperties;
 }
 
-function Messaggio({ emoji, titolo, testo, azione, azioneSecondaria }: {
-  emoji?: string; titolo: string; testo?: string;
+function Messaggio({ titolo, testo, azione, azioneSecondaria }: {
+  titolo: string; testo?: string;
   azione?: { href: string; testo: string };
   azioneSecondaria?: { href: string; testo: string };
 }) {
   return (
     <div style={{ padding: '64px 24px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-      {emoji && <div style={{ fontSize: 44, marginBottom: 14 }}>{emoji}</div>}
       <div style={{ fontSize: 17, color: 'var(--orange)', marginBottom: 10 }}>{titolo}</div>
       {testo && <p style={{ fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.6, maxWidth: 320, margin: '0 auto 22px' }}>{testo}</p>}
       {azione && (

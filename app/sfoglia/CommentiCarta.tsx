@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface Commento {
@@ -71,7 +72,7 @@ export default function CommentiCarta({ slug, token, onChiudi }: Props) {
       onPointerUp={e => e.stopPropagation()}
       style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, top: '38%',
-        background: 'rgba(10,10,10,0.96)', backdropFilter: 'blur(10px)',
+        background: 'rgba(10,10,10,0.96)', 
         borderTop: '1px solid var(--gray-700)',
         borderRadius: '14px 14px 0 0',
         display: 'flex', flexDirection: 'column',
@@ -85,14 +86,12 @@ export default function CommentiCarta({ slug, token, onChiudi }: Props) {
       }}>
         <span>Commenti{commenti ? ` · ${commenti.length}` : ''}</span>
         <button onClick={onChiudi} aria-label="Chiudi commenti"
-          style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 16, cursor: 'pointer' }}>
-          ✕
-        </button>
+          style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 16, cursor: 'pointer' }}><MapIcon name="close" size={20} /></button>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px' }}>
         {commenti === null && (
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-600)' }}>carico…</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)' }}>carico…</div>
         )}
         {commenti?.length === 0 && (
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', lineHeight: 1.6 }}>
@@ -101,7 +100,7 @@ export default function CommentiCarta({ slug, token, onChiudi }: Props) {
         )}
         {commenti?.map(c => (
           <div key={c.id} style={{ marginBottom: 12 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--orange)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)' }}>
               @{c.username}
             </div>
             <div style={{ fontSize: 13, color: 'var(--bone)', lineHeight: 1.5, wordBreak: 'break-word' }}>
@@ -112,7 +111,7 @@ export default function CommentiCarta({ slug, token, onChiudi }: Props) {
       </div>
 
       {errore && (
-        <div style={{ padding: '0 14px 6px', fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff8080' }}>
+        <div style={{ padding: '0 14px 6px', fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff8080' }}>
           {errore}
         </div>
       )}
@@ -129,7 +128,7 @@ export default function CommentiCarta({ slug, token, onChiudi }: Props) {
           style={{
             flex: 1, background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
             borderRadius: 8, color: 'var(--bone)', fontSize: 14, padding: '10px 12px',
-            fontFamily: 'inherit', outline: 'none',
+            fontFamily: 'inherit', 
           }}
         />
         <button
@@ -139,7 +138,7 @@ export default function CommentiCarta({ slug, token, onChiudi }: Props) {
             padding: '0 16px', borderRadius: 8, border: 'none',
             background: (!token || !testo.trim() || invio) ? 'var(--gray-700)' : 'var(--orange)',
             color: (!token || !testo.trim() || invio) ? 'var(--gray-500)' : '#000',
-            fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700,
+            fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600,
             cursor: (!token || !testo.trim() || invio) ? 'default' : 'pointer',
           }}
         >

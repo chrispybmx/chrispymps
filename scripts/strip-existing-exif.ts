@@ -50,17 +50,14 @@ async function listAllFiles(
 ): Promise<string[]> {
   const paths: string[] = [];
 
-  const { data, error } = await supabase.storage.from(BUCKET).list(prefix, {
-    limit: 1000,
-    offset: 0,
-  });
-
-  if (error) {
-    console.error(`  ERROR listing "${prefix}":`, error.message);
-    return paths;
+  const data: { id: string | null; name: string }[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const page = await supabase.storage.from(BUCKET).list(prefix, { limit: 1000, offset });
+    // Un elenco parziale farebbe credere puliti dei file che nessuno ha guardato.
+    if (page.error) throw new Error(`Listing "${prefix}": ${page.error.message}`);
+    data.push(...(page.data ?? []));
+    if ((page.data ?? []).length < 1000) break;
   }
-
-  if (!data) return paths;
 
   for (const item of data) {
     const fullPath = prefix ? `${prefix}/${item.name}` : item.name;

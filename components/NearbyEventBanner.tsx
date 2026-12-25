@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import MapIcon from './MapIcon';
 import type { NearbyEvent } from '@/app/api/events/nearby/route';
 
 interface Props {
@@ -22,6 +23,7 @@ interface Props {
 export default function NearbyEventBanner({ userPos }: Props) {
   const [event, setEvent]         = useState<NearbyEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [brokenCover, setBrokenCover] = useState(false);
 
   useEffect(() => {
     if (!userPos) return;
@@ -50,87 +52,29 @@ export default function NearbyEventBanner({ userPos }: Props) {
   };
 
   const when =
-    event.daysAway === 0 ? 'oggi'
+    event.ongoing ? 'in corso'
+    : event.daysAway === 0 ? 'oggi'
     : event.daysAway === 1 ? 'domani'
-    : `fra ${event.daysAway} giorni`;
+    : `tra ${event.daysAway} giorni`;
 
   const distance = event.km < 1
     ? 'qui vicino'
-    : `${event.km < 10 ? event.km.toFixed(1) : Math.round(event.km)} km da te`;
+    : `${event.km < 10 ? event.km.toFixed(1).replace('.', ',') : Math.round(event.km)} km da te`;
 
   return (
-    <div style={{
-      position: 'fixed',
-      bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))',
-      left: 12, right: 12,
-      zIndex: 50,
-      animation: 'slideUp 0.35s ease-out',
-    }}>
-      <a
-        href={event.link_url || '/events'}
-        {...(event.link_url ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 12,
-          background: 'linear-gradient(135deg, #1c1208 0%, #0f0f0f 100%)',
-          border: '1px solid rgba(255,106,0,0.42)',
-          borderRadius: 14, padding: '10px 14px',
-          textDecoration: 'none', color: 'var(--bone)',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-        }}
-      >
-        {event.cover_url ? (
-          <img
-            src={event.cover_url} alt=""
-            style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-          />
-        ) : (
-          <div style={{
-            width: 44, height: 44, borderRadius: 8, flexShrink: 0,
-            background: 'rgba(255,106,0,0.12)', border: '1px solid rgba(255,106,0,0.3)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-          }}>
-            🏴
-          </div>
-        )}
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{
-            fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, lineHeight: 1.2,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>
-            {event.title}
-          </div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--orange)', marginTop: 2 }}>
-            {when}
-            {event.city ? ` · ${event.city}` : ''}
-            {' · '}{distance}
-          </div>
-        </div>
-
-        <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700,
-          background: 'var(--orange)', color: '#000',
-          borderRadius: 6, padding: '6px 12px',
-          whiteSpace: 'nowrap', textTransform: 'uppercase',
-          letterSpacing: '0.06em',
-        }}>
-          Vedi
-        </div>
+    <div className="cm-event-banner">
+      <a href={event.link_url || '/events'} {...(event.link_url ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+        <span className="cm-event-banner-cover">
+          {event.cover_url && !brokenCover
+            ? <img src={event.cover_url} alt="" onError={() => setBrokenCover(true)} />
+            : <MapIcon name="calendar" size={22} />}
+        </span>
+        <span className="cm-event-banner-text">
+          <strong>{event.title}</strong>
+          <span>{[when, event.city, distance].filter(Boolean).join(' · ')}</span>
+        </span>
       </a>
-
-      <button
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); dismiss(); }}
-        aria-label="Nascondi evento"
-        style={{
-          position: 'absolute', top: -6, right: -2,
-          width: 22, height: 22, borderRadius: '50%',
-          background: 'var(--gray-800)', border: '1px solid var(--gray-600)',
-          color: 'var(--gray-400)', fontSize: 12, lineHeight: 1,
-          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        ✕
-      </button>
+      <button type="button" className="btn-ghost" onClick={dismiss} aria-label="Nascondi evento"><MapIcon name="close" size={18} /></button>
     </div>
   );
 }

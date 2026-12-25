@@ -24,7 +24,7 @@ if (!city && !all) {
   process.exit(1);
 }
 
-const BASE_URL  = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://chrispybmx.com';
+const BASE_URL  = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://maps.chrispybmx.com';
 const OUT_DIR   = path.join(process.cwd(), 'tmp', 'qr-stickers');
 
 const supabase = createClient(

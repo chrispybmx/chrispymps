@@ -50,31 +50,24 @@ export default function NewsletterSignup() {
 
   return (
     <div id="newsletter-signup" style={{
-      background: 'linear-gradient(135deg, rgba(255,106,0,0.08) 0%, rgba(255,106,0,0.02) 100%)',
-      border: '1px solid var(--orange)',
-      borderRadius: 14,
-      padding: '24px 22px',
+      background: 'var(--gray-800)',
+      border: '1px solid var(--gray-700)',
+      borderRadius: 6,
+      padding: '24px',
       margin: '32px 0',
       scrollMarginTop: 80,
     }}>
-      <div style={{
-        fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--orange)',
-        textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 8,
-      }}>
-        📬 Newsletter weekly
-      </div>
-
-      <h3 style={{
+      <h2 style={{
         fontFamily: 'var(--font-mono)', fontSize: 20,
         color: 'var(--bone)', margin: '0 0 8px 0', lineHeight: 1.3,
       }}>
         Cinque cose dal mondo BMX, ogni lunedì
-      </h3>
+      </h2>
 
       <p style={{
         fontSize: 14, color: 'var(--gray-300)', margin: '0 0 8px 0', lineHeight: 1.5,
       }}>
-        Tre minuti di lettura. Cinque cose che valgono dalla settimana di freestyle mondiale, raccontate da uno che ci gira dentro. Niente spam.
+        Tre minuti di lettura. Cinque cose che valgono dalla settimana di freestyle mondiale, raccontate da uno che ci gira dentro.
       </p>
       <p style={{
         fontSize: 12, color: 'var(--gray-500)', margin: '0 0 18px 0', lineHeight: 1.5,
@@ -88,6 +81,7 @@ export default function NewsletterSignup() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="la tua email"
+          aria-label="La tua email"
           required
           disabled={status === 'loading' || status === 'success'}
           style={{
@@ -100,7 +94,7 @@ export default function NewsletterSignup() {
             color: 'var(--bone)',
             fontSize: 15,
             fontFamily: 'inherit',
-            outline: 'none',
+            
           }}
         />
         <button
@@ -113,7 +107,7 @@ export default function NewsletterSignup() {
             border: 'none',
             borderRadius: 8,
             fontSize: 14,
-            fontWeight: 700,
+            fontWeight: 600,
             fontFamily: 'var(--font-mono)',
             cursor: status === 'loading' ? 'wait' : 'pointer',
             whiteSpace: 'nowrap',

@@ -14,7 +14,7 @@ const Schema = z.object({
      ha respinto la categoria `transition` per cinque giorni. */
   type:        z.enum(TIPI_SPOT_TUTTI).optional(),
   ostacoli:    z.array(z.enum(OSTACOLI_TUTTI)).max(8).optional(),
-  city:        z.string().max(60).optional(),
+  city:        z.string().max(60).optional().nullable(),
   description: z.string().max(500).optional().nullable(),
   surface:     z.string().max(50).optional().nullable(),
   wax_needed:  z.boolean().optional(),

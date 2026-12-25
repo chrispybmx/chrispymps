@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase';
-import { TIPI_SPOT, CONDIZIONI } from '@/lib/constants';
+import { tipoSpot } from '@/lib/constants';
+import { publicSpotPhotos } from '@/lib/public-spot-photos';
 import type { SpotType, SpotCondition } from '@/lib/types';
 import BottomNav from '@/components/BottomNav';
+import MapIcon from '@/components/MapIcon';
+import SecondaryPage from '@/components/SecondaryPage';
+import styles from '@/components/SecondaryPage.module.css';
 import { LEVELS } from '@/lib/levels';
 import { miniatura } from '@/lib/immagini';
 
@@ -46,31 +50,34 @@ async function getData(): Promise<{ topSpots: SpotRow[]; topRiders: RiderRow[] }
   const supabase = await supabaseServer();
 
   /* TOP SPOT — sorted by likes (most voted) */
-  const { data: spotsRaw } = await supabase
+  const { data: spotsRaw, error: spotsError } = await supabase
     .from('spots')
-    .select('id, slug, name, type, city, condition, likes_count, spot_photos(url, position)')
+    .select('id, slug, name, type, city, condition, likes_count, spot_photos(url, position, moderation_status)')
     .eq('status', 'approved')
     .order('likes_count', { ascending: false })
     .limit(20);
 
+  if (spotsError) throw new Error('Could not load top spots');
+
   const topSpots: SpotRow[] = (spotsRaw ?? []).map(s => {
-    const photos = (s.spot_photos ?? []) as { url: string; position: number }[];
     return {
       id: s.id, slug: s.slug, name: s.name,
       type: s.type as SpotType,
       city: s.city ?? undefined,
       condition: s.condition as SpotCondition,
-      cover_url: photos.sort((a, b) => a.position - b.position)[0]?.url,
+      cover_url: publicSpotPhotos(s.spot_photos as { url: string; position: number; moderation_status: string | null }[])[0]?.url,
       likes_count: s.likes_count ?? 0,
     };
   });
 
   /* TOP RIDER — with XP from user_stats */
-  const { data: ridersRaw } = await supabase
+  const { data: ridersRaw, error: ridersError } = await supabase
     .from('spots')
     .select('submitted_by_username')
     .eq('status', 'approved')
     .not('submitted_by_username', 'is', null);
+
+  if (ridersError) throw new Error('Could not load riders');
 
   const riderMap = new Map<string, number>();
   (ridersRaw ?? []).forEach(s => {
@@ -110,177 +117,60 @@ async function getData(): Promise<{ topSpots: SpotRow[]; topRiders: RiderRow[] }
   return { topSpots, topRiders };
 }
 
-function Medal({ pos }: { pos: number }) {
-  if (pos === 0) return <span style={{ fontSize: 20 }}>🥇</span>;
-  if (pos === 1) return <span style={{ fontSize: 20 }}>🥈</span>;
-  if (pos === 2) return <span style={{ fontSize: 20 }}>🥉</span>;
-  return (
-    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', width: 28, textAlign: 'center', display: 'inline-block' }}>
-      {pos + 1}
-    </span>
-  );
-}
+const Position = ({ index }: { index: number }) => (
+  <span className={`${styles.position} ${index < 3 ? styles.leading : ''}`}>{index + 1}</span>
+);
 
 export default async function ClassificaPage() {
   const { topSpots, topRiders } = await getData();
 
   return (
-    <div style={{ background: 'var(--black)', minHeight: '100dvh', paddingBottom: 'calc(60px + env(safe-area-inset-bottom, 0px) + 8px)' }}>
+    <>
+      <SecondaryPage title="Classifica" intro="I rider che aggiungono di più alla mappa e gli spot più votati." withNav>
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Rider<span>per XP</span></h2>
+          <ol className={styles.list}>
+            {topRiders.map((rider, i) => (
+              <li key={rider.username}>
+                <Link href={`/u/${rider.username}`} className={styles.row}>
+                  <Position index={i} />
+                  <span className={`${styles.thumb} ${styles.round}`}>
+                    {rider.avatar_url ? <img src={rider.avatar_url} alt="" loading="lazy" /> : rider.username[0].toUpperCase()}
+                  </span>
+                  <span className={styles.rowBody}>
+                    <span className={styles.rowTitle}>@{rider.username}</span>
+                    <span className={styles.rowMeta}>{rider.level} · {rider.spot_count} spot</span>
+                  </span>
+                  <img src={rider.level_image} alt="" width={28} height={28} style={{ objectFit: 'contain' }} />
+                  <span className={styles.score}>{rider.xp} <small>XP</small></span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      {/* Header */}
-      <div style={{
-        background: 'rgba(8,8,8,0.97)',
-        borderBottom: '1px solid var(--gray-700)',
-        padding: 'calc(env(safe-area-inset-top, 0px) + 14px) 16px 14px',
-        position: 'sticky', top: 0, zIndex: 10,
-      }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 24, color: 'var(--orange)', letterSpacing: '0.04em' }}>
-          🏆 CLASSIFICA
-        </div>
-      </div>
-
-      <div style={{ padding: '0 0 8px' }}>
-
-        {/* ══ TOP RIDER — FIRST, with badges ══ */}
-        <div style={{ padding: '20px 16px 8px' }}>
-          <div style={{
-            fontFamily: 'var(--font-mono)', fontSize: 13,
-            color: 'var(--orange)', letterSpacing: '0.08em',
-            textTransform: 'uppercase', marginBottom: 14,
-          }}>
-            🏴 TOP RIDER
-          </div>
-        </div>
-
-        {topRiders.map((rider, i) => (
-          <Link key={rider.username} href={`/u/${rider.username}`} style={{ textDecoration: 'none', display: 'block' }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '12px 16px',
-              borderBottom: '1px solid rgba(255,255,255,0.04)',
-              background: i < 3 ? `rgba(255,106,0,0.0${3 - i})` : 'transparent',
-            }}>
-              {/* Position */}
-              <div style={{ width: 28, textAlign: 'center', flexShrink: 0 }}>
-                <Medal pos={i} />
-              </div>
-
-              {/* Avatar */}
-              <div style={{
-                width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
-                overflow: 'hidden', background: 'var(--gray-700)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: 'var(--font-mono)', fontSize: 16, color: i < 3 ? '#000' : 'var(--gray-400)',
-                ...(i < 3 && !rider.avatar_url ? { background: 'var(--orange)' } : {}),
-              }}>
-                {rider.avatar_url ? (
-                  <img src={rider.avatar_url} alt={rider.username} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  rider.username[0].toUpperCase()
-                )}
-              </div>
-              {/* Badge — scontornato (transparent bg) */}
-              <img
-                src={rider.level_image}
-                alt={rider.level}
-                style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0, marginLeft: -8 }}
-              />
-
-              {/* Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{
-                  fontFamily: 'var(--font-mono)', fontSize: 15,
-                  color: i < 3 ? 'var(--bone)' : 'var(--gray-400)',
-                  fontWeight: i < 3 ? 700 : 400,
-                }}>
-                  @{rider.username}
-                </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', marginTop: 2 }}>
-                  {rider.level} · {rider.spot_count} spot
-                </div>
-              </div>
-
-              {/* XP — è il criterio di ordinamento, quindi è il numero grande.
-                  Prima qui c'era spot_count: l'occhio leggeva quello come criterio
-                  e la classifica sembrava fuori ordine (10 spot sopra 11 spot). */}
-              <div style={{ flexShrink: 0, textAlign: 'right' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: i < 3 ? 'var(--orange)' : 'var(--gray-600)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                  {rider.xp}
-                </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 8, color: 'var(--gray-600)' }}>xp</div>
-              </div>
-            </div>
-          </Link>
-        ))}
-
-        {/* ══ TOP SPOT ══ */}
-        <div style={{ padding: '28px 16px 8px' }}>
-          <div style={{
-            fontFamily: 'var(--font-mono)', fontSize: 13,
-            color: 'var(--orange)', letterSpacing: '0.08em',
-            textTransform: 'uppercase', marginBottom: 14,
-          }}>
-            🔥 SPOT PIÙ CALDI
-          </div>
-        </div>
-
-        {topSpots.map((spot, i) => {
-          const tipo = TIPI_SPOT[spot.type];
-          const cond = CONDIZIONI[spot.condition];
-          return (
-            <Link key={spot.id} href={`/map/spot/${spot.slug}`} style={{ textDecoration: 'none', display: 'block' }}>
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '10px 16px',
-                borderBottom: '1px solid rgba(255,255,255,0.04)',
-                background: i < 3 ? `rgba(255,106,0,0.0${3 - i})` : 'transparent',
-              }}>
-                <div style={{ width: 28, textAlign: 'center', flexShrink: 0 }}>
-                  <Medal pos={i} />
-                </div>
-
-                <div style={{
-                  width: 56, height: 56, flexShrink: 0,
-                  borderRadius: 8,
-                  border: `1px solid ${i < 3 ? 'rgba(255,106,0,0.3)' : 'var(--gray-700)'}`,
-                  overflow: 'hidden',
-                  background: 'var(--gray-800)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {spot.cover_url ? (
-                    <img src={miniatura(spot.cover_url, 300)} alt={spot.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
-                  ) : (
-                    <span style={{ fontSize: 22 }}>{tipo.emoji}</span>
-                  )}
-                </div>
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 14,
-                    color: i < 3 ? 'var(--bone)' : 'var(--gray-400)',
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>
-                    {spot.name}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, marginTop: 3, alignItems: 'center' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: tipo.color }}>{tipo.emoji} {spot.type.toUpperCase()}</span>
-                    {spot.city && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-600)' }}>· {spot.city}</span>}
-                  </div>
-                </div>
-
-                <div style={{ flexShrink: 0, textAlign: 'right' }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: i < 3 ? 'var(--orange)' : 'var(--gray-600)', fontWeight: 700 }}>
-                    {spot.likes_count}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 8, color: 'var(--gray-600)' }}>🔥</div>
-                </div>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Spot<span>per voti</span></h2>
+          <ol className={styles.list}>
+            {topSpots.map((spot, i) => (
+              <li key={spot.id}>
+                <Link href={`/map/spot/${spot.slug}`} className={styles.row}>
+                  <Position index={i} />
+                  <span className={styles.thumb}>
+                    {spot.cover_url ? <img src={miniatura(spot.cover_url, 300)} alt="" loading="lazy" /> : <MapIcon name={spot.type} size={24} />}
+                  </span>
+                  <span className={styles.rowBody}>
+                    <span className={styles.rowTitle}>{spot.name}</span>
+                    <span className={styles.rowMeta}>{[tipoSpot(spot.type).label, spot.city].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className={styles.score}>{spot.likes_count} <small>{spot.likes_count === 1 ? 'voto' : 'voti'}</small></span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </SecondaryPage>
       <BottomNav />
-    </div>
+    </>
   );
 }

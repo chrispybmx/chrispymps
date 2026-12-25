@@ -109,16 +109,15 @@ export default function TopBar({
     kind:   'type' | 'difficulty';
     value:  string;
     label:  string;
-    emoji:  string;
     color:  string;
   }
   const tagMatches: TagMatch[] = q.length >= 2 ? [
     ...(Object.entries(TIPI_SPOT) as [SpotType, { label: string; emoji: string; color: string }][])
       .filter(([, info]) => info.label.toLowerCase().includes(needle))
-      .map(([key, info]) => ({ kind: 'type' as const, value: key, label: info.label, emoji: info.emoji, color: info.color })),
+      .map(([key, info]) => ({ kind: 'type' as const, value: key, label: info.label, color: info.color })),
     ...DIFFICOLTA
       .filter(d => `${d.label} ${difficultyLabel(d.value, text)}`.toLowerCase().includes(needle))
-      .map(d => ({ kind: 'difficulty' as const, value: d.value, label: difficultyLabel(d.value, text), emoji: '⚡', color: '#ffce4d' })),
+      .map(d => ({ kind: 'difficulty' as const, value: d.value, label: difficultyLabel(d.value, text), color: '#ffce4d' })),
   ] : [];
 
   /* ── Spot locali che matchano per nome ── */
@@ -238,7 +237,7 @@ export default function TopBar({
             background: anyFilter ? 'var(--orange)' : 'rgba(255,255,255,0.07)',
             color: anyFilter ? '#000' : 'var(--gray-300)',
             cursor: 'pointer', whiteSpace: 'nowrap',
-            letterSpacing: '0.06em',
+            
             touchAction: 'manipulation',
             WebkitTapHighlightColor: 'transparent',
             flexShrink: 0,
@@ -251,13 +250,13 @@ export default function TopBar({
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/>
           </svg>
-          {text('FILTRI', 'FILTERS')}
+          {text('Filtri', 'Filters')}
           {anyFilter && (
             <span style={{
               background: '#000', color: 'var(--orange)',
               borderRadius: '50%', width: 17, height: 17,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 14, fontWeight: 700, lineHeight: 1, flexShrink: 0,
+              fontSize: 14, fontWeight: 600, lineHeight: 1, flexShrink: 0,
             }}>
               {[activeType, activeRegion, activeCondition, activeDifficulty, activeOstacolo, proximity?.activeRadius].filter(Boolean).length}
             </span>
@@ -302,9 +301,7 @@ export default function TopBar({
               WebkitTapHighlightColor: 'transparent',
             } as React.CSSProperties}
             aria-label={text('Azzera filtri', 'Clear filters')}
-          >
-            ✕
-          </button>
+          ><MapIcon name="close" size={20} /></button>
         )}
 
         {/* Profilo — desktop only */}
@@ -402,7 +399,7 @@ export default function TopBar({
               onChange={e => setQuery(e.target.value)}
               style={{
                 flex: 1, border: 'none', background: 'transparent',
-                fontSize: 18, padding: '4px 0', outline: 'none',
+                fontSize: 18, padding: '4px 0', 
                 color: 'var(--bone)', fontFamily: 'var(--font-mono)',
               }}
               autoComplete="off"
@@ -415,7 +412,7 @@ export default function TopBar({
             <button onClick={closeSearch} style={{
               background: 'none', border: 'none', color: 'var(--gray-400)',
               fontSize: 22, cursor: 'pointer', padding: '0 4px', flexShrink: 0,
-            }} aria-label={text('Chiudi', 'Close')}>✕</button>
+            }} aria-label={text('Chiudi', 'Close')}><MapIcon name="close" size={20} /></button>
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px 24px' }}>
@@ -449,7 +446,7 @@ export default function TopBar({
                           <span>{tag.label}</span>
                           <span style={{
                             fontFamily: 'var(--font-mono)', fontSize: 14,
-                            color: tag.color, letterSpacing: '0.05em',
+                            color: tag.color, 
                           }}>
                             {tag.kind === 'type' ? `${spots.filter(s => s.type === tag.value).length} spot` : ''}
                           </span>
@@ -564,8 +561,8 @@ export default function TopBar({
                             {cityLabel}
                             <span style={{
                               background: 'var(--orange)', color: '#000',
-                              borderRadius: 10, padding: '1px 6px',
-                              fontSize: 14, fontWeight: 700, lineHeight: 1.5,
+                              borderRadius: 8, padding: '1px 6px',
+                              fontSize: 14, fontWeight: 600, lineHeight: 1.5,
                             }}>{count}</span>
                           </button>
                         );
@@ -580,7 +577,7 @@ export default function TopBar({
                   padding: '16px',
                   background: 'var(--gray-800)',
                   border: '1px solid var(--gray-700)',
-                  borderRadius: 10,
+                  borderRadius: 8,
                 }}>
                   <span style={{ fontSize: 24, flexShrink: 0 }}><MapIcon name="layers" size={24} /></span>
                   <div>
@@ -619,12 +616,6 @@ export default function TopBar({
 ═══════════════════════════════════════ */
 
 function PlaceRow({ place, onPick }: { place: GeoPlace; onPick: () => void }) {
-  const placeEmoji = place.type === 'city' || place.type === 'town' || place.type === 'village'
-    ? '🏙️'
-    : place.type === 'administrative'
-    ? '📍'
-    : '📌';
-
   return (
     <button
       onClick={onPick}
@@ -722,9 +713,9 @@ function FilterDropdown({ value, onChange, active, placeholder, children }: {
           appearance: 'none',
           WebkitAppearance: 'none',
           minHeight: 44,
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-          outline: 'none',
+          
+          
+          
           minWidth: 72,
           maxWidth: 110,
         } as React.CSSProperties}
@@ -733,7 +724,7 @@ function FilterDropdown({ value, onChange, active, placeholder, children }: {
       </select>
       <span style={{
         position: 'absolute', right: 5, top: '50%', transform: 'translateY(-50%)',
-        fontSize: 8, color: active ? 'var(--orange)' : 'var(--gray-500)',
+        fontSize: 12, color: active ? 'var(--orange)' : 'var(--gray-500)',
         pointerEvents: 'none',
       }}>▾</span>
     </div>
@@ -744,7 +735,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
       fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)',
-      textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8,
+      marginBottom: 8,
     }}>
       {children}
     </div>
@@ -774,7 +765,7 @@ function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }
           touchAction: 'manipulation',
         }}
         aria-label={text(`Rimuovi filtro ${label}`, `Remove ${label} filter`)}
-      >✕</button>
+      ><MapIcon name="close" size={20} /></button>
     </div>
   );
 }
@@ -809,7 +800,7 @@ function FilterSheet({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 79, backdropFilter: 'none' }}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 79, }}
       />
       {/* Sheet */}
       <div ref={filterRef} className="cm-filter-sheet" role="dialog" aria-label={text('Filtra gli spot', 'Filter spots')} aria-modal="true" style={{
@@ -845,13 +836,13 @@ function FilterSheet({
                   touchAction: 'manipulation',
                 }}
               >
-                {text('RESET', 'RESET')}
+                {text('Azzera', 'Reset')}
               </button>
             )}
             <button onClick={onClose} style={{
               background: 'none', border: 'none', color: 'var(--gray-400)',
               fontSize: 22, cursor: 'pointer', padding: '0 4px',
-            }} aria-label={text('Chiudi', 'Close')}>✕</button>
+            }} aria-label={text('Chiudi', 'Close')}><MapIcon name="close" size={20} /></button>
           </div>
         </div>
 
@@ -859,7 +850,7 @@ function FilterSheet({
 
           {/* TIPO */}
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 10 }}>
               {text('Tipo spot', 'Spot category')}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -879,7 +870,7 @@ function FilterSheet({
                     display: 'flex', alignItems: 'center', gap: 6,
                     touchAction: 'manipulation',
                     WebkitTapHighlightColor: 'transparent',
-                    transition: 'all 0.15s',
+                    transition: 'background-color .15s, border-color .15s, color .15s',
                   } as React.CSSProperties}
                 >
                   <MapIcon name={key} />
@@ -891,7 +882,7 @@ function FilterSheet({
 
           {/* COSA C'È — l'ostacolo, non il contesto */}
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 10 }}>
               {text('Cosa c’è', 'Obstacles')}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -910,7 +901,7 @@ function FilterSheet({
                     cursor: 'pointer',
                     touchAction: 'manipulation',
                     WebkitTapHighlightColor: 'transparent',
-                    transition: 'all 0.15s',
+                    transition: 'background-color .15s, border-color .15s, color .15s',
                   } as React.CSSProperties}
                 >
                   <MapIcon name={o} /> {obstacleLabel(o, text)}
@@ -921,7 +912,7 @@ function FilterSheet({
 
           {/* DIFFICOLTÀ */}
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 10 }}>
               {text('Difficoltà', 'Difficulty')}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -940,7 +931,7 @@ function FilterSheet({
                     cursor: 'pointer',
                     touchAction: 'manipulation',
                     WebkitTapHighlightColor: 'transparent',
-                    transition: 'all 0.15s',
+                    transition: 'background-color .15s, border-color .15s, color .15s',
                   } as React.CSSProperties}
                 >
                   {difficultyLabel(d.value, text)}
@@ -962,7 +953,7 @@ function FilterSheet({
 
           {/* REGIONE */}
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 10 }}>
               {text('Regione', 'Italian region')}
             </div>
             <div style={{ position: 'relative' }}>
@@ -976,7 +967,7 @@ function FilterSheet({
                   border: `1px solid ${activeRegion ? 'var(--orange)' : 'var(--gray-600)'}`,
                   borderRadius: 8, background: 'var(--gray-700)',
                   color: activeRegion ? 'var(--orange)' : 'var(--bone)',
-                  appearance: 'none', WebkitAppearance: 'none', outline: 'none',
+                  appearance: 'none', WebkitAppearance: 'none', 
                   cursor: 'pointer',
                 } as React.CSSProperties}
               >
@@ -998,8 +989,8 @@ function FilterSheet({
             style={{
               width: '100%', fontFamily: 'var(--font-mono)', fontSize: 15,
               padding: '14px', background: 'var(--orange)', color: '#000',
-              border: 'none', borderRadius: 10, cursor: 'pointer',
-              fontWeight: 700, letterSpacing: '0.04em',
+              border: 'none', borderRadius: 8, cursor: 'pointer',
+              fontWeight: 600, 
               touchAction: 'manipulation',
             }}
           >

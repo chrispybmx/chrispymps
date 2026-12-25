@@ -14,12 +14,12 @@ interface Notification {
   created_at: string;
 }
 
-const TYPE_EMOJI: Record<string, string> = {
-  spot_approved:   '✅',
-  spot_rejected:   '❌',
-  comment_on_spot: '💬',
-  comment_reply:   '↩️',
-  comment_like:    '❤️',
+const TYPE_ICON: Record<string, string> = {
+  spot_approved:   'pin',
+  spot_rejected:   'close',
+  comment_on_spot: 'message',
+  comment_reply:   'message',
+  comment_like:    'heart',
 };
 
 function timeAgo(iso: string): string {
@@ -131,8 +131,8 @@ export default function NotificationBell({ token }: { token: string }) {
           <span style={{
             position: 'absolute', top: -5, right: -5,
             background: 'var(--orange)', color: '#000',
-            borderRadius: 10, minWidth: 16, height: 16,
-            fontSize: 9, fontWeight: 700, lineHeight: '16px',
+            borderRadius: 8, minWidth: 16, height: 16,
+            fontSize: 12, fontWeight: 600, lineHeight: '16px',
             textAlign: 'center', padding: '0 3px',
             fontFamily: 'var(--font-mono)',
           }}>
@@ -151,7 +151,7 @@ export default function NotificationBell({ token }: { token: string }) {
           maxHeight: '72vh',
           background: '#111',
           border: '1px solid var(--gray-600)',
-          borderRadius: 10,
+          borderRadius: 8,
           zIndex: 300,
           overflowY: 'auto',
           boxShadow: '0 12px 40px rgba(0,0,0,0.7)',
@@ -166,18 +166,20 @@ export default function NotificationBell({ token }: { token: string }) {
           }}>
             <span style={{
               fontFamily: 'var(--font-mono)', fontSize: 12,
-              color: 'var(--orange)', letterSpacing: '0.08em',
+              color: 'var(--orange)', 
             }}>
-              🔔 NOTIFICHE
+              Notifiche
             </span>
             <button
               onClick={() => setOpen(false)}
+              aria-label="Chiudi notifiche"
               style={{
+                minWidth: 44, minHeight: 44,
                 background: 'none', border: 'none',
                 color: 'var(--gray-400)', cursor: 'pointer', fontSize: 18,
                 lineHeight: 1, padding: '0 2px',
               }}
-            >✕</button>
+            ><MapIcon name="close" size={20} /></button>
           </div>
 
           {SESSION_INVITES_PUBLIC && <a href="/messaggi" onClick={() => setOpen(false)} style={{display:'flex',alignItems:'center',gap:10,padding:'16px',minHeight:48,color:'var(--bone)',borderBottom:'1px solid var(--gray-700)',textDecoration:'none'}}>
@@ -204,8 +206,8 @@ export default function NotificationBell({ token }: { token: string }) {
                   transition: 'background 0.2s',
                 }}
               >
-                <span style={{ fontSize: 18, flexShrink: 0, marginTop: 1 }}>
-                  {TYPE_EMOJI[n.type] ?? '🔔'}
+                <span style={{ color: 'var(--orange)', flexShrink: 0, marginTop: 1 }}>
+                  <MapIcon name={TYPE_ICON[n.type] ?? 'bell'} size={18} />
                 </span>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -216,15 +218,15 @@ export default function NotificationBell({ token }: { token: string }) {
                     {n.title}
                   </div>
                   <div style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 11,
+                    fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--gray-400)', marginBottom: 6, lineHeight: 1.5,
                   }}>
                     {n.body}
                   </div>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                     <span style={{
-                      fontFamily: 'var(--font-mono)', fontSize: 10,
-                      color: 'var(--gray-600)',
+                      fontFamily: 'var(--font-mono)', fontSize: 12,
+                      color: 'var(--gray-500)',
                     }}>
                       {timeAgo(n.created_at)}
                     </span>
@@ -233,12 +235,12 @@ export default function NotificationBell({ token }: { token: string }) {
                         href={`/map/spot/${n.spot_slug}`}
                         onClick={() => setOpen(false)}
                         style={{
-                          fontFamily: 'var(--font-mono)', fontSize: 10,
+                          fontFamily: 'var(--font-mono)', fontSize: 12,
                           color: 'var(--orange)', textDecoration: 'none',
-                          letterSpacing: '0.04em',
+                          
                         }}
                       >
-                        VEDI SPOT →
+                        Vedi spot
                       </a>
                     )}
                   </div>

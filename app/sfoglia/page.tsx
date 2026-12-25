@@ -24,9 +24,9 @@ export default function SfogliaPage() {
           fontFamily: 'var(--font-mono)', fontSize: 20,
           color: 'var(--orange)', margin: 0,
         }}>
-          SFOGLIA
+          Sfoglia
         </h1>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)' }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)' }}>
           salva quelli che ti piacciono
         </span>
       </div>

@@ -1,30 +1,15 @@
 'use client';
 
+import 'leaflet/dist/leaflet.css';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import type { Spot } from '@/lib/types';
-import { TIPI_SPOT, CONDIZIONI, PALETTE } from '@/lib/constants';
+import { PALETTE, tipoSpot } from '@/lib/constants';
 import { miniatura } from '@/lib/immagini';
-
-/* ── localStorage utils ── */
-const FAVS_KEY  = 'cmaps_favs_v1';
-const ratingKey = (id: string) => `cmaps_rating_${id}`;
-function isFav(id: string): boolean {
-  try { return (JSON.parse(localStorage.getItem(FAVS_KEY) ?? '[]') as string[]).includes(id); } catch { return false; }
-}
-function toggleFav(id: string): boolean {
-  try {
-    const favs: string[] = JSON.parse(localStorage.getItem(FAVS_KEY) ?? '[]');
-    const i = favs.indexOf(id);
-    if (i >= 0) favs.splice(i, 1); else favs.push(id);
-    localStorage.setItem(FAVS_KEY, JSON.stringify(favs));
-    return i < 0;
-  } catch { return false; }
-}
-function getMyRating(id: string): number {
-  try { return Math.min(5, Math.max(0, parseInt(localStorage.getItem(ratingKey(id)) ?? '0', 10) || 0)); }
-  catch { return 0; }
-}
+import { conditionText } from '@/lib/spot-trust';
+import { useFavorites } from '@/hooks/useFavorites';
+import MapIcon from '@/components/MapIcon';
+import page from '@/components/SecondaryPage.module.css';
 
 /* ── Mini mappa Leaflet ── */
 function CityMiniMap({
@@ -38,6 +23,7 @@ function CityMiniMap({
   const mapRef       = useRef<import('leaflet').Map | null>(null);
   const markersRef   = useRef<Map<string, import('leaflet').CircleMarker>>(new Map());
   const flyTimeout   = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstActive  = useRef(activeId);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -99,7 +85,9 @@ function CityMiniMap({
         active.bringToFront();
       }
       const spot = spots.find(s => s.id === activeId);
-      if (spot) {
+      // All'apertura resta l'inquadratura di tutta la città.
+      if (spot && activeId !== firstActive.current) {
+        firstActive.current = null;
         if (flyTimeout.current) clearTimeout(flyTimeout.current);
         flyTimeout.current = setTimeout(() => {
           map.flyTo([spot.lat, spot.lon], 14, { duration: 0.55, easeLinearity: 0.5 });
@@ -116,8 +104,8 @@ function CityMiniMap({
       position: 'relative',
       width: '100%', height: '100%',
       background: 'var(--gray-800)',
-      borderBottom: fillHeight ? 'none' : '2px solid var(--orange)',
-      borderLeft: fillHeight ? '2px solid var(--orange)' : 'none',
+      borderBottom: fillHeight ? 'none' : '1px solid var(--gray-700)',
+      borderLeft: fillHeight ? '1px solid var(--gray-700)' : 'none',
     }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
@@ -125,36 +113,24 @@ function CityMiniMap({
         <div style={{
           position: 'absolute', bottom: 10, left: 10, pointerEvents: 'none',
           background: 'rgba(10,10,10,0.86)', borderRadius: 4, padding: '4px 10px',
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--orange)',
-          textTransform: 'uppercase', letterSpacing: '0.06em',
-          backdropFilter: 'blur(4px)', maxWidth: '80%',
+          fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)',
+          
+          maxWidth: '80%',
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
           {activeName}
         </div>
       )}
-
-      <div style={{
-        position: 'absolute', top: 10, right: 10, pointerEvents: 'none',
-        background: 'rgba(10,10,10,0.65)', borderRadius: 3, padding: '2px 7px',
-        fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--gray-400)',
-        textTransform: 'uppercase', letterSpacing: '0.07em',
-      }}>
-        {spots.length} pin
-      </div>
     </div>
   );
 }
 
 interface Props {
-  spots:     Spot[];
-  cityLabel: string;
-  city:      string;
+  spots: Spot[];
 }
 
-export default function CityMapList({ spots, cityLabel }: Props) {
-  const [favs,     setFavs]     = useState<Record<string, boolean>>({});
-  const [ratings,  setRatings]  = useState<Record<string, number>>({});
+export default function CityMapList({ spots }: Props) {
+  const { isFav, toggleFav } = useFavorites();
   const [activeId, setActiveId] = useState<string | null>(spots[0]?.id ?? null);
   const [isWide,   setIsWide]   = useState(false);
 
@@ -168,15 +144,6 @@ export default function CityMapList({ spots, cityLabel }: Props) {
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
-
-  /* Carica preferiti e rating */
-  useEffect(() => {
-    const f: Record<string, boolean> = {};
-    const r: Record<string, number>  = {};
-    spots.forEach(s => { f[s.id] = isFav(s.id); r[s.id] = getMyRating(s.id); });
-    setFavs(f); setRatings(r);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spots.length]);
 
   /* IntersectionObserver: attiva il pin sulla mappa mentre scrolli */
   useEffect(() => {
@@ -201,12 +168,6 @@ export default function CityMapList({ spots, cityLabel }: Props) {
     else    { cardRefs.current.delete(id); }
   }, []);
 
-  const handleFav = (e: React.MouseEvent, id: string) => {
-    e.preventDefault(); e.stopPropagation();
-    const added = toggleFav(id);
-    setFavs(prev => ({ ...prev, [id]: added }));
-  };
-
   if (spots.length === 0) return null;
 
   /* ─── DESKTOP: lista sinistra + mappa sticky destra ─── */
@@ -217,23 +178,14 @@ export default function CityMapList({ spots, cityLabel }: Props) {
         {/* Lista spot (scroll della pagina) */}
         <div style={{ flex: 1, minWidth: 0, padding: '20px 24px 60px' }}>
 
-          <div style={{
-            fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
-            textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 18,
-          }}>
-            {spots.length} spot a {cityLabel}
-          </div>
-
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {spots.map((spot, idx) => (
+            {spots.map(spot => (
               <SpotRow
                 key={spot.id}
                 spot={spot}
                 isActive={activeId === spot.id}
-                myFav={favs[spot.id] ?? false}
-                myRating={ratings[spot.id] ?? 0}
-                isLast={idx === spots.length - 1}
-                onFav={handleFav}
+                saved={isFav(spot.id)}
+                onSave={() => toggleFav(spot.id)}
                 setRef={(el) => setCardRef(spot.id, el)}
               />
             ))}
@@ -263,23 +215,14 @@ export default function CityMapList({ spots, cityLabel }: Props) {
       {/* Lista spot */}
       <div style={{ padding: '14px 16px 48px' }}>
 
-        <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
-          textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 14,
-        }}>
-          {spots.length} spot a {cityLabel}
-        </div>
-
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {spots.map((spot, idx) => (
+          {spots.map(spot => (
             <SpotRow
               key={spot.id}
               spot={spot}
               isActive={activeId === spot.id}
-              myFav={favs[spot.id] ?? false}
-              myRating={ratings[spot.id] ?? 0}
-              isLast={idx === spots.length - 1}
-              onFav={handleFav}
+              saved={isFav(spot.id)}
+              onSave={() => toggleFav(spot.id)}
               setRef={(el) => setCardRef(spot.id, el)}
             />
           ))}
@@ -289,173 +232,27 @@ export default function CityMapList({ spots, cityLabel }: Props) {
   );
 }
 
-/* ── Singolo annuncio (riga orizzontale, stile subito.it) ── */
-function SpotRow({
-  spot, isActive, myFav, myRating, isLast, onFav, setRef,
-}: {
-  spot:     Spot;
-  isActive: boolean;
-  myFav:    boolean;
-  myRating: number;
-  isLast:   boolean;
-  onFav:    (e: React.MouseEvent, id: string) => void;
-  setRef:   (el: Element | null) => void;
+function SpotRow({ spot, isActive, saved, onSave, setRef }: {
+  spot: Spot; isActive: boolean; saved: boolean; onSave: () => void; setRef: (el: Element | null) => void;
 }) {
-  const photos = (spot.spot_photos ?? []).slice().sort((a, b) => a.position - b.position);
-  const cover  = photos[0]?.url;
-  const tipo   = TIPI_SPOT[spot.type];
-  const cond   = CONDIZIONI[spot.condition];
+  const cover = (spot.spot_photos ?? []).slice().sort((a, b) => a.position - b.position)[0]?.url;
+  const meta = [tipoSpot(spot.type).label, conditionText(spot.condition), spot.submitted_by_username ? `@${spot.submitted_by_username}` : null];
 
   return (
-    <div
-      ref={(el) => setRef(el)}
-      data-spot-id={spot.id}
-      style={{
-        position: 'relative',
-        borderBottom: isLast ? 'none' : '1px solid var(--gray-700)',
-        borderLeft: `3px solid ${isActive ? 'var(--orange)' : 'transparent'}`,
-        transition: 'border-color 0.2s',
-        paddingLeft: 10,
-      }}
-    >
-      <Link href={`/map/spot/${spot.slug}`} style={{ textDecoration: 'none', display: 'block' }}>
-        <div
-          style={{
-            display: 'flex', gap: 12, padding: '14px 0', paddingRight: 40,
-            cursor: 'pointer',
-          }}
-          onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-          onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-        >
-
-          {/* Foto quadrata sinistra */}
-          <div style={{
-            width: 90, height: 90, flexShrink: 0,
-            borderRadius: 6, overflow: 'hidden',
-            background: 'var(--gray-700)',
-            position: 'relative',
-          }}>
-            {cover ? (
-              <img
-                src={miniatura(cover, 200)}
-                alt={spot.name}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                loading="lazy"
-              />
-            ) : (
-              <div style={{
-                width: '100%', height: '100%',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 32, opacity: 0.4,
-              }}>
-                {tipo.emoji}
-              </div>
-            )}
-            {/* Numero foto */}
-            {photos.length > 1 && (
-              <div style={{
-                position: 'absolute', bottom: 4, right: 4,
-                background: 'rgba(0,0,0,0.7)', borderRadius: 3,
-                fontFamily: 'var(--font-mono)', fontSize: 9, color: '#fff',
-                padding: '1px 5px',
-              }}>
-                {photos.length}
-              </div>
-            )}
-          </div>
-
-          {/* Info destra */}
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5, paddingRight: 4 }}>
-
-            {/* Nome (titolo piccolo in cima) */}
-            <div style={{
-              fontFamily: 'var(--font-mono)', fontSize: 14,
-              color: 'var(--bone)', lineHeight: 1.3,
-              fontWeight: 600,
-              overflow: 'hidden', textOverflow: 'ellipsis',
-              display: '-webkit-box', WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical' as const,
-            }}>
-              {spot.name}
-            </div>
-
-            {/* Badges condizione + tipo */}
-            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-              <span style={{
-                background: cond.bg, color: cond.color,
-                fontFamily: 'var(--font-mono)', fontSize: 9,
-                padding: '2px 6px', borderRadius: 3,
-                textTransform: 'uppercase', letterSpacing: '0.04em',
-              }}>
-                {cond.label}
-              </span>
-              <span style={{
-                color: tipo.color, fontFamily: 'var(--font-mono)', fontSize: 9,
-                padding: '2px 6px', borderRadius: 3,
-                border: `1px solid ${tipo.color}66`,
-                textTransform: 'uppercase', letterSpacing: '0.04em',
-              }}>
-                {tipo.label}
-              </span>
-            </div>
-
-            {/* Città + username */}
-            <div style={{
-              fontFamily: 'var(--font-mono)', fontSize: 11,
-              color: 'var(--gray-500)',
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}>
-              {[spot.city, spot.submitted_by_username ? `@${spot.submitted_by_username}` : null]
-                .filter(Boolean).join(' · ')}
-            </div>
-
-            {/* Descrizione (1 riga troncata) */}
-            {spot.description && (
-              <div style={{
-                fontFamily: 'var(--font-mono)', fontSize: 11,
-                color: 'var(--gray-600)', lineHeight: 1.4,
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}>
-                {spot.description}
-              </div>
-            )}
-
-            {/* Stelline + "Vedi →" */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-              <div style={{ display: 'flex', gap: 1 }}>
-                {[1,2,3,4,5].map(s => (
-                  <span key={s} style={{ fontSize: 12, color: s <= myRating ? '#ffce4d' : 'var(--gray-700)' }}>★</span>
-                ))}
-              </div>
-              <span style={{
-                fontFamily: 'var(--font-mono)', fontSize: 10,
-                color: 'var(--orange)', letterSpacing: '0.04em',
-              }}>
-                Vedi →
-              </span>
-            </div>
-          </div>
-        </div>
+    <li ref={setRef} data-spot-id={spot.id} style={{ display: 'flex', alignItems: 'center', background: isActive ? 'var(--gray-800)' : undefined }}>
+      <Link href={`/map/spot/${spot.slug}`} className={page.row} style={{ flex: 1, minWidth: 0, paddingLeft: 8 }}>
+        <span className={page.thumb}>
+          {cover ? <img src={miniatura(cover, 200)} alt="" loading="lazy" /> : <MapIcon name={spot.type} size={24} />}
+        </span>
+        <span className={page.rowBody}>
+          <span className={page.rowTitle}>{spot.name}</span>
+          <span className={page.rowMeta}>{meta.filter(Boolean).join(' · ')}</span>
+        </span>
       </Link>
-
-      {/* Bottone cuore (fuori dal link per evitare navigazione) */}
-      <button
-        onClick={e => onFav(e, spot.id)}
-        style={{
-          position: 'absolute', top: 14, right: 4,
-          background: myFav ? 'rgba(255,60,60,0.15)' : 'rgba(10,10,10,0.6)',
-          border: myFav ? '1px solid rgba(255,60,60,0.4)' : '1px solid var(--gray-600)',
-          borderRadius: '50%', width: 30, height: 30,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer', fontSize: 14, padding: 0,
-          transition: 'transform 0.15s',
-        }}
-        onMouseEnter={e => (e.currentTarget.style.transform = 'scale(1.2)')}
-        onMouseLeave={e => (e.currentTarget.style.transform = 'scale(1)')}
-        aria-label={myFav ? 'Rimuovi dai preferiti' : 'Salva nei preferiti'}
-      >
-        {myFav ? '❤️' : '🤍'}
+      <button type="button" onClick={onSave} aria-pressed={saved} aria-label={saved ? `Togli ${spot.name} dai preferiti` : `Salva ${spot.name} nei preferiti`}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, flexShrink: 0, border: 0, background: 'none', color: saved ? 'var(--orange)' : 'var(--gray-400)', cursor: 'pointer' }}>
+        <MapIcon name="heart" size={20} filled={saved} />
       </button>
-    </div>
+    </li>
   );
 }

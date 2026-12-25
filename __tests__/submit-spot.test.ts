@@ -5,17 +5,19 @@ import { TIPI_SPOT_SELEZIONABILI } from '@/lib/constants';
 const mock = vi.hoisted(() => ({
   getUser: vi.fn(), profile: vi.fn(), insertSpot: vi.fn(), spot: vi.fn(),
   insertPhotos: vi.fn(), deleteSpot: vi.fn(), upload: vi.fn(), remove: vi.fn(),
-  notify: vi.fn(), optimize: vi.fn(),
+  notify: vi.fn(), optimize: vi.fn(), complete: vi.fn(),
 }));
 const STORAGE = 'https://test.supabase.co/storage/v1/object/public/spot-photos/';
+const OWN_PHOTO = `${STORAGE}uploads/rider-id_test.jpg`;
 
 vi.mock('@/lib/email', () => ({ sendAdminNotification: mock.notify }));
+vi.mock('@/lib/auth-onboarding', () => ({ completeAccount: mock.complete }));
 vi.mock('@/lib/image', () => ({ optimizeImage: mock.optimize }));
 vi.mock('@/lib/supabase', () => ({
   supabaseAdmin: () => ({
     auth: { getUser: mock.getUser },
     from: (table: string) => {
-      if (table === 'profiles') return { select: () => ({ eq: () => ({ single: mock.profile }) }) };
+      if (table === 'profiles') return { select: () => ({ eq: () => ({ maybeSingle: mock.profile }) }) };
       if (table === 'spots') return { insert: mock.insertSpot, delete: () => ({ eq: mock.deleteSpot }) };
       if (table === 'spot_photos') return { insert: mock.insertPhotos };
       throw new Error(`Unexpected table: ${table}`);
@@ -40,7 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mock.getUser.mockResolvedValue({ data: { user: { id: 'rider-id', email: 'rider@example.com' } }, error: null });
-  mock.profile.mockResolvedValue({ data: { username: 'rider' } });
+  mock.profile.mockResolvedValue({ data: { username: 'rider' }, error: null });
   mock.insertSpot.mockReturnValue({ select: () => ({ single: mock.spot }) });
   mock.spot.mockResolvedValue({ data: { id: 'spot-id', slug: 'test-spot' }, error: null });
   mock.insertPhotos.mockResolvedValue({ error: null });
@@ -53,7 +55,7 @@ beforeEach(() => {
 
 const data = (patch = {}) => ({
   name: 'Test spot', type: 'street', lat: 45.4, lon: 11,
-  city: 'Verona', photo_urls: [`${STORAGE}uploads/test.jpg`], access_token: 'test-token', ...patch,
+  city: 'Verona', photo_urls: [OWN_PHOTO], access_token: 'test-token', ...patch,
 });
 const request = (body = data()) => new NextRequest('http://localhost/api/submit-spot', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -65,7 +67,7 @@ describe('spot submission: no external services or real emails', () => {
     const response = await POST(request(data({ type, ostacoli: ['rail'], country_code: 'it' })));
     expect(response.status).toBe(201);
     expect(mock.insertSpot).toHaveBeenCalledWith(expect.objectContaining({ type, status: 'pending', ostacoli: ['rail'], country_code: 'IT' }));
-    expect(mock.insertPhotos).toHaveBeenCalledWith([expect.objectContaining({ spot_id: 'spot-id', url: `${STORAGE}uploads/test.jpg` })]);
+    expect(mock.insertPhotos).toHaveBeenCalledWith([expect.objectContaining({ spot_id: 'spot-id', url: OWN_PHOTO })]);
     expect(mock.notify).toHaveBeenCalledOnce();
     expect(mock.insertPhotos.mock.invocationCallOrder[0]).toBeLessThan(mock.notify.mock.invocationCallOrder[0]);
   });
@@ -89,12 +91,24 @@ describe('spot submission: no external services or real emails', () => {
     expect(console.error).toHaveBeenCalledWith('[submit-spot] admin notification:', expect.any(Error));
   });
 
-  it('rolls back the spot and uploaded files when photo records fail', async () => {
+  it('rolls back the spot but keeps the uploaded files, so a retry can reuse them', async () => {
     mock.insertPhotos.mockResolvedValue({ error: { message: 'database unavailable' } });
     expect((await POST(request())).status).toBe(500);
-    expect(mock.remove).toHaveBeenCalledWith(['uploads/test.jpg']);
+    expect(mock.remove).not.toHaveBeenCalled();
     expect(mock.deleteSpot).toHaveBeenCalledWith('id', 'spot-id');
     expect(mock.notify).not.toHaveBeenCalled();
+  });
+
+  it("rejects photos uploaded by someone else: deleting this spot would erase another rider's files", async () => {
+    const response = await POST(request(data({ photo_urls: [`${STORAGE}uploads/other-id_test.jpg`] })));
+    expect(response.status).toBe(422);
+    expect(mock.insertSpot).not.toHaveBeenCalled();
+  });
+
+  it('completes a missing profile instead of failing forever', async () => {
+    mock.profile.mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(request())).status).toBe(201);
+    expect(mock.complete).toHaveBeenCalledOnce();
   });
 
   it('rejects an invalid session before creating anything', async () => {

@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import MapIcon from '@/components/MapIcon';
+import { useId, useRef, useState } from 'react';
+import { compressImage } from '@/lib/compress-image';
+import { inputClass } from './SubmitSheet';
 
 interface Props {
   label: string;
@@ -20,10 +23,13 @@ export default function ImageUploadField({ label, value, onChange, accessToken, 
   const [mode, setMode] = useState<'upload' | 'url'>(value && value.startsWith('http') ? 'url' : 'upload');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleFile = async (file: File) => {
-    if (file.size > 5 * 1024 * 1024) { setError('Max 5MB'); return; }
+  const id = useId();
+
+  const handleFile = async (original: File) => {
     setUploading(true); setError('');
     try {
+      const file = await compressImage(original);
+      if (file.size > 4 * 1024 * 1024) { setError('Foto troppo pesante. Prova con un JPEG.'); return; }
       const fd = new FormData();
       fd.append('file', file);
       fd.append('access_token', accessToken);
@@ -38,94 +44,30 @@ export default function ImageUploadField({ label, value, onChange, accessToken, 
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <label style={{
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
-          textTransform: 'uppercase', letterSpacing: '0.06em',
-        }}>
-          {label}
-        </label>
-        <button
-          type="button"
-          onClick={() => setMode(m => m === 'upload' ? 'url' : 'upload')}
-          style={{
-            fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--orange)',
-            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-          }}
-        >
-          {mode === 'upload' ? '🔗 incolla URL' : '📷 carica foto'}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <label htmlFor={mode === 'url' ? id : undefined} style={{ fontSize: 15 }}>{label} <span style={{ color: 'var(--gray-400)', fontWeight: 500 }}>(facoltativo)</span></label>
+        <button type="button" className="btn-ghost" style={{ color: 'var(--orange)', fontSize: 14 }} onClick={() => setMode(m => m === 'upload' ? 'url' : 'upload')}>
+          {mode === 'upload' ? 'Usa un link' : 'Carica un file'}
         </button>
       </div>
 
-      {mode === 'upload' ? (
-        <>
-          {/* Preview */}
-          {value && (
-            <div style={{ marginBottom: 8, position: 'relative', borderRadius: 8, overflow: 'hidden' }}>
-              <img src={value} alt="Preview" style={{ width: '100%', height: 140, objectFit: 'cover', display: 'block' }} />
-              <button
-                onClick={() => onChange('')}
-                style={{
-                  position: 'absolute', top: 6, right: 6,
-                  background: 'rgba(0,0,0,0.7)', border: 'none', borderRadius: '50%',
-                  width: 24, height: 24, color: '#fff', fontSize: 12, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >✕</button>
-            </div>
-          )}
-
-          {/* Upload button */}
-          {!value && (
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={uploading}
-              style={{
-                width: '100%', padding: '20px', borderRadius: 8,
-                border: '2px dashed var(--gray-600)',
-                background: 'rgba(255,106,0,0.03)',
-                color: uploading ? 'var(--gray-500)' : 'var(--orange)',
-                fontFamily: 'var(--font-mono)', fontSize: 13,
-                cursor: uploading ? 'default' : 'pointer',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
-              }}
-            >
-              <span style={{ fontSize: 28 }}>{uploading ? '⏳' : '📷'}</span>
-              {uploading ? 'Caricamento...' : 'Tocca per caricare foto'}
-              <span style={{ fontSize: 10, color: 'var(--gray-500)' }}>JPEG, PNG, WebP · Max 5MB</span>
-            </button>
-          )}
-
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            style={{ display: 'none' }}
-            onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}
-          />
-        </>
-      ) : (
-        /* URL mode */
-        <input
-          type="text"
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder="https://..."
-          style={{
-            width: '100%', boxSizing: 'border-box',
-            background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
-            borderRadius: 6, color: 'var(--bone)', fontFamily: 'var(--font-mono)',
-            fontSize: 14, padding: '10px 12px', outline: 'none',
-          }}
-        />
-      )}
-
-      {error && (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff4444', marginTop: 4 }}>
-          ⚠ {error}
+      {mode === 'url' ? (
+        <input id={id} type="url" className={inputClass} value={value} onChange={e => onChange(e.target.value)} placeholder="https://" />
+      ) : value ? (
+        <div>
+          <img src={value} alt="Anteprima" style={{ width: '100%', maxHeight: 240, objectFit: 'contain', display: 'block', background: 'var(--black)', borderRadius: 4 }} />
+          <button type="button" className="btn-ghost" style={{ fontSize: 14 }} onClick={() => onChange('')}>Rimuovi foto</button>
         </div>
+      ) : (
+        <button type="button" className={inputClass} disabled={uploading} onClick={() => inputRef.current?.click()}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 64, cursor: 'pointer' }}>
+          <MapIcon name="photo" size={20} /> {uploading ? 'Caricamento…' : 'Scegli una foto'}
+        </button>
       )}
+
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} aria-label={label}
+        onChange={e => { const f = e.target.files?.[0]; if (f) void handleFile(f); e.target.value = ''; }} />
+      {error && <p role="alert" style={{ margin: '6px 0 0', color: '#ff8d7a', fontSize: 14 }}>{error}</p>}
     </div>
   );
 }

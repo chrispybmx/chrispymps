@@ -93,7 +93,6 @@ export default function AdminContesti() {
   if (coda.length === 0) {
     return (
       <div style={{ padding: '48px 20px', textAlign: 'center', fontFamily: mono }}>
-        <div style={{ fontSize: 40, marginBottom: 12 }}>✓</div>
         <div style={{ color: 'var(--bone)', fontSize: 15 }}>Nessuno spot da sistemare.</div>
         <div style={{ color: 'var(--gray-500)', fontSize: 12, marginTop: 8 }}>
           Tutti hanno già un contesto.
@@ -105,7 +104,6 @@ export default function AdminContesti() {
   if (!spot) {
     return (
       <div style={{ padding: '48px 20px', textAlign: 'center', fontFamily: mono }}>
-        <div style={{ fontSize: 40, marginBottom: 12 }}>🏁</div>
         <div style={{ color: 'var(--orange)', fontSize: 18 }}>Finito.</div>
         <div style={{ color: 'var(--gray-400)', fontSize: 13, marginTop: 8 }}>
           {fatti} spot sistemati. Ricarica per vedere se ne restano.
@@ -133,7 +131,7 @@ export default function AdminContesti() {
 
       {/* La foto: e' l'unica cosa che serve per decidere, quindi comanda lei. */}
       {attuale && (
-        <div style={{ position: 'relative', background: '#000', borderRadius: 10, overflow: 'hidden', marginBottom: 12 }}>
+        <div style={{ position: 'relative', background: '#000', borderRadius: 8, overflow: 'hidden', marginBottom: 12 }}>
           <img
             src={miniatura(attuale, 800)}
             alt={spot.name}
@@ -149,7 +147,7 @@ export default function AdminContesti() {
                   style={{
                     width: k === foto ? 20 : 7, height: 7, borderRadius: 4, border: 'none', padding: 0,
                     background: k === foto ? 'var(--orange)' : 'rgba(255,255,255,0.45)',
-                    cursor: 'pointer', transition: 'all .2s',
+                    cursor: 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
                   }}
                 />
               ))}
@@ -164,7 +162,7 @@ export default function AdminContesti() {
           {spot.name}
         </div>
         <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-500)', marginTop: 5, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {spot.city && <span>📍 {spot.city}</span>}
+          {spot.city && <span>{spot.city}</span>}
           <span>era: {vecchio?.label ?? spot.type}</span>
           {spot.ostacoli?.length ? (
             <span style={{ color: 'var(--gray-400)' }}>
@@ -188,7 +186,7 @@ export default function AdminContesti() {
       )}
 
       {/* Sei bottoni, uno per contesto */}
-      <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }}>
+      <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-500)', marginBottom: 8 }}>
         Dove si trova?
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8 }}>
@@ -198,14 +196,14 @@ export default function AdminContesti() {
             onClick={() => assegna(t)}
             disabled={inCorso !== null}
             style={{
-              padding: '14px 8px', borderRadius: 10,
+              padding: '14px 8px', borderRadius: 8,
               border: `1px solid ${inCorso === t ? info.color : 'var(--gray-600)'}`,
               background: inCorso === t ? info.color : 'transparent',
               color: inCorso === t ? '#000' : 'var(--bone)',
               fontFamily: mono, fontSize: 13,
               cursor: inCorso ? 'default' : 'pointer',
               opacity: inCorso && inCorso !== t ? 0.4 : 1,
-              transition: 'all .12s',
+              transition: 'background-color .15s, border-color .15s, color .15s',
             }}
           >
             <div style={{ fontSize: 20, marginBottom: 3 }}>{info.emoji}</div>
@@ -239,7 +237,7 @@ export default function AdminContesti() {
             ← Indietro
           </button>
         )}
-        <span style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-600)', marginLeft: 'auto' }}>
+        <span style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-500)', marginLeft: 'auto' }}>
           {fatti} sistemati
         </span>
       </div>

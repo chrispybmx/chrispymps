@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { TIPI_SPOT, CITTA_ITALIANE, CONDIZIONI, DIFFICOLTA, SUPERFICI, condizioneSpot } from '@/lib/constants';
@@ -18,7 +19,6 @@ export default function AdminEditClient({ spot: initial }: Props) {
   const [photos,  setPhotos]  = useState<SpotPhoto[]>(initial.spot_photos ?? []);
   const [deletingPhoto, setDeletingPhoto] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [tags,    setTags]    = useState<string>((initial as Spot & { tags?: string }).tags ?? '');
   const [activeTab, setActiveTab] = useState<'dati' | 'foto' | 'condizione'>('dati');
 
   const update = <K extends keyof Spot>(k: K, v: Spot[K]) => setSpot((s) => ({ ...s, [k]: v }));
@@ -34,18 +34,17 @@ export default function AdminEditClient({ spot: initial }: Props) {
           id: spot.id,
           name: spot.name, type: spot.type, city: spot.city,
           description: spot.description, guardians: spot.guardians,
-          youtube_url: spot.youtube_url, lat: spot.lat, lon: spot.lon,
+          youtube_url: spot.youtube_url || null, lat: spot.lat, lon: spot.lon,
           difficulty: spot.difficulty || null,
           surface: spot.surface || null,
-          tags: tags || null,
         }),
       });
       const json = await res.json();
-      if (json.ok) showMsg('✅ Salvato!');
-      else         showMsg('❌ ' + json.error);
-    } catch { showMsg('❌ Errore di rete'); }
+      if (json.ok) showMsg('Salvato.');
+      else         showMsg('' + json.error);
+    } catch { showMsg('Errore di rete'); }
     finally { setSaving(false); }
-  }, [spot, tags]);
+  }, [spot]);
 
   const handleUpdateCondition = useCallback(async () => {
     setSaving(true);
@@ -56,9 +55,9 @@ export default function AdminEditClient({ spot: initial }: Props) {
         body: JSON.stringify({ spot_id: spot.id, condition: newCond }),
       });
       const json = await res.json();
-      if (json.ok) { showMsg('✅ Condizione aggiornata!'); update('condition', newCond); }
-      else         { showMsg('❌ ' + json.error); }
-    } catch { showMsg('❌ Errore'); }
+      if (json.ok) { showMsg('Condizione aggiornata.'); update('condition', newCond); }
+      else         { showMsg('' + json.error); }
+    } catch { showMsg('Errore'); }
     finally { setSaving(false); }
   }, [spot.id, newCond]);
 
@@ -72,9 +71,9 @@ export default function AdminEditClient({ spot: initial }: Props) {
         body: JSON.stringify({ photo_id: photo.id, url: photo.url }),
       });
       const json = await res.json();
-      if (json.ok) { setPhotos(p => p.filter(x => x.id !== photo.id)); showMsg('🗑️ Foto eliminata.'); }
-      else         { showMsg('❌ ' + json.error); }
-    } catch { showMsg('❌ Errore'); }
+      if (json.ok) { setPhotos(p => p.filter(x => x.id !== photo.id)); showMsg('Foto eliminata.'); }
+      else         { showMsg('' + json.error); }
+    } catch { showMsg('Errore'); }
     finally { setDeletingPhoto(null); }
   }, []);
 
@@ -103,11 +102,11 @@ export default function AdminEditClient({ spot: initial }: Props) {
           }));
           setPhotos(p => [...p, ...newPhotos]);
         }
-        showMsg(`✅ ${json.urls.length} foto caricate!`);
+        showMsg(`${json.urls.length} foto caricate.`);
       } else {
-        showMsg('❌ ' + json.error);
+        showMsg('' + json.error);
       }
-    } catch { showMsg('❌ Errore upload'); }
+    } catch { showMsg('Errore upload'); }
     finally { setUploadingPhoto(false); }
   }, [spot.id, spot.slug, photos.length]);
 
@@ -121,8 +120,8 @@ export default function AdminEditClient({ spot: initial }: Props) {
         if (json.warning) window.alert(json.warning);
         router.push('/admin');
       }
-      else         showMsg('❌ ' + json.error);
-    } catch { showMsg('❌ Errore'); }
+      else         showMsg('' + json.error);
+    } catch { showMsg('Errore'); }
     finally { setSaving(false); }
   };
 
@@ -132,7 +131,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
       <div style={{
         position: 'sticky', top: 0,
         background: 'rgba(10,10,10,0.97)',
-        backdropFilter: 'blur(8px)',
+        
         borderBottom: '1px solid var(--gray-700)',
         padding: '14px 16px',
         display: 'flex', alignItems: 'center', gap: 10,
@@ -140,10 +139,10 @@ export default function AdminEditClient({ spot: initial }: Props) {
       }}>
         <button onClick={() => router.back()} className="btn-ghost" style={{ fontSize: 18, padding: '6px 10px' }}>←</button>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--orange)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          ✏️ {spot.name}
+          {spot.name}
         </div>
         <button onClick={handleSave} disabled={saving} className="btn-primary" style={{ padding: '8px 16px', fontSize: 14 }}>
-          {saving ? '...' : '💾 SALVA'}
+          {saving ? '...' : 'Salva'}
         </button>
       </div>
 
@@ -162,9 +161,9 @@ export default function AdminEditClient({ spot: initial }: Props) {
             padding: '8px 14px',
             border: 'none', borderBottom: `2px solid ${activeTab === t ? 'var(--orange)' : 'transparent'}`,
             background: 'none', color: activeTab === t ? 'var(--orange)' : 'var(--gray-400)',
-            cursor: 'pointer', textTransform: 'uppercase',
+            cursor: 'pointer', 
           }}>
-            {t === 'dati' ? '📝 Dati' : t === 'foto' ? `📸 Foto (${photos.length})` : '🔄 Condizione'}
+            {t === 'dati' ? 'Dati' : t === 'foto' ? `Foto (${photos.length})` : 'Condizione'}
           </button>
         ))}
       </div>
@@ -189,7 +188,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
                     color: spot.type === type ? '#000' : 'var(--bone)',
                     fontFamily: 'var(--font-mono)', fontSize: 12, cursor: 'pointer',
                   }}>
-                    {info.emoji} {info.label}
+                    {info.label}
                   </button>
                 ))}
               </div>
@@ -238,7 +237,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
                     borderRadius: 2,
                     background: spot.difficulty === d.value ? 'rgba(255,106,0,0.15)' : 'transparent',
                     color: spot.difficulty === d.value ? 'var(--orange)' : 'var(--bone)',
-                    textTransform: 'uppercase',
+                    
                   }}>
                     {d.label}
                   </button>
@@ -256,34 +255,15 @@ export default function AdminEditClient({ spot: initial }: Props) {
             <Field label="YouTube URL (video dello spot)">
               <input type="url" className="input-vhs" value={spot.youtube_url ?? ''} onChange={e => update('youtube_url', e.target.value)} placeholder="https://youtube.com/..." />
             </Field>
-
-            <Field label="Hashtag / Tag (separati da virgola, solo admin)">
-              <input
-                type="text" className="input-vhs"
-                value={tags}
-                onChange={e => setTags(e.target.value)}
-                placeholder="bmx, verona, street, classic..."
-              />
-              {tags && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
-                  {tags.split(',').map(t => t.trim()).filter(Boolean).map(t => (
-                    <span key={t} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, padding: '2px 8px', border: '1px solid var(--orange)', borderRadius: 10, color: 'var(--orange)' }}>
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </Field>
-
             {/* GPS */}
             <Field label="Coordinate GPS">
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
-                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', display: 'block', marginBottom: 3 }}>LAT</label>
+                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', display: 'block', marginBottom: 3 }}>LAT</label>
                   <input type="number" step="0.000001" className="input-vhs" value={spot.lat} onChange={e => update('lat', parseFloat(e.target.value))} />
                 </div>
                 <div>
-                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', display: 'block', marginBottom: 3 }}>LON</label>
+                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', display: 'block', marginBottom: 3 }}>LON</label>
                   <input type="number" step="0.000001" className="input-vhs" value={spot.lon} onChange={e => update('lon', parseFloat(e.target.value))} />
                 </div>
               </div>
@@ -306,7 +286,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
                 border: '1px solid #ff4444', borderRadius: 4, color: '#ff4444',
                 fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer',
               }}>
-                🗑️ ELIMINA SPOT DEFINITIVAMENTE
+                Elimina spot definitivamente
               </button>
             </div>
           </>
@@ -322,9 +302,9 @@ export default function AdminEditClient({ spot: initial }: Props) {
               border: `2px dashed ${uploadingPhoto ? 'var(--orange)' : 'var(--gray-600)'}`,
               borderRadius: 8, cursor: uploadingPhoto ? 'wait' : 'pointer',
               background: uploadingPhoto ? 'rgba(255,106,0,0.06)' : 'var(--gray-700)',
-              marginBottom: 16, transition: 'all 0.15s',
+              marginBottom: 16, transition: 'background-color .15s, border-color .15s, color .15s',
             }}>
-              <span style={{ fontSize: 32 }}>{uploadingPhoto ? '⏳' : '📸'}</span>
+              <MapIcon name="photo" size={28} />
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)', textAlign: 'center' }}>
                 {uploadingPhoto ? 'Caricamento in corso...' : 'Clicca per aggiungere foto'}
               </div>
@@ -361,8 +341,8 @@ export default function AdminEditClient({ spot: initial }: Props) {
                       loading="lazy"
                     />
                     {i === 0 && (
-                      <div style={{ position: 'absolute', top: 6, left: 6, background: 'var(--orange)', color: '#000', fontFamily: 'var(--font-mono)', fontSize: 10, padding: '2px 6px', borderRadius: 2 }}>
-                        COVER
+                      <div style={{ position: 'absolute', top: 6, left: 6, background: 'var(--orange)', color: '#000', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '2px 6px', borderRadius: 2 }}>
+                        Copertina
                       </div>
                     )}
                     <button
@@ -378,7 +358,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
                       }}
                       aria-label="Elimina foto"
                     >
-                      🗑
+
                     </button>
                   </div>
                 ))}
@@ -400,7 +380,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
                     background: newCond === cond ? info.bg : 'transparent',
                     color: newCond === cond ? info.color : 'var(--gray-400)',
                     fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer',
-                    textTransform: 'uppercase', transition: 'all 0.15s',
+                    transition: 'background-color .15s, border-color .15s, color .15s',
                   }}>
                     {info.label}
                   </button>
@@ -414,11 +394,11 @@ export default function AdminEditClient({ spot: initial }: Props) {
               className="btn-primary"
               style={{ width: '100%', justifyContent: 'center', marginTop: 8, opacity: (saving || newCond === spot.condition) ? 0.4 : 1 }}
             >
-              {saving ? '...' : '🔄 Aggiorna condizione'}
+              {saving ? '...' : 'Aggiorna condizione'}
             </button>
 
             <div style={{ marginTop: 16, padding: '12px 14px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 4 }}>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', textTransform: 'uppercase', marginBottom: 4 }}>Condizione corrente</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 4 }}>Condizione corrente</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ width: 12, height: 12, borderRadius: '50%', background: condizioneSpot(spot.condition).bg }} />
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, color: 'var(--bone)' }}>
@@ -426,7 +406,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
                 </span>
               </div>
               {spot.condition_updated_at && (
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', marginTop: 6 }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginTop: 6 }}>
                   Aggiornata: {new Date(spot.condition_updated_at).toLocaleString('it-IT')}
                 </div>
               )}
@@ -441,7 +421,7 @@ export default function AdminEditClient({ spot: initial }: Props) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 18 }}>
-      <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+      <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 6 }}>
         {label}
       </label>
       {children}

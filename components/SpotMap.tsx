@@ -588,32 +588,27 @@ export default function SpotMap({
 
   /* ── Radius circle ── */
   useEffect(() => {
-    if (!L) return;
-    const tryDraw = () => {
-      if (!mapInstance.current || !L) return;
-      circleRef.current?.remove(); circleRef.current = null;
-      centerMarkerRef.current?.remove(); centerMarkerRef.current = null;
+    if (!mapReady || !mapInstance.current || !L) return;
+    circleRef.current?.remove(); circleRef.current = null;
+    centerMarkerRef.current?.remove(); centerMarkerRef.current = null;
 
-      if (radiusCenter && radiusKm) {
-        circleRef.current = L!.circle(
-          [radiusCenter.lat, radiusCenter.lon],
-          { radius: radiusKm * 1000, color: '#ff6a00', fillColor: '#ff6a00', fillOpacity: 0.05, weight: 2, dashArray: '10 6' }
-        ).addTo(mapInstance.current);
+    if (radiusCenter && radiusKm) {
+      circleRef.current = L!.circle(
+        [radiusCenter.lat, radiusCenter.lon],
+        { radius: radiusKm * 1000, color: '#ff6a00', fillColor: '#ff6a00', fillOpacity: 0.05, weight: 2, dashArray: '10 6' }
+      ).addTo(mapInstance.current);
 
-        const svg = `<div style="width:16px;height:16px;background:#ff6a00;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #ff6a00,0 2px 8px rgba(0,0,0,0.6)"></div>`;
-        const icon = L!.divIcon({ html: svg, className: '', iconSize: [16, 16], iconAnchor: [8, 8] });
-        centerMarkerRef.current = L!.marker([radiusCenter.lat, radiusCenter.lon], { icon, zIndexOffset: 1000 }).addTo(mapInstance.current);
+      const svg = `<div style="width:16px;height:16px;background:#ff6a00;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #ff6a00,0 2px 8px rgba(0,0,0,0.6)"></div>`;
+      const icon = L!.divIcon({ html: svg, className: '', iconSize: [16, 16], iconAnchor: [8, 8] });
+      centerMarkerRef.current = L!.marker([radiusCenter.lat, radiusCenter.lon], { icon, zIndexOffset: 1000 }).addTo(mapInstance.current);
 
-        // Il pannello copre la metà bassa su mobile: il cerchio va inquadrato sopra.
-        mapInstance.current.fitBounds(circleRef.current.getBounds(), {
-          paddingTopLeft: [40, 40], paddingBottomRight: [40, overlayOffsetPx * 2 + 40], maxZoom: 13,
-        });
-      }
-    };
-    if (mapInstance.current) tryDraw();
-    else { const t = setTimeout(tryDraw, 300); return () => clearTimeout(t); }
+      // Il pannello copre la metà bassa su mobile: il cerchio va inquadrato sopra.
+      mapInstance.current.fitBounds(circleRef.current.getBounds(), {
+        paddingTopLeft: [40, 40], paddingBottomRight: [40, overlayOffsetPx * 2 + 40], maxZoom: 13,
+      });
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [radiusCenter, radiusKm]);
+  }, [radiusCenter, radiusKm, mapReady]);
 
   /* ── Geolocalizzazione con dot persistente ── */
   const locateMe = useCallback(() => {

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useUser } from '@/hooks/useUser';
 import { useToast } from './Toast';
+import SubmitSheet, { SheetField, SheetInput, inputClass } from './SubmitSheet';
 import ImageUploadField from './ImageUploadField';
 
 interface Props { open: boolean; onClose: () => void }
@@ -38,95 +39,22 @@ export default function SubmitNewsModal({ open, onClose }: Props) {
         toast(j.message, 'success');
         setTitle(''); setBody(''); setCoverUrl(''); setLinkUrl(''); setTags('');
         onClose();
-      } else toast(j.error, 'error');
-    } catch { toast('Errore di rete', 'error'); }
+      } else toast(j.error ?? 'Invio non riuscito. Riprova.', 'error');
+    } catch { toast('Errore di rete. Quello che hai scritto è ancora qui: riprova.', 'error'); }
     finally { setSubmitting(false); }
   };
 
-  if (!open) return null;
-
   return (
-    <>
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, backdropFilter: 'blur(4px)' }} />
-      <div style={{
-        position: 'fixed', bottom: 0, left: 0, right: 0,
-        background: 'var(--gray-800)', borderTop: '2px solid var(--orange)',
-        borderRadius: '16px 16px 0 0', zIndex: 70,
-        maxHeight: '92dvh', overflowY: 'auto',
-        animation: 'slideUp 0.3s ease-out',
-        paddingBottom: 'calc(20px + env(safe-area-inset-bottom))',
-      }}>
-        <div className="bottom-sheet-handle" />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--orange)', margin: 0 }}>📝 SCRIVI UN POST</h2>
-          <button onClick={onClose} className="btn-ghost" style={{ fontSize: 20 }}>✕</button>
-        </div>
-
-        <div style={{ padding: 20, display: 'grid', gap: 14 }}>
-          {!user ? (
-            <div style={{ textAlign: 'center', padding: '24px 0', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>
-              🔑 Accedi per scrivere un post
-            </div>
-          ) : (
-            <>
-              {/* User badge */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: 'rgba(255,106,0,0.06)', borderRadius: 6 }}>
-                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontSize: 12, color: '#000' }}>
-                  {user.username[0].toUpperCase()}
-                </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--bone)' }}>@{user.username}</span>
-              </div>
-
-              <Field label="Titolo *" value={title} onChange={setTitle} placeholder="Il titolo del tuo post" max={200} />
-
-              <div>
-                <Label>Testo *</Label>
-                <textarea
-                  value={body} onChange={e => setBody(e.target.value)}
-                  placeholder={"Scrivi il tuo post...\n\nPuoi usare:\n# Titoli\n**grassetto**\n- liste\n\nLink e video saranno cliccabili."}
-                  rows={8} maxLength={50000}
-                  style={{ ...inputStyle, resize: 'vertical', minHeight: 150, lineHeight: 1.6 }}
-                />
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', marginTop: 4, textAlign: 'right' }}>
-                  {body.length} / 50.000
-                </div>
-              </div>
-
-              <ImageUploadField label="Foto copertina" value={coverUrl} onChange={setCoverUrl} accessToken={user.accessToken} purpose="news" />
-              <Field label="Link video / sito" value={linkUrl} onChange={setLinkUrl} placeholder="https://youtube.com/..." max={500} />
-              <Field label="Tag (separati da virgola)" value={tags} onChange={setTags} placeholder="bmx, street, video" max={200} />
-
-              <button onClick={handleSubmit} disabled={!title.trim() || body.length < 10 || submitting} className="btn-primary"
-                style={{ width: '100%', justifyContent: 'center', opacity: (!title.trim() || body.length < 10 || submitting) ? 0.4 : 1 }}>
-                {submitting ? '⏳ INVIO...' : '📝 PUBBLICA POST'}
-              </button>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', textAlign: 'center' }}>
-                Il post sarà visibile dopo l'approvazione
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </>
+    <SubmitSheet open={open} onClose={onClose} title="Scrivi un post" username={user?.username ?? null}
+      signInText="Accedi per scrivere un post." canSubmit={title.trim().length >= 3 && body.trim().length >= 10} submitting={submitting}
+      submitLabel="Invia il post" note="Compare nella pagina dopo l'approvazione" onSubmit={() => void handleSubmit()}>
+      <SheetInput label="Titolo" value={title} onValue={setTitle} maxLength={200} />
+      <SheetField label="Testo" hint={`Almeno 10 caratteri. Puoi usare # per i titoli, **grassetto** e - per le liste. ${body.length.toLocaleString('it-IT')} / 50.000`}>
+        {id => <textarea id={id} className={inputClass} value={body} onChange={e => setBody(e.target.value)} rows={8} maxLength={50000} />}
+      </SheetField>
+      <ImageUploadField label="Foto di copertina" value={coverUrl} onChange={setCoverUrl} accessToken={user?.accessToken ?? ''} purpose="news" />
+      <SheetInput label="Link a un video o a un sito" optional inputMode="url" value={linkUrl} onValue={setLinkUrl} placeholder="https://" maxLength={500} />
+      <SheetInput label="Tag, separati da virgola" optional value={tags} onValue={setTags} placeholder="bmx, street, video" maxLength={200} />
+    </SubmitSheet>
   );
 }
-
-function Field({ label, value, onChange, placeholder, max }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; max?: number }) {
-  return (
-    <div>
-      <Label>{label}</Label>
-      <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} maxLength={max} style={inputStyle} />
-    </div>
-  );
-}
-
-function Label({ children }: { children: React.ReactNode }) {
-  return <label style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 4 }}>{children}</label>;
-}
-
-const inputStyle: React.CSSProperties = {
-  width: '100%', boxSizing: 'border-box',
-  background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
-  borderRadius: 6, color: 'var(--bone)', fontFamily: 'var(--font-mono)',
-  fontSize: 15, padding: '10px 12px', outline: 'none',
-};

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
+import styles from '@/components/SecondaryPage.module.css';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { APP_CONFIG } from '@/lib/constants';
@@ -43,8 +44,9 @@ const getArticle = cache(async (slug: string): Promise<NewsArticle | null> => {
     .maybeSingle();
 
   if (error) {
+    // Un errore del database non e' «articolo inesistente»: 404 lo toglierebbe da Google.
     console.error('[news/slug] Supabase error:', error.message);
-    return null;
+    throw new Error('Could not load article');
   }
 
   if (data?.news_photos) {
@@ -115,7 +117,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
   if (!article) notFound();
 
   const date = article.published_at
-    ? new Date(article.published_at).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(article.published_at).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' })
     : '';
   const tags = article.tags ? article.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
 
@@ -245,14 +247,19 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
 
+  const link = (url: string, label: string) =>
+    `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--orange);text-decoration:underline">${label}</a>`;
   const inlineFormat = (text: string) =>
     escapeHtml(text)
       .replace(/\n/g, '<br/>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--orange)">$1</strong>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/https?:\/\/[^\s<&]+/g, (url) => {
-        const decoded = url.replace(/&amp;/g, '&');
-        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--orange);text-decoration:underline">${decoded}</a>`;
+      // «&» in un indirizzo e' gia' diventato «&amp;»: va tenuto, non fermarsi li'.
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/(?:&amp;|[^\s<&])+/g, (match, label, target) => {
+        if (target) return link(target, label);
+        // «(https://sito.it/).»: parentesi e punteggiatura finali non fanno parte dell'indirizzo.
+        const url = match.replace(/[.,;:!?]*\)?[.,;:!?]*$/, end => (end.includes(')') && match.includes('(') ? ')' : ''));
+        return link(url, url) + match.slice(url.length);
       });
 
   return (
@@ -261,18 +268,12 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }}
       />
-      {/* Header */}
-      <div style={{ borderBottom: '1px solid var(--gray-700)', background: 'rgba(10,10,10,0.98)', position: 'sticky', top: 0, zIndex: 10 }}>
-        <div style={{ maxWidth: 680, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Link href="/news" style={{ color: 'var(--gray-400)', textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 13 }}>
-            ← News
-          </Link>
-          <div style={{ flex: 1 }} />
-          <Link href="/" style={{ color: 'var(--gray-400)', textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 13 }}>
-            🗺️ Mappa
-          </Link>
-        </div>
-      </div>
+      <header className={styles.header} style={{ maxWidth: 680, display: 'flex', justifyContent: 'space-between' }}>
+        {article.post_type === 'request'
+          ? <Link href="/cerca-spot" className={styles.back}>← Cerca spot</Link>
+          : <Link href="/news" className={styles.back}>← Community</Link>}
+        <Link href="/" className={styles.back}>Mappa</Link>
+      </header>
 
       {/* Cover */}
       {article.cover_url && (
@@ -283,22 +284,21 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
             alt={article.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
-          <div className="news-cover-gradient" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 50%, var(--black) 100%)' }} />
         </div>
       )}
 
       {/* Content */}
-      <div className="news-content-wrap" style={{ maxWidth: 680, margin: '0 auto', padding: article.cover_url ? '0 20px 60px' : '32px 20px 60px' }}>
+      <div className="news-content-wrap" style={{ maxWidth: 680, margin: '0 auto', padding: '32px 20px 60px' }}>
 
         {/* Meta */}
         <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {date && (
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', textTransform: 'capitalize' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)',  }}>
               {date}
             </span>
           )}
           {tags.map(t => (
-            <span key={t} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--orange)', border: '1px solid rgba(255,106,0,0.3)', borderRadius: 10, padding: '1px 7px' }}>
+            <span key={t} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', border: '1px solid rgba(255,106,0,0.3)', borderRadius: 8, padding: '1px 7px' }}>
               #{t}
             </span>
           ))}
@@ -308,17 +308,17 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
         {article.post_type === 'request' && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
             <span style={{
-              fontFamily: 'var(--font-mono)', fontSize: 11,
+              fontFamily: 'var(--font-mono)', fontSize: 12,
               background: article.request_resolved ? 'rgba(0,200,81,0.15)' : 'rgba(255,106,0,0.15)',
               border: `1px solid ${article.request_resolved ? 'rgba(0,200,81,0.4)' : 'rgba(255,106,0,0.4)'}`,
               color: article.request_resolved ? '#00c851' : 'var(--orange)',
-              padding: '3px 10px', borderRadius: 6, letterSpacing: '0.04em',
+              padding: '3px 10px', borderRadius: 6, 
             }}>
-              {article.request_resolved ? '✅ RISOLTO' : '📍 CERCA SPOT'}
+              {article.request_resolved ? 'Risolto' : 'Richiesta aperta'}
             </span>
             {article.request_city && (
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)' }}>
-                📍 {article.request_city}
+                {article.request_city}
               </span>
             )}
           </div>
@@ -326,11 +326,12 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
 
         {/* Title */}
         <h1 style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 'clamp(22px, 5vw, 32px)',
+          fontFamily: 'var(--font-heading)',
+          fontSize: 'clamp(32px, 6vw, 44px)',
+          fontWeight: 700,
           color: 'var(--bone)',
-          margin: '0 0 12px',
-          lineHeight: 1.25,
+          margin: '20px 0 12px',
+          lineHeight: 1.1,
         }}>
           {article.title}
         </h1>
@@ -376,7 +377,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
                     loading="lazy"
                   />
                   {photo.caption && (
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', marginTop: 6, textAlign: 'center' }}>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginTop: 6, textAlign: 'center' }}>
                       {photo.caption}
                     </div>
                   )}
@@ -398,7 +399,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
             ← Tutte le news
           </Link>
           <Link href="/" style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textDecoration: 'none', border: '1px solid var(--gray-700)', padding: '8px 16px', borderRadius: 4 }}>
-            🗺️ Vai alla mappa
+            Vai alla mappa
           </Link>
         </div>
       </div>

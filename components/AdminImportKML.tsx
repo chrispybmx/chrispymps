@@ -89,7 +89,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
       const text = e.target?.result as string;
       const parsed = parseKML(text);
       if (parsed.length === 0) {
-        setMsg('⚠ Nessun Placemark trovato nel file. Assicurati di esportare correttamente da Google My Maps.');
+        setMsg('Nessun Placemark trovato nel file. Assicurati di esportare correttamente da Google My Maps.');
         return;
       }
       setSpots(parsed);
@@ -103,7 +103,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
     e.preventDefault(); setDragOver(false);
     const file = e.dataTransfer.files[0];
     if (file && (file.name.endsWith('.kml') || file.name.endsWith('.kmz'))) handleFile(file);
-    else setMsg('⚠ Carica un file .kml esportato da Google My Maps');
+    else setMsg('Carica un file .kml esportato da Google My Maps');
   }, [handleFile]);
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -121,7 +121,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
 
   const handleImport = async () => {
     const toImport = spots.filter(s => s.enabled);
-    if (toImport.length === 0) { setMsg('⚠ Seleziona almeno uno spot da importare'); return; }
+    if (toImport.length === 0) { setMsg('Seleziona almeno uno spot da importare'); return; }
 
     setImporting(true);
     setMsg('');
@@ -140,10 +140,10 @@ export default function AdminImportKML({ onImportDone }: Props) {
         setStep('done');
         onImportDone(json.imported);
       } else {
-        setMsg('❌ Errore: ' + json.error);
+        setMsg('Errore: ' + json.error);
       }
     } catch {
-      setMsg('❌ Errore di rete');
+      setMsg('Errore di rete');
     } finally {
       setImporting(false);
     }
@@ -155,7 +155,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
   if (step === 'upload') return (
     <div>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--orange)', marginBottom: 8 }}>
-        📥 Importa da Google My Maps
+        Importa da Google My Maps
       </div>
       <p style={{ color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>
         Hai già una mappa Google con i tuoi spot? Esportala e importa tutto in un colpo.
@@ -163,7 +163,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
 
       {/* Guida passo-passo */}
       <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: '16px', marginBottom: 20 }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', marginBottom: 12 }}>
           Come esportare da Google My Maps
         </div>
         {[
@@ -188,15 +188,14 @@ export default function AdminImportKML({ onImportDone }: Props) {
         onDrop={onDrop}
         style={{
           border: `2px dashed ${dragOver ? 'var(--orange)' : 'var(--gray-600)'}`,
-          borderRadius: 10,
+          borderRadius: 8,
           padding: '40px 20px',
           textAlign: 'center',
           background: dragOver ? 'rgba(255,106,0,0.06)' : 'var(--gray-800)',
           cursor: 'pointer',
-          transition: 'all 0.2s',
+          transition: 'background-color .15s, border-color .15s, color .15s',
         }}
       >
-        <div style={{ fontSize: 40, marginBottom: 10 }}>📂</div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--bone)', marginBottom: 6 }}>
           {dragOver ? 'Rilascia il file!' : 'Trascina il file .kml qui'}
         </div>
@@ -251,9 +250,9 @@ export default function AdminImportKML({ onImportDone }: Props) {
                 {s.name}
               </div>
               {s.folder && (
-                <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>📁 {s.folder}</div>
+                <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>{s.folder}</div>
               )}
-              <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>
+              <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>
                 {s.lat.toFixed(5)}, {s.lon.toFixed(5)}
               </div>
             </div>
@@ -270,7 +269,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
               }}
             >
               {SPOT_TYPES.map(([type, info]) => (
-                <option key={type} value={type}>{info.emoji} {info.label}</option>
+                <option key={type} value={type}>{info.label}</option>
               ))}
             </select>
           </div>
@@ -289,7 +288,7 @@ export default function AdminImportKML({ onImportDone }: Props) {
           className="btn-primary"
           style={{ flex: 2, justifyContent: 'center', opacity: (importing || enabledCount === 0) ? 0.5 : 1 }}
         >
-          {importing ? '⏳ Importo...' : `🏴 IMPORTA ${enabledCount} SPOT`}
+          {importing ? 'Importo...' : `Importa ${enabledCount} spot`}
         </button>
       </div>
     </div>
@@ -298,7 +297,6 @@ export default function AdminImportKML({ onImportDone }: Props) {
   /* ── STEP: DONE ── */
   return (
     <div style={{ textAlign: 'center', paddingTop: 40 }}>
-      <div style={{ fontSize: 56, marginBottom: 16 }}>🎉</div>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: 'var(--orange)', marginBottom: 8 }}>
         Import completato!
       </div>

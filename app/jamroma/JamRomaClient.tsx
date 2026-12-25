@@ -594,6 +594,8 @@ function EventMap({ spots, riders, sharing, sharingError, onStartSharing, onStop
   const markersRef = useRef<import('leaflet').Layer[]>([]);
   const onStartRef = useRef(onStartSharing);
   onStartRef.current = onStartSharing;
+  // I marker aspettano la mappa: se gli spot arrivavano prima di Leaflet non comparivano mai.
+  const [mapReady, setMapReady] = useState(false);
   const sharingRef = useRef(sharing);
   sharingRef.current = sharing;
 
@@ -621,6 +623,7 @@ function EventMap({ spots, riders, sharing, sharingError, onStartSharing, onStop
       L.control.zoom({ position: 'topright' }).addTo(map);
 
       mapRef.current = map;
+      setMapReady(true);
     });
 
     return () => { cancelled = true; };
@@ -664,7 +667,7 @@ function EventMap({ spots, riders, sharing, sharingError, onStartSharing, onStop
           const m = L.marker([s.lat, s.lon], { icon, zIndexOffset: 1000 })
             .addTo(map);
           m.on('click', () => {
-            if (!sharingRef.current) onStartRef.current();
+            if (!sharingRef.current && getJamState() !== 'after') onStartRef.current();
           });
           markersRef.current.push(m);
         } else {
@@ -711,7 +714,7 @@ function EventMap({ spots, riders, sharing, sharingError, onStartSharing, onStop
         markersRef.current.push(m);
       });
     });
-  }, [spots, riders]);
+  }, [spots, riders, mapReady]);
 
   return (
     <div className="jam-map-wrap" style={{

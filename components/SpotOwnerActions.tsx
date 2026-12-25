@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/useUser';
@@ -21,11 +22,11 @@ const inp: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box',
   background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
   borderRadius: 4, color: 'var(--bone)', fontFamily: 'var(--font-mono)',
-  fontSize: 15, padding: '10px 12px', outline: 'none',
+  fontSize: 15, padding: '10px 12px', 
 };
 const lbl: React.CSSProperties = {
-  fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)',
-  textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6,
+  fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)',
+  display: 'block', marginBottom: 6,
 };
 
 export default function SpotOwnerActions(props: Props) {
@@ -115,17 +116,17 @@ export default function SpotOwnerActions(props: Props) {
         padding: '10px 12px', borderRadius: 8,
         background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--gray-700)',
       }}>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', alignSelf: 'center', marginRight: 'auto' }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', alignSelf: 'center', marginRight: 'auto' }}>
           Il tuo spot
         </span>
-        <button onClick={() => setOpen(true)} style={ownerBtn(false)}>✏️ Modifica</button>
-        <button onClick={() => { setOpen(true); setConfirmDelete(true); }} style={ownerBtn(true)}>🗑️ Elimina</button>
+        <button onClick={() => setOpen(true)} style={ownerBtn(false)}>Modifica</button>
+        <button onClick={() => { setOpen(true); setConfirmDelete(true); }} style={ownerBtn(true)}>Elimina</button>
       </div>
 
       {open && (
         <>
           <div onClick={close}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, backdropFilter: 'blur(4px)' }}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, }}
             aria-hidden />
 
           <div role="dialog" aria-modal aria-label="Modifica spot" style={{
@@ -141,9 +142,9 @@ export default function SpotOwnerActions(props: Props) {
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
               <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', margin: 0 }}>
-                {confirmDelete ? '🗑️ ELIMINA SPOT' : '✏️ MODIFICA SPOT'}
+                {confirmDelete ? 'Elimina spot' : 'Modifica spot'}
               </h2>
-              <button onClick={close} className="btn-ghost" aria-label="Chiudi" style={{ fontSize: 20 }}>✕</button>
+              <button onClick={close} className="btn-ghost" aria-label="Chiudi" style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
             </div>
 
             <div style={{ padding: '20px' }}>
@@ -164,7 +165,7 @@ export default function SpotOwnerActions(props: Props) {
                       background: deleting ? 'rgba(255,68,68,0.3)' : '#ff4444', color: '#fff',
                       fontFamily: 'var(--font-mono)', fontSize: 14, cursor: deleting ? 'default' : 'pointer',
                     }}>
-                      {deleting ? '⏳ Elimino...' : 'Elimina definitivamente'}
+                      {deleting ? 'Elimino...' : 'Elimina definitivamente'}
                     </button>
                   </div>
                 </div>
@@ -184,9 +185,9 @@ export default function SpotOwnerActions(props: Props) {
                           borderRadius: 2,
                           background: type === t ? info.color : 'transparent',
                           color: type === t ? 'var(--black)' : 'var(--bone)',
-                          fontFamily: 'var(--font-mono)', fontSize: 13, cursor: 'pointer', transition: 'all 0.1s',
+                          fontFamily: 'var(--font-mono)', fontSize: 13, cursor: 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
                         }}>
-                          {info.emoji} {info.label}
+                          {info.label}
                         </button>
                       ))}
                     </div>
@@ -213,7 +214,7 @@ export default function SpotOwnerActions(props: Props) {
                             background: difficulty === d.value ? 'rgba(255,106,0,0.15)' : 'transparent',
                             color: difficulty === d.value ? 'var(--orange)' : 'var(--bone)',
                             fontFamily: 'var(--font-mono)', fontSize: 12, cursor: 'pointer',
-                            textTransform: 'uppercase', letterSpacing: '0.05em',
+                            
                           }}>
                           {d.label}
                         </button>
@@ -231,11 +232,11 @@ export default function SpotOwnerActions(props: Props) {
 
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button onClick={() => setConfirmDelete(true)} className="btn-secondary" style={{ justifyContent: 'center', color: '#ff6b6b', borderColor: 'rgba(255,68,68,0.4)' }}>
-                      🗑️
+
                     </button>
                     <button onClick={handleSave} disabled={saving || !name.trim() || !type} className="btn-primary"
                       style={{ flex: 1, justifyContent: 'center', opacity: (saving || !name.trim() || !type) ? 0.5 : 1 }}>
-                      {saving ? '⏳ Salvo...' : '💾 Salva modifiche'}
+                      {saving ? 'Salvo...' : 'Salva modifiche'}
                     </button>
                   </div>
                 </div>
@@ -261,7 +262,7 @@ function ownerBtn(danger: boolean): React.CSSProperties {
 function ErrBox({ msg }: { msg: string }) {
   return (
     <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: '#ff4444', background: 'rgba(255,50,50,0.08)', border: '1px solid rgba(255,50,50,0.2)', borderRadius: 4, padding: '10px 12px' }}>
-      ⚠ {msg}
+      {msg}
     </div>
   );
 }

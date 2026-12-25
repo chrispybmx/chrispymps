@@ -139,7 +139,7 @@ export async function POST(req: NextRequest, props: Props) {
     .eq('id', user.id)
     .maybeSingle();
 
-  let username = profile?.username ?? (user.user_metadata?.username as string) ?? user.email?.split('@')[0] ?? 'anonimo';
+  let username = profile?.username ?? (user.user_metadata?.username as string) ?? 'anonimo';
   if (typeof username !== 'string' || username.length === 0) username = 'anonimo';
   username = username.slice(0, 50);
 
@@ -148,10 +148,10 @@ export async function POST(req: NextRequest, props: Props) {
   if (parent_id) {
     const { data: parent } = await admin
       .from('comments')
-      .select('id, spot_id, user_id, username')
+      .select('id, spot_id, news_id, user_id, username')
       .eq('id', parent_id)
       .maybeSingle();
-    if (!parent || parent.spot_id !== spot.id) {
+    if (!parent || (newsId ? parent.news_id : parent.spot_id) !== spot.id) {
       return NextResponse.json({ ok: false, error: 'Commento padre non trovato.' }, { status: 400 });
     }
     parentComment = parent;
@@ -170,29 +170,32 @@ export async function POST(req: NextRequest, props: Props) {
 
   if (insertErr) return NextResponse.json({ ok: false, error: insertErr.message }, { status: 500 });
 
+  // Attesa: su serverless il container si congela dopo il return.
   const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;
 
   if (parent_id && parentComment) {
     // Notifica all'autore del commento padre (risposta)
     if (parentComment.user_id && parentComment.user_id !== user.id) {
-      void admin.from('notifications').insert({
+      const { error } = await admin.from('notifications').insert({
         user_id: parentComment.user_id,
         type:    'comment_reply',
         title:   `@${username} ha risposto al tuo commento`,
         body:    `"${preview}"`,
-        spot_slug: spot?.slug,
-      }).then(({ error }) => { if (error) console.error(error); });
+        spot_slug: newsId ? null : spot?.slug,
+      });
+      if (error) console.error('[comments] notification:', error.message);
     }
   } else {
     // Notifica al proprietario dello spot (commento principale)
     if (spot?.submitted_by_user_id && spot.submitted_by_user_id !== user.id) {
-      void admin.from('notifications').insert({
+      const { error } = await admin.from('notifications').insert({
         user_id:   spot.submitted_by_user_id,
         type:      'comment_on_spot',
         title:     `Nuovo commento su "${spot.name}"`,
         body:      `@${username}: ${preview}`,
         spot_slug: spot.slug,
-      }).then(({ error }) => { if (error) console.error(error); });
+      });
+      if (error) console.error('[comments] notification:', error.message);
     }
   }
 

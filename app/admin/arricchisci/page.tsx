@@ -17,12 +17,13 @@ export const metadata = { robots: { index: false, follow: false } };
  */
 async function getSpots(): Promise<SpotRow[]> {
   const supabase = supabaseAdmin();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('spots')
     .select('id, slug, name, city, type, description, youtube_url, spot_photos(url, position, source)')
     .eq('status', 'approved')
     .order('city', { ascending: true });
 
+  if (error) throw new Error('Spot non disponibili');
   return (data ?? []).map((s: any) => ({
     id:          s.id,
     slug:        s.slug,

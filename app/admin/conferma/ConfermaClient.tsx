@@ -10,7 +10,6 @@ interface Props {
   slug: string;
   citta: string | null;
   tipo: string;
-  emoji: string;
   descrizione: string | null;
   autore: string | null;
   stato: SpotStatus;
@@ -90,8 +89,8 @@ export default function ConfermaClient(p: Props) {
     }}>
       <div style={{
         padding: '18px 20px 14px', borderBottom: '1px solid var(--gray-700)',
-        fontFamily: mono, fontSize: 11, color: 'var(--gray-500)',
-        textTransform: 'uppercase', letterSpacing: '0.1em',
+        fontFamily: mono, fontSize: 12, color: 'var(--gray-500)',
+        
       }}>
         Moderazione {p.evento ? 'evento' : 'spot'}
       </div>
@@ -118,15 +117,15 @@ export default function ConfermaClient(p: Props) {
                     style={{
                       width: i === foto ? 20 : 7, height: 7, borderRadius: 4, border: 'none',
                       background: i === foto ? 'var(--orange)' : 'rgba(255,255,255,0.45)',
-                      cursor: 'pointer', padding: 0, transition: 'all .2s',
+                      cursor: 'pointer', padding: 0, transition: 'background-color .15s, border-color .15s, color .15s',
                     }}
                   />
                 ))}
               </div>
               <div style={{
                 position: 'absolute', top: 10, right: 12,
-                fontFamily: mono, fontSize: 11, color: '#fff',
-                background: 'rgba(0,0,0,0.6)', padding: '3px 9px', borderRadius: 10,
+                fontFamily: mono, fontSize: 12, color: '#fff',
+                background: 'rgba(0,0,0,0.6)', padding: '3px 9px', borderRadius: 8,
               }}>
                 {foto + 1}/{p.foto.length}
               </div>
@@ -137,8 +136,8 @@ export default function ConfermaClient(p: Props) {
 
       {/* ── DATI ── */}
       <div style={{ padding: '18px 20px 0' }}>
-        <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          {p.emoji} {p.tipo}{p.citta ? ` · ${p.citta}` : ''}
+        <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-400)', marginBottom: 6, }}>
+          {p.tipo}{p.citta ? ` · ${p.citta}` : ''}
         </div>
         <h1 style={{ fontFamily: mono, fontSize: 24, color: 'var(--orange)', margin: '0 0 10px', lineHeight: 1.2 }}>
           {p.nome}
@@ -160,7 +159,7 @@ export default function ConfermaClient(p: Props) {
         </a>}
         {p.evento?.quando && (
           <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--gray-400)' }}>
-            📅 {new Date(p.evento.quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {new Date(p.evento.quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
           </div>
         )}
       </div>
@@ -169,7 +168,7 @@ export default function ConfermaClient(p: Props) {
       <div style={{ padding: '22px 20px 0' }}>
         {esito ? (
           <div style={{
-            padding: '16px 18px', borderRadius: 10,
+            padding: '16px 18px', borderRadius: 8,
             border: `1px solid ${esito.ok ? 'rgba(0,200,81,0.45)' : 'rgba(217,106,90,0.5)'}`,
             background: esito.ok ? 'rgba(0,200,81,0.08)' : 'rgba(217,106,90,0.08)',
             fontFamily: mono, fontSize: 14, color: esito.ok ? '#7fd18f' : '#e08c7e',
@@ -184,7 +183,7 @@ export default function ConfermaClient(p: Props) {
           </div>
         ) : giaDeciso ? (
           <div style={{
-            padding: '16px 18px', borderRadius: 10,
+            padding: '16px 18px', borderRadius: 8,
             border: '1px solid var(--gray-700)', background: 'var(--gray-800)',
             fontFamily: mono, fontSize: 13, color: 'var(--gray-400)', textAlign: 'center',
           }}>
@@ -204,7 +203,7 @@ export default function ConfermaClient(p: Props) {
                 onClick={() => decidi('rifiuta')}
                 disabled={inCorso !== null}
                 style={{
-                  flex: 1, padding: '15px', borderRadius: 10,
+                  flex: 1, padding: '15px', borderRadius: 8,
                   border: '1px solid var(--gray-600)', background: 'transparent',
                   color: 'var(--gray-400)', fontFamily: mono, fontSize: 14,
                   cursor: inCorso ? 'default' : 'pointer', opacity: inCorso ? 0.5 : 1,
@@ -216,17 +215,17 @@ export default function ConfermaClient(p: Props) {
                 onClick={() => decidi('approva')}
                 disabled={inCorso !== null}
                 style={{
-                  flex: 2, padding: '15px', borderRadius: 10, border: 'none',
+                  flex: 2, padding: '15px', borderRadius: 8, border: 'none',
                   background: 'var(--orange)', color: '#000',
-                  fontFamily: mono, fontSize: 15, fontWeight: 700, letterSpacing: '0.04em',
+                  fontFamily: mono, fontSize: 15, fontWeight: 600, 
                   cursor: inCorso ? 'default' : 'pointer', opacity: inCorso ? 0.6 : 1,
                 }}
               >
-                {inCorso === 'approva' ? 'ATTENDI...' : 'APPROVA'}
+                {inCorso === 'approva' ? 'ATTENDI...' : 'Approva'}
               </button>
             </div>
             <p style={{
-              fontFamily: mono, fontSize: 11, color: 'var(--gray-600)',
+              fontFamily: mono, fontSize: 12, color: 'var(--gray-500)',
               textAlign: 'center', lineHeight: 1.6, margin: '16px 0 0',
             }}>
               Niente viene deciso finché non tocchi un bottone.

@@ -10,11 +10,13 @@ export const dynamic = 'force-dynamic';
 
 async function getPendingSpots(): Promise<Spot[]> {
   const supabase = supabaseAdmin();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('spots')
     .select('*, spot_photos(id, url, position)')
     .eq('status', 'pending')
     .order('created_at', { ascending: true });
+  // Coda vuota e database giu' non sono la stessa cosa.
+  if (error) throw new Error('Coda di moderazione non disponibile');
   return (data ?? []) as Spot[];
 }
 

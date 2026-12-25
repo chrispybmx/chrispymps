@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/components/LanguageProvider';
@@ -86,7 +87,7 @@ export default function StatusConfirmModal({ open, onClose, spotId, spotName, cu
     <>
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onSuccess={() => setAuthOpen(false)} />
       <div onClick={onClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, backdropFilter: 'none' }}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, }}
       />
 
       <div ref={dialogRef} role="dialog" aria-modal aria-label={text("Segnala lo stato dello spot", "Report spot condition")} style={{
@@ -113,7 +114,7 @@ export default function StatusConfirmModal({ open, onClose, spotId, spotName, cu
               {spotName}
             </div>
           </div>
-          <button onClick={onClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}>✕</button>
+          <button onClick={onClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>
 
         <div style={{ padding: '20px' }}>
@@ -146,14 +147,14 @@ export default function StatusConfirmModal({ open, onClose, spotId, spotName, cu
                     aria-pressed={selected === c.value}
                     style={{
                       flex: 1, padding: '14px 6px',
-                      borderRadius: 10, cursor: 'pointer',
+                      borderRadius: 8, cursor: 'pointer',
                       border: selected === c.value
                         ? `2px solid ${c.color}`
                         : '2px solid rgba(255,255,255,0.07)',
                       background: selected === c.value
                         ? `${c.color}18`
                         : 'rgba(255,255,255,0.03)',
-                      transition: 'all 0.15s',
+                      transition: 'background-color .15s, border-color .15s, color .15s',
                       display: 'flex', flexDirection: 'column',
                       alignItems: 'center', gap: 6,
                     }}
@@ -199,7 +200,7 @@ export default function StatusConfirmModal({ open, onClose, spotId, spotName, cu
                   borderRadius: 8, padding: '10px 12px',
                   fontFamily: 'var(--font-mono)', fontSize: 16,
                   color: 'var(--bone)', resize: 'none',
-                  outline: 'none', marginBottom: 16,
+                  marginBottom: 16,
                 }}
               />
 

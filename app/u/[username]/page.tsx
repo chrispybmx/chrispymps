@@ -1,8 +1,9 @@
+import MapIcon from '@/components/MapIcon';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase';
-import { TIPI_SPOT, APP_CONFIG } from '@/lib/constants';
+import { tipoSpot, APP_CONFIG } from '@/lib/constants';
 import type { SpotType } from '@/lib/types';
 import ProfileClient from './ProfileClient';
 import { RiderHistory } from '@/components/RiderSessions';
@@ -10,6 +11,7 @@ import { RiderPublicStats } from '@/components/RiderProfileStats';
 import FavoritesSection from './FavoritesSection';
 import ProfileGamification from '@/components/ProfileGamification';
 import BottomNav from '@/components/BottomNav';
+import { publicSpotPhotos } from '@/lib/public-spot-photos';
 import { headers } from 'next/headers';
 import { localSessionPreview } from '@/lib/rider-preview-server';
 import { PREVIEW_ACTOR } from '@/lib/rider-preview';
@@ -31,24 +33,27 @@ interface SpotCard {
   city?:     string;
   condition: string;
   approved_at?: string;
-  spot_photos?: { url: string; position: number }[];
+  spot_photos?: { url: string; position: number; moderation_status?: string | null }[];
 }
 
 async function getData(username: string) {
   const sb = supabaseAdmin();
-  const { data: profile } = await sb
+  const { data: profile, error: profileError } = await sb
     .from('profiles')
     .select('id, username, created_at, bio, instagram_handle, avatar_url')
     .eq('username', username)
     .maybeSingle();
+  if (profileError) throw new Error('Could not load profile');
   if (!profile) return null;
 
-  const { data: spots } = await sb
+  const { data: spots, error: spotsError } = await sb
       .from('spots')
-      .select('id, slug, name, type, city, condition, approved_at, spot_photos(url, position)')
+      .select('id, slug, name, type, city, condition, approved_at, spot_photos(url, position, moderation_status)')
       .eq('submitted_by_username', username)
       .eq('status', 'approved')
       .order('approved_at', { ascending: false, nullsFirst: false });
+
+  if (spotsError) throw new Error('Could not load profile spots');
 
   return {
     profile:  profile as Profile,
@@ -137,18 +142,16 @@ export default async function UserProfilePage(
   const data = await getData(params.username);
   if (!data) notFound();
   const { profile, spots } = data;
-  const joinDate = new Date(profile.created_at).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  const joinDate = new Date(profile.created_at).toLocaleDateString('it-IT', { month: 'long', year: 'numeric', timeZone: 'Europe/Rome' });
 
   return (
     <div style={{ background: 'var(--black)', minHeight: '100dvh' }}>
       {/* Sticky header */}
       <div style={{ borderBottom: '1px solid var(--gray-700)', background: 'rgba(10,10,10,0.98)', position: 'sticky', top: 0, zIndex: 10 }}>
-        <div style={{ maxWidth: 640, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Link href="/" style={{ color: 'var(--gray-400)', textDecoration: 'none', fontFamily: 'var(--font-mono)', fontSize: 13 }}>
+        <div style={{ maxWidth: 640, margin: '0 auto', padding: '4px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--bone)', fontWeight: 600, textDecoration: 'none' }}>
             ← Mappa
           </Link>
-          <div style={{ flex: 1 }} />
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--orange)' }}>🏴 PROFILO</span>
         </div>
       </div>
 
@@ -188,8 +191,8 @@ export default async function UserProfilePage(
 }
 
 function SpotTile({ spot, username }: { spot: SpotCard; username: string }) {
-  const tipo   = TIPI_SPOT[spot.type];
-  const cover  = spot.spot_photos?.sort((a, b) => a.position - b.position)[0]?.url;
+  const tipo   = tipoSpot(spot.type);
+  const cover  = publicSpotPhotos(spot.spot_photos)[0]?.url;
   const isDead = spot.condition !== 'alive';
   return (
     <Link href={`/map/spot/${spot.slug}?from=/u/${username}`} style={{ textDecoration: 'none', display: 'block', minWidth: 0 }}>
@@ -197,17 +200,17 @@ function SpotTile({ spot, username }: { spot: SpotCard; username: string }) {
         <div style={{ width: '100%', paddingBottom: '100%', background: 'var(--gray-700)', overflow: 'hidden', position: 'relative' }}>
           {cover
             ? <img src={cover} alt={spot.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: isDead ? 'grayscale(0.5)' : 'none' }} loading="lazy" />
-            : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 36 }}>{tipo.emoji}</span></div>}
+            : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><MapIcon name={spot.type} size={28} /></div>}
           {isDead && (
-            <div style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.7)', fontFamily: 'var(--font-mono)', fontSize: 9, color: '#aaa', padding: '2px 6px', borderRadius: 2, textTransform: 'uppercase' }}>
+            <div style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.7)', fontFamily: 'var(--font-mono)', fontSize: 12, color: '#aaa', padding: '2px 6px', borderRadius: 2, }}>
               {spot.condition}
             </div>
           )}
         </div>
         <div style={{ padding: '8px 10px', height: 52, overflow: 'hidden' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--bone)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 3 }}>{spot.name}</div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {tipo.emoji} {tipo.label}{spot.city ? ` · ${spot.city}` : ''}
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {tipo.label}{spot.city ? ` · ${spot.city}` : ''}
           </div>
         </div>
       </div>
@@ -224,7 +227,7 @@ function StatPill({ value, label, last }: { value: number; label: string; last?:
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 28, color: 'var(--orange)', lineHeight: 1 }}>
         {value}
       </div>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', marginTop: 4 }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
         {label}
       </div>
     </div>

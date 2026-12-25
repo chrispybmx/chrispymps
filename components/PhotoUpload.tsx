@@ -3,6 +3,7 @@
 import { useLanguage } from '@/components/LanguageProvider';
 
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import MapIcon from './MapIcon';
 import { APP_CONFIG } from '@/lib/constants';
 import { compressImage } from '@/lib/compress-image';
 import { readPhotoMeta, rememberPhotoMeta } from '@/lib/photo-meta';
@@ -21,6 +22,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef  = useRef<HTMLInputElement>(null);
   const [error,    setError]    = useState<string | null>(null);
+  const [processing, setProcessing] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -37,6 +39,17 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
     return objectUrlsRef.current.get(file)!;
   }, []);
 
+  /* Lettura EXIF e compressione sono asincrone: chi aggiunge o toglie una foto
+     nel frattempo deve partire dalla lista di adesso, non da quella di prima. */
+  const latestPhotos = useRef(photos);
+  useEffect(() => { latestPhotos.current = photos; }, [photos]);
+  const update = useCallback((next: File[]) => { latestPhotos.current = next; onChange(next); }, [onChange]);
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => { urls.forEach(url => URL.revokeObjectURL(url)); urls.clear(); };
+  }, []);
+
   useEffect(() => {
     setIsMobile('ontouchstart' in window || navigator.maxTouchPoints > 0);
   }, []);
@@ -45,23 +58,25 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
     setError(null);
     const arr = Array.from(files);
     const valid: File[] = [];
-    for (const f of arr) {
-      if (!f.type.startsWith('image/')) {
-        setError(text(`Formato non supportato: ${f.name}. Usa una foto.`, `Unsupported format: ${f.name}. Choose a photo.`));
-        continue;
+    setProcessing(n => n + 1);
+    try {
+      for (const f of arr) {
+        if (!f.type.startsWith('image/')) {
+          setError(text(`Formato non supportato: ${f.name}. Usa una foto.`, `Unsupported format: ${f.name}. Choose a photo.`));
+          continue;
+        }
+        const meta = await readPhotoMeta(f); // prima di comprimere: la compressione cancella i metadati
+        const compressed = await compressImage(f);
+        rememberPhotoMeta(compressed, meta);
+        if (compressed.size > MAX_SIZE_MB * 1024 * 1024) {
+          setError(text(`${f.name} supera ${MAX_SIZE_MB}MB anche dopo compressione.`, `${f.name} is still larger than ${MAX_SIZE_MB} MB after compression.`));
+          continue;
+        }
+        valid.push(compressed);
       }
-      const meta = await readPhotoMeta(f); // prima di comprimere: la compressione cancella i metadati
-      const compressed = await compressImage(f);
-      rememberPhotoMeta(compressed, meta);
-      if (compressed.size > MAX_SIZE_MB * 1024 * 1024) {
-        setError(text(`${f.name} supera ${MAX_SIZE_MB}MB anche dopo compressione.`, `${f.name} is still larger than ${MAX_SIZE_MB} MB after compression.`));
-        continue;
-      }
-      valid.push(compressed);
-    }
-    const updated = [...photos, ...valid].slice(0, maxPhotos);
-    onChange(updated);
-  }, [photos, onChange, maxPhotos, text]);
+    } finally { setProcessing(n => n - 1); }
+    if (valid.length) update([...latestPhotos.current, ...valid].slice(0, maxPhotos));
+  }, [update, maxPhotos, text]);
 
   const removePhoto = useCallback((idx: number) => {
     const removed = photos[idx];
@@ -72,8 +87,8 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
         objectUrlsRef.current.delete(removed);
       }
     }
-    onChange(photos.filter((_, i) => i !== idx));
-  }, [photos, onChange]);
+    update(latestPhotos.current.filter(photo => photo !== removed));
+  }, [photos, update]);
 
   const onDragOver  = (e: React.DragEvent) => { e.preventDefault(); setDragging(true); };
   const onDragLeave = () => setDragging(false);
@@ -97,14 +112,14 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
                 <div style={{
                   position: 'absolute', bottom: 0, left: 0, right: 0,
                   background: 'rgba(255,106,0,0.85)', fontFamily: 'var(--font-mono)',
-                  fontSize: 10, textAlign: 'center', color: '#000', padding: '2px 0',
-                }}>COVER</div>
+                  fontSize: 12, textAlign: 'center', color: '#000', padding: '2px 0',
+                }}>Copertina</div>
               )}
               <button onClick={() => removePhoto(idx)} style={{
                 position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.7)',
                 border: 'none', color: '#fff', width: 20, height: 20, borderRadius: '50%',
                 cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }} aria-label={text(`Rimuovi foto ${idx + 1}`, `Remove photo ${idx + 1}`)}>✕</button>
+              }} aria-label={text(`Rimuovi foto ${idx + 1}`, `Remove photo ${idx + 1}`)}><MapIcon name="close" size={20} /></button>
             </div>
           ))}
         </div>
@@ -125,7 +140,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 gap: 10, padding: '18px 16px',
                 background: 'var(--orange)', border: 'none',
-                borderRadius: 10, cursor: 'pointer',
+                borderRadius: 8, cursor: 'pointer',
                 boxShadow: 'none',
                 transition: 'transform 0.1s',
                 WebkitTapHighlightColor: 'transparent',
@@ -133,9 +148,9 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
               onTouchStart={e => (e.currentTarget.style.transform = 'scale(0.97)')}
               onTouchEnd={e => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              <span style={{ fontSize: 24 }}>📸</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, color: '#000', letterSpacing: '0.04em' }}>
-                {text("SCATTA LA FOTO", "TAKE A PHOTO")}
+              <span style={{ display: 'flex', color: '#000' }}><MapIcon name="photo" size={24} /></span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, color: '#000' }}>
+                {text("Scatta la foto", "Take a photo")}
               </span>
             </button>
 
@@ -166,7 +181,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
             role="button" tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') galleryRef.current?.click(); }}
           >
-            <div style={{ fontSize: 28, marginBottom: 6 }}>📷</div>
+            <div style={{ marginBottom: 8, color: 'var(--gray-400)' }}><MapIcon name="photo" size={28} /></div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>
               {text("Clicca o trascina una foto", "Click or drop a photo here")}
             </div>
@@ -180,7 +195,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
 
       {/* Info slot rimasti su mobile (dopo la prima foto) */}
       {isMobile && remaining > 0 && photos.length > 0 && (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-400)', textAlign: 'center', marginTop: 6 }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', textAlign: 'center', marginTop: 6 }}>
           {text(`${remaining} slot rimasti · max ${maxPhotos} foto`, `${remaining} remaining · up to ${maxPhotos} photos`)}
         </div>
       )}
@@ -204,9 +219,13 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
         onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }}
         aria-hidden="true" />
 
+      {processing > 0 && (
+        <p role="status" style={{ color: 'var(--gray-400)', fontSize: 14, marginTop: 8 }}>{text("Preparo le foto…", "Preparing photos…")}</p>
+      )}
+
       {error && (
-        <p style={{ color: 'var(--orange)', fontFamily: 'var(--font-mono)', fontSize: 12, marginTop: 6 }}>
-          ⚠ {error}
+        <p role="alert" style={{ color: 'var(--orange)', fontFamily: 'var(--font-mono)', fontSize: 12, marginTop: 6 }}>
+          {error}
         </p>
       )}
     </div>

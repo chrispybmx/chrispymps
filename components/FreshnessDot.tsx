@@ -24,7 +24,7 @@ export default function FreshnessDot({ condition, updatedAt, variant = 'dot' }: 
     const cond = CONDIZIONI[condition];
     return (
       <span style={{
-        fontFamily: 'var(--font-mono)', fontSize: 9,
+        fontFamily: 'var(--font-mono)', fontSize: 12,
         background: cond.bg, color: cond.color,
         padding: '2px 6px', borderRadius: 3, whiteSpace: 'nowrap',
       }}>
@@ -53,7 +53,7 @@ export default function FreshnessDot({ condition, updatedAt, variant = 'dot' }: 
       title={fresh.label}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5,
-        fontFamily: 'var(--font-mono)', fontSize: 9,
+        fontFamily: 'var(--font-mono)', fontSize: 12,
         color: fresh.color, background: 'rgba(0,0,0,0.6)',
         padding: '2px 7px', borderRadius: 3, whiteSpace: 'nowrap',
       }}

@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { TIPI_SPOT, tipoSpot } from '@/lib/constants';
@@ -25,7 +26,7 @@ const inp: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box',
   background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
   borderRadius: 4, color: 'var(--bone)', fontFamily: 'var(--font-mono)',
-  fontSize: 14, padding: '8px 10px', outline: 'none',
+  fontSize: 14, padding: '8px 10px', 
 };
 
 export default function ArricchisciClient({ initialSpots }: { initialSpots: SpotRow[] }) {
@@ -91,15 +92,15 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
       {/* Header */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 10,
-        background: 'rgba(10,10,10,0.96)', backdropFilter: 'blur(8px)',
+        background: 'rgba(10,10,10,0.96)', 
         borderBottom: '1px solid var(--gray-700)', padding: '14px 20px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div>
             <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: 22, color: 'var(--orange)', margin: 0 }}>
-              ✍️ ARRICCHISCI SPOT
+              Arricchisci spot
             </h1>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', marginTop: 3 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginTop: 3 }}>
               Foto dal posto, descrizioni e video
             </div>
           </div>
@@ -109,8 +110,8 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
         </div>
 
         {/* Progresso */}
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontFamily: 'var(--font-mono)', fontSize: 11, marginBottom: 12 }}>
-          <span style={{ color: '#00c851' }}>✓ completi {stats.completi}/{stats.tot}</span>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontFamily: 'var(--font-mono)', fontSize: 12, marginBottom: 12 }}>
+          <span style={{ color: '#00c851' }}>Completi {stats.completi}/{stats.tot}</span>
           <span style={{ color: '#ffce4d' }}>senza descrizione {stats.senzaDesc}</span>
           <span style={{ color: '#ff6b6b' }}>senza video {stats.senzaVid}</span>
           <span style={{ color: 'var(--orange)' }}>copertina Street View {stats.streetview}</span>
@@ -136,7 +137,7 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
               border: `1px solid ${filtro === f ? 'var(--orange)' : 'var(--gray-600)'}`,
               background: filtro === f ? 'rgba(255,106,0,0.15)' : 'transparent',
               color: filtro === f ? 'var(--orange)' : 'var(--gray-400)',
-              fontFamily: 'var(--font-mono)', fontSize: 11, cursor: 'pointer',
+              fontFamily: 'var(--font-mono)', fontSize: 12, cursor: 'pointer',
             }}>
               {label}
             </button>
@@ -148,7 +149,7 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
       <div style={{ maxWidth: 820, margin: '0 auto', padding: '18px 16px', display: 'grid', gap: 14 }}>
         {lista.length === 0 && (
           <div style={{ textAlign: 'center', padding: '60px 20px', fontFamily: 'var(--font-mono)', color: 'var(--gray-500)' }}>
-            🏴 Niente da fare qui. Bel lavoro.
+            Niente da fare qui. Bel lavoro.
           </div>
         )}
 
@@ -159,7 +160,7 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
           return (
             <div key={s.id} style={{
               background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
-              borderRadius: 10, padding: 14,
+              borderRadius: 8, padding: 14,
             }}>
               {/* Testata spot */}
               <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
@@ -169,21 +170,21 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
                 }}>
                   {s.cover
                     ? <img src={s.cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    : <span style={{ fontSize: 22 }}>{tipo?.emoji ?? '🏴'}</span>}
+                    : <MapIcon name={s.type} size={22} />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 15, color: 'var(--bone)' }}>{s.name}</div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>
-                    {tipo?.emoji} {tipo?.label} · {s.city ?? 'senza città'}
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', marginTop: 2 }}>
+                    {tipo?.label} · {s.city ?? 'senza città'}
                   </div>
                   <a href={`/map/spot/${s.slug}`} target="_blank" rel="noopener noreferrer"
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--orange)' }}>
+                    style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)' }}>
                     vedi pagina →
                   </a>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-end', fontFamily: 'var(--font-mono)', fontSize: 10 }}>
-                  <span style={{ color: descOk(s) ? '#00c851' : '#ffce4d' }}>{descOk(s) ? '✓ testo' : '○ testo'}</span>
-                  <span style={{ color: videoOk(s) ? '#00c851' : 'var(--gray-600)' }}>{videoOk(s) ? '✓ video' : '○ video'}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-end', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+                  <span style={{ color: descOk(s) ? '#00c851' : '#ffce4d' }}>{descOk(s) ? 'testo ok' : 'testo da scrivere'}</span>
+                  <span style={{ color: videoOk(s) ? '#00c851' : 'var(--gray-600)' }}>{videoOk(s) ? 'video ok' : 'senza video'}</span>
                 </div>
               </div>
 
@@ -191,7 +192,7 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
               {s.streetViewCover && <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', margin: '0 0 12px' }}>
                 Copertina da Street View. <a href={`/map/spot/${s.slug}`} style={{ color: 'inherit' }}>Aggiungi una foto dal posto</a>
               </p>}
-              <label style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <label style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', }}>
                 Descrizione — com&apos;è lo spot, il fondo, cosa ci puoi fare
               </label>
               <textarea
@@ -201,12 +202,12 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
                 placeholder="Es. Gradoni in marmo lisci, 4 scalini con rincorsa lunga. Fondo perfetto, security assente la domenica."
                 style={{ ...inp, resize: 'vertical', marginTop: 4 }}
               />
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: len >= MIN_DESC ? '#00c851' : '#ffce4d', marginTop: 2, marginBottom: 10 }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: len >= MIN_DESC ? '#00c851' : '#ffce4d', marginTop: 2, marginBottom: 10 }}>
                 {len}/500 {len < MIN_DESC && `— servono almeno ${MIN_DESC} caratteri perché la pagina abbia peso`}
               </div>
 
               {/* Video */}
-              <label style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <label style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-500)', }}>
                 Video YouTube girato qui
               </label>
               <input
@@ -218,7 +219,7 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
               />
 
               {errors[s.id] && (
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#ff4444', marginBottom: 8 }}>⚠ {errors[s.id]}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#ff4444', marginBottom: 8 }}>{errors[s.id]}</div>
               )}
 
               <button
@@ -228,10 +229,10 @@ export default function ArricchisciClient({ initialSpots }: { initialSpots: Spot
                   width: '100%', padding: '10px', borderRadius: 6, border: 'none',
                   background: saved[s.id] ? 'rgba(0,200,81,0.2)' : 'var(--orange)',
                   color: saved[s.id] ? '#00c851' : '#000',
-                  fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700,
+                  fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600,
                   cursor: isSaving ? 'default' : 'pointer', opacity: isSaving ? 0.6 : 1,
                 }}>
-                {isSaving ? '⏳ Salvo...' : saved[s.id] ? '✓ Salvato' : '💾 Salva'}
+                {isSaving ? 'Salvo...' : saved[s.id] ? 'Salvato' : 'Salva'}
               </button>
             </div>
           );

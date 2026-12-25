@@ -1,5 +1,6 @@
 'use client';
 
+import MapIcon from '@/components/MapIcon';
 import { useLanguage } from '@/components/LanguageProvider';
 
 import { useState, useRef, useEffect } from 'react';
@@ -173,17 +174,17 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
     width: '100%', boxSizing: 'border-box',
     background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
     borderRadius: 4, color: 'var(--bone)', fontFamily: 'var(--font-mono)',
-    fontSize: 16, padding: '10px 12px', outline: 'none',
+    fontSize: 16, padding: '10px 12px', 
   };
   const lbl: React.CSSProperties = {
     fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)',
-    textTransform: 'uppercase', letterSpacing: 0, display: 'block', marginBottom: 5,
+    letterSpacing: 0, display: 'block', marginBottom: 5,
   };
 
   return (
     <>
       {/* Overlay */}
-      <div onClick={handleClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 99, backdropFilter: 'none' }} />
+      <div onClick={handleClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 99, }} />
 
       {/* Modal */}
       <div ref={dialogRef} className="cm-auth-dialog" role="dialog" aria-modal="true" aria-label={text("Accedi a Chrispy Maps", "Sign in to Chrispy Maps")} style={{
@@ -201,7 +202,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
             Chrispy Maps
           </div>
-          <button onClick={handleClose} aria-label={text("Chiudi accesso", "Close sign-in")} className="btn-ghost" style={{ fontSize: 20 }}>✕</button>
+          <button onClick={handleClose} aria-label={text("Chiudi accesso", "Close sign-in")} className="btn-ghost" style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>
 
         {resendMessage && <p role="status" style={{ padding: '12px 20px' }}>{resendMessage}</p>}
@@ -209,9 +210,8 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
         {newsletterMessage && <p role="status" style={{padding:'12px 20px',lineHeight:1.5}}>{newsletterMessage}</p>}
         {done === 'confirm_email' && (
           <div style={{ padding: '40px 24px', textAlign: 'center' }}>
-            <div style={{ fontSize: 52, marginBottom: 16 }}>📬</div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', marginBottom: 10 }}>
-              {text("CONTROLLA LA TUA EMAIL", "CHECK YOUR EMAIL")}
+              {text("Controlla la tua email", "Check your email")}
             </div>
             <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 24 }}>
               {text("Ti abbiamo inviato un link di conferma a", "We sent a confirmation link to")}<br />
@@ -249,7 +249,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                     padding: '14px 0', border: 'none', background: 'transparent',
                     color: tab === t ? 'var(--orange)' : 'var(--gray-400)',
                     borderBottom: `2px solid ${tab === t ? 'var(--orange)' : 'transparent'}`,
-                    cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em',
+                    cursor: 'pointer', 
                     transition: 'color 0.15s',
                   }}
                 >
@@ -262,12 +262,12 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
             {tab === 'accedi' && (
               <div style={{ display: 'grid', gap: 16 }}>
                 <div>
-                  <label style={lbl}>Email</label>
-                  <input type="email" style={inp} value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder={text("la-tua@email.com", "you@email.com")} onKeyDown={e => e.key === 'Enter' && handleSignIn()} />
+                  <label htmlFor="login-email" style={lbl}>Email</label>
+                  <input id="login-email" autoComplete="email" type="email" style={inp} value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder={text("la-tua@email.com", "you@email.com")} onKeyDown={e => e.key === 'Enter' && handleSignIn()} />
                 </div>
                 <div>
-                  <label style={lbl}>Password</label>
-                  <input type="password" style={inp} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && handleSignIn()} />
+                  <label htmlFor="login-password" style={lbl}>Password</label>
+                  <input id="login-password" autoComplete="current-password" type="password" style={inp} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && handleSignIn()} />
                 </div>
                 <div style={{ textAlign: 'right', marginTop: -8 }}>
                   <button
@@ -285,17 +285,17 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                     disabled={resetting}
                     style={{ background: 'none', border: 'none', color: 'var(--gray-500)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 14, padding: 0 }}
                   >
-                    {resetting ? '⏳...' : text("Ho dimenticato la password", "Forgot your password?")}
+                    {resetting ? '…' : text("Ho dimenticato la password", "Forgot your password?")}
                   </button>
                 </div>
                 {resetSent && (
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', background: 'rgba(0,200,81,0.08)', border: '1px solid rgba(0,200,81,0.2)', borderRadius: 4, padding: '8px 12px', textAlign: 'center' }}>
-                    {text("📬 Email inviata! Controlla la posta per il link di reset.", "📬 Email sent! Check your inbox for the reset link.")}
+                    {text("Email inviata! Controlla la posta per il link di reset.", "Email sent! Check your inbox for the reset link.")}
                   </div>
                 )}
                 {error && <Err msg={error} />}
                 <button onClick={handleSignIn} disabled={loading} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: loading ? 0.6 : 1 }}>
-                  {loading ? text("⏳ Accesso...", "⏳ Signing in...") : text("Accedi", "Sign in")}
+                  {loading ? text("Accesso...", "Signing in...") : text("Accedi", "Sign in")}
                 </button>
                 <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textAlign: 'center' }}>
                   {text("Non hai un account?", "No account yet?")}{' '}
@@ -375,7 +375,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                     >
                       <option value="">{text("Scegli la regione", "Choose a region")}</option>
                       {REGIONI_ITALIA.map(r => (
-                        <option key={r.label} value={r.label}>{r.emoji} {r.label}</option>
+                        <option key={r.label} value={r.label}>{r.label}</option>
                       ))}
                     </select>
                     <button
@@ -390,11 +390,11 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                         fontSize: 16,
                       }}
                     >
-                      {rilevando ? '…' : '📍'}
+                      {rilevando ? '…' : <MapIcon name="route" size={18} />}
                     </button>
                   </div>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', marginTop: 4, lineHeight: 1.5 }}>
-                    {text("La regione dove giri di solito, non dove ti trovi adesso. Il 📍 la suggerisce, puoi cambiarla.", "The region where you usually ride, which may differ from your current location. Tap 📍 for a suggestion, then change it if needed.")}
+                    {text("La regione dove giri di solito, non dove ti trovi adesso. Il pulsante la suggerisce, puoi cambiarla.", "The region where you usually ride, which may differ from your current location. Use the button for a suggestion, then change it if needed.")}
                   </div>
                 </div>}
 
@@ -415,7 +415,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
                 )}
                 {error && <Err msg={error} />}
                 <button onClick={handleSignUp} disabled={loading || usernameOk === false} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: (loading || usernameOk === false) ? 0.6 : 1 }}>
-                  {loading ? text("⏳ Registrazione...", "⏳ Creating account...") : text("Crea account", "Create account")}
+                  {loading ? text("Registrazione...", "Creating account...") : text("Crea account", "Create account")}
                 </button>
                 <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', textAlign: 'center', lineHeight: 1.6 }}>
                   {text('Creando l’account accetti le','By creating an account you accept the')}{' '}
@@ -441,7 +441,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
 function Err({ msg }: { msg: string }) {
   return (
     <div role="alert" style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff4444', background: 'rgba(255,50,50,0.08)', border: '1px solid rgba(255,50,50,0.2)', borderRadius: 4, padding: '8px 12px' }}>
-      ⚠ {msg}
+      {msg}
     </div>
   );
 }

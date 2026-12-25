@@ -34,12 +34,12 @@ export function checkPhoto(meta: PhotoMeta, pin: { lat: number; lon: number }): 
   };
 }
 
-export function photoCheckLabel(c: PhotoCheck): { icon: string; text: string; tone: 'ok' | 'warn' | 'neutral' } {
+export function photoCheckLabel(c: PhotoCheck): { text: string; tone: 'ok' | 'warn' | 'neutral' } {
   if (c.distance_m != null) {
-    if (c.distance_m <= PHOTO_NEAR_M) return { icon: '📍', text: `Scattata qui (${c.distance_m} m)`, tone: 'ok' };
+    if (c.distance_m <= PHOTO_NEAR_M) return { text: `Scattata qui (${c.distance_m} m)`, tone: 'ok' };
     const km = c.distance_m >= 1000 ? `${Math.round(c.distance_m / 1000)} km` : `${c.distance_m} m`;
-    return { icon: '⚠️', text: `Scattata a ${km} dal pin`, tone: 'warn' };
+    return { text: `Scattata a ${km} dal pin`, tone: 'warn' };
   }
-  if (!c.has_camera && !c.taken_at) return { icon: '🌐', text: 'Nessun dato fotocamera (screenshot o da internet?)', tone: 'warn' };
-  return { icon: '📷', text: 'Posizione tolta dal telefono', tone: 'neutral' };
+  if (!c.has_camera && !c.taken_at) return { text: 'Nessun dato fotocamera (screenshot o da internet?)', tone: 'warn' };
+  return { text: 'Posizione tolta dal telefono', tone: 'neutral' };
 }
