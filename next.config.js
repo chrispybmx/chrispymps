@@ -69,9 +69,9 @@ const nextConfig = {
       source: '/:path((?!api/|newsletter/|auth/|sw\\.js|register-sw\\.js|google[0-9a-f]+\\.html|[0-9a-f]{32}\\.txt).*)',
       has: [{ type: 'host', value: new URL(url).host }],
       destination: `${site.url}/:path`,
-      // Temporaneo (307): i browser ricordano un redirect permanente anche dopo
-      // averlo tolto. Passare a true quando login ed email sono provati.
-      permanent: false,
+      // Permanente (308, per Google vale come 301): serve al cambio di indirizzo
+      // in Search Console. Login e recupero password provati il 26/12/2026.
+      permanent: true,
     }));
     // Redirect /map rimosso — il rewrite / → /map è sufficiente.
     // Mantenere entrambi creava una redirect chain inutile.

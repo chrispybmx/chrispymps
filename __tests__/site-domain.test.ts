@@ -21,7 +21,7 @@ describe('un solo dominio', () => {
     const [redirect] = await nextConfig.redirects();
     expect(redirect.has).toEqual([{ type: 'host', value: 'maps.chrispybmx.com' }]);
     expect(redirect.destination).toBe('https://lokalsmaps.com/:path');
-    expect(redirect.permanent).toBe(false);
+    expect(redirect.permanent).toBe(true);
   });
 });
 
