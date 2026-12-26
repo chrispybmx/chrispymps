@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
 const engines=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const origin=process.env.CHECK_ORIGIN||'https://maps.chrispybmx.com';
+const origin=process.env.CHECK_ORIGIN||'https://lokalsmaps.com';
 const engine=process.env.BROWSER_ENGINE||'chromium';
 const browser=await engines[engine].launch({headless:true,...(engine==='chromium'&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 try {

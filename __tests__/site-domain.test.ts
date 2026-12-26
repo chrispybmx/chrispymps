@@ -15,6 +15,12 @@ describe('un solo dominio', () => {
     expect(site.previousUrls).not.toContain(site.url);
     expect(await nextConfig.redirects()).toHaveLength(site.previousUrls.length);
   });
+  it('il vecchio indirizzo porta al nuovo, tranne API, email inviate e login', async () => {
+    const [redirect] = await nextConfig.redirects();
+    expect(redirect.has).toEqual([{ type: 'host', value: 'maps.chrispybmx.com' }]);
+    expect(redirect.destination).toBe('https://lokalsmaps.com/:path');
+    expect(redirect.permanent).toBe(false);
+  });
 });
 
 describe('titoli e descrizioni per la ricerca', () => {

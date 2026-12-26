@@ -56,7 +56,7 @@ const nextConfig = {
   async rewrites() {
     return [
       // La home "/" serve il contenuto di "/map" senza redirect visibile —
-      // così l'URL in barra rimane maps.chrispybmx.com (niente /map superfluo)
+      // così l'URL in barra rimane quello del dominio (niente /map superfluo)
       { source: '/', destination: '/map' },
     ];
   },
@@ -69,7 +69,9 @@ const nextConfig = {
       source: '/:path((?!api/|newsletter/|auth/|sw\\.js|register-sw\\.js|google[0-9a-f]+\\.html|[0-9a-f]{32}\\.txt).*)',
       has: [{ type: 'host', value: new URL(url).host }],
       destination: `${site.url}/:path`,
-      permanent: true,
+      // Temporaneo (307): i browser ricordano un redirect permanente anche dopo
+      // averlo tolto. Passare a true quando login ed email sono provati.
+      permanent: false,
     }));
     // Redirect /map rimosso — il rewrite / → /map è sufficiente.
     // Mantenere entrambi creava una redirect chain inutile.

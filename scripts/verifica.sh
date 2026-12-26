@@ -17,7 +17,7 @@
 #
 # USO
 #   ./scripts/verifica.sh                          → contro il server locale
-#   ./scripts/verifica.sh https://maps.chrispybmx.com → contro la produzione
+#   ./scripts/verifica.sh https://lokalsmaps.com → contro la produzione
 #
 # Esce con codice 1 se qualcosa non va. Se esce 0, si puo' pubblicare.
 #

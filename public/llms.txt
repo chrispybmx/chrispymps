@@ -6,9 +6,9 @@ Si può consultare la mappa senza un account. Le schede pubbliche mostrano i dat
 
 ## Esplorare
 
-- [Mappa](https://maps.chrispybmx.com/): cerca una città o uno spot e consulta i marker.
-- [Scopri spot](https://maps.chrispybmx.com/scopri): elenco fotografico, ricerca per nome, città o rider, filtri per categoria e paese.
-- [Sitemap](https://maps.chrispybmx.com/sitemap.xml): URL pubblici delle schede spot, delle città presenti e delle notizie pubblicate.
+- [Mappa](https://lokalsmaps.com/): cerca una città o uno spot e consulta i marker.
+- [Scopri spot](https://lokalsmaps.com/scopri): elenco fotografico, ricerca per nome, città o rider, filtri per categoria e paese.
+- [Sitemap](https://lokalsmaps.com/sitemap.xml): URL pubblici delle schede spot, delle città presenti e delle notizie pubblicate.
 
 ## Leggere una scheda
 
@@ -20,12 +20,12 @@ Le fotografie possono provenire dai rider o da Street View; la fonte è indicata
 
 ## Progetto e contributi
 
-- [Il progetto](https://maps.chrispybmx.com/map/about)
-- [Regole della community](https://maps.chrispybmx.com/regole)
-- [Termini d’uso](https://maps.chrispybmx.com/termini)
-- [Privacy](https://maps.chrispybmx.com/privacy)
-- [News](https://maps.chrispybmx.com/news)
-- [Aggiungi spot](https://maps.chrispybmx.com/?add=1): contributo con accesso utente.
+- [Il progetto](https://lokalsmaps.com/map/about)
+- [Regole della community](https://lokalsmaps.com/regole)
+- [Termini d’uso](https://lokalsmaps.com/termini)
+- [Privacy](https://lokalsmaps.com/privacy)
+- [News](https://lokalsmaps.com/news)
+- [Aggiungi spot](https://lokalsmaps.com/?add=1): contributo con accesso utente.
 
 ## English summary
 
