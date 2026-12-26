@@ -79,7 +79,8 @@ permalink: ai/antigravity/tasks/todo
 - [x] CONFLITTO ROUTING: `[id]` vs `[slug]` rompeva build Vercel (tsc non lo cattura) → PATCH/DELETE spostati in `[slug]/route.ts`, `next build` 171/171 ok (vedi lessons.md)
 - [x] PUSH → deploy live (8902992): endpoint /api/spots/[id] PATCH/DELETE attivo, auth 401 su token fasullo, 400 su id non-UUID
 - [ ] cleanup 4 contributi fantasma (distruttivo, opzionale) — `20260721_cleanup_orphan_photo_contributions.sql`, in attesa OK
-- [ ] Routine scraping eventi ogni 2 settimane — BLOCCATO SU FONTE. Schema pronto (scraped_at/source_aggregator/source_url), moderazione via token email pronta, cron Vercel da fare. MA: UCI dataride vuoto; worldrookietour WP REST espone solo post/page (no CPT eventi, no The Events Calendar) → solo scraping HTML fragile. Serve che Christian indichi le fonti reali che segue (FISE? federazioni? aggregatori) prima di scrivere lo scraper. Alternativa robusta: flusso semi-manuale (incolla link → parse → draft → approva)
+- [x] Scraper eventi settimanale (26/12/2026): `/api/internal/scrape-events`, lunedì alle 7 UTC da `vercel.json`. Fonti: UCI (API), FATBMX, freedombmx, European Series, Backyard + notizie TK Dirt, Jungle Merano, FCI. Eventi in attesa, email unica, si approvano da `/admin?tab=events`. Prova a vuoto: `npx tsx scripts/scrape-events-dry-run.ts`
+- [ ] Scraper eventi: `CRON_SECRET` su Vercel, deploy, primo giro vero
 - [ ] Verifica UI reale (opz.): loggarsi come owner e provare Modifica/Elimina dal vivo sulla pagina spot
 
 ## 2026-07-24 — Ottimizzazioni performance

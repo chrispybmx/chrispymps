@@ -75,6 +75,9 @@ interface AdminEvent {
   status: string;
   moderation_status?: string;
   submitted_by_username?: string | null;
+  source_aggregator?: string | null;
+  source_url?: string | null;
+  scraped_at?: string | null;
   spot_id?: string | null;
   spot?: { name: string; slug: string } | null;
 }
@@ -113,7 +116,8 @@ const EMPTY_EVENT: Omit<AdminEvent, 'id'> = {
  * Dopo, ordina per data crescente come prima.
  */
 function sortEventsByPriority(list: AdminEvent[]): AdminEvent[] {
-  return [...list].sort((a, b) => {
+  // Gli scartati dello scraper restano nel database solo per non farli tornare.
+  return list.filter(e => !(e.scraped_at && e.moderation_status === 'rejected')).sort((a, b) => {
     const aPending = a.moderation_status === 'pending' ? 1 : 0;
     const bPending = b.moderation_status === 'pending' ? 1 : 0;
     if (aPending !== bPending) return bPending - aPending;
@@ -406,6 +410,14 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
       showMsg(editingEvent.id ? 'Evento aggiornato.' : 'Evento creato.');
     } else { showMsg(json.error ?? 'Operazione non riuscita. Riprova.'); }
     setSavingEvent(false);
+  };
+
+  const decideEvent = async (id: string, action: 'approve' | 'reject') => {
+    const json = await sendJson('/api/admin/events', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action }) });
+    if (!json.ok) { showMsg(json.error ?? 'Errore'); return; }
+    setEvents(s => action === 'reject' ? s.filter(e => e.id !== id)
+      : s.map(e => e.id === id ? { ...e, status: 'published', moderation_status: 'published' } : e));
+    showMsg(action === 'approve' ? 'Evento pubblicato.' : 'Evento scartato.');
   };
 
   const deleteEvent = async (id: string, title: string) => {
@@ -978,6 +990,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
                     key={e.id} event={e}
                     onEdit={() => setEditingEvent({ ...e })}
                     onDelete={() => deleteEvent(e.id, e.title)}
+                    onDecide={action => decideEvent(e.id, action)}
                   />
                 ))
               )}
@@ -1330,17 +1343,18 @@ function EventForm({
   );
 }
 
-function EventRow({ event: e, onEdit, onDelete }: { event: AdminEvent; onEdit: () => void; onDelete: () => void }) {
+function EventRow({ event: e, onEdit, onDelete, onDecide }: { event: AdminEvent; onEdit: () => void; onDelete: () => void; onDecide: (action: 'approve' | 'reject') => void }) {
   const date = e.event_date ? formatEventRange(e) : '';
   const isPast = !!e.event_date && isEventPast(e, todayInRome());
   const isPending = e.moderation_status === 'pending';
+  const isFound = isPending && !!e.source_aggregator;
   return (
     <div style={{
       background: isPending ? 'rgba(255,170,0,0.06)' : 'var(--gray-800)',
       border: isPending ? '1px solid rgba(255,170,0,0.45)' : '1px solid var(--gray-700)',
-      borderRadius: 8, padding: '14px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 12,
+      borderRadius: 8, padding: '14px 16px', marginBottom: 10, display: 'flex', flexWrap: isFound ? 'wrap' : undefined, alignItems: 'center', gap: 12,
     }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: isFound ? '1 1 240px' : 1, minWidth: 0 }}>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 15, color: 'var(--bone)', marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {e.title}
         </div>
@@ -1357,10 +1371,12 @@ function EventRow({ event: e, onEdit, onDelete }: { event: AdminEvent; onEdit: (
               Da moderare{e.submitted_by_username ? ` · @${e.submitted_by_username}` : ''}
             </span>
           )}
+          {isFound && e.source_url && <a href={e.source_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--orange)' }}>Fonte</a>}
         </div>
       </div>
+      {isFound && <button onClick={() => onDecide('approve')} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: '#00c851', border: '1px solid #00c851', borderRadius: 4, color: '#000', padding: '6px 12px', cursor: 'pointer' }}>Pubblica</button>}
       <button onClick={onEdit} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid var(--gray-600)', borderRadius: 4, color: 'var(--bone)', padding: '6px 12px', cursor: 'pointer' }}>Modifica</button>
-      <button onClick={onDelete} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid rgba(255,50,50,0.4)', borderRadius: 4, color: '#ff4444', padding: '6px 12px', cursor: 'pointer' }}>Elimina</button>
+      <button onClick={isFound ? () => onDecide('reject') : onDelete} style={{ fontFamily: 'var(--font-mono)', fontSize: 12, background: 'transparent', border: '1px solid rgba(255,50,50,0.4)', borderRadius: 4, color: '#ff4444', padding: '6px 12px', cursor: 'pointer' }}>{isFound ? 'Scarta' : 'Elimina'}</button>
     </div>
   );
 }

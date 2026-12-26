@@ -250,6 +250,12 @@ export async function sendEventSubmissionNotification(params: {
   });
 }
 
+// ===== EMAIL ALL'ADMIN: riepilogo settimanale dello scraper eventi =====
+export async function sendEventsDigest(mail: { subject: string; html: string }): Promise<void> {
+  const { error } = await resend().emails.send({ from: FROM_EMAIL, to: APP_CONFIG.adminEmail, ...mail });
+  if (error) throw new Error('riepilogo eventi non inviato');
+}
+
 // ===== DECISIONI DI MODERAZIONE E SEGNALAZIONI =====
 const MAIL_STYLE = 'background:#0a0a0a;color:#f3ead8;font-family:Arial,sans-serif;margin:0;padding:20px;line-height:1.6;font-size:16px;';
 const CARD_STYLE = 'background:#1a1a1a;border:1px solid #3a3a3a;border-radius:4px;padding:24px;max-width:560px;margin:0 auto;';
