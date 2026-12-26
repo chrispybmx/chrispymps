@@ -3,7 +3,11 @@
    spot. Non salva mai le coordinate della foto: solo distanza, data e se c'e'
    una fotocamera nei metadati. Un aiuto a moderare, mai un blocco all'invio. */
 
-export interface PhotoMeta { lat?: number; lon?: number; takenAt?: string; camera?: string }
+export interface PhotoMeta {
+  lat?: number; lon?: number; takenAt?: string; camera?: string;
+  /** Ora dello scatto fatto dal pulsante del modulo: non arriva dalla foto. */
+  capturedAt?: string;
+}
 
 export interface PhotoCheck {
   has_gps:    boolean;
@@ -15,7 +19,7 @@ export interface PhotoCheck {
 /** Entro questa distanza la foto conta come "scattata qui". */
 export const PHOTO_NEAR_M = 300;
 
-function distanceM(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+export function distanceM(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const R = 6_371_000, rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;

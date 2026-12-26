@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     .order('created_at', { ascending: false })
     .limit(30);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('[notifications]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
 
   const unreadCount = (data ?? []).filter(n => !n.read).length;
   return NextResponse.json({ ok: true, data: data ?? [], unreadCount });
@@ -47,7 +47,7 @@ export async function PUT(req: NextRequest) {
     .eq('user_id', user.id)
     .eq('read', false);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('[notifications]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
 
   return NextResponse.json({ ok: true });
 }

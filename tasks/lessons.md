@@ -684,3 +684,10 @@ iNaturalist). Christian l'ha bocciato: arrivano tante foto scadenti e lui lo ved
 giorno dalla coda. Pattern: le idee prese da altri servizi vanno pesate sulla qualita'
 reale dei contributi di questa community, che conosce solo lui. Prima di proporre di
 togliere un controllo umano, chiedere com'e' la coda oggi.
+
+## Segni sulla mappa: far scegliere a occhio
+Tre giri a vuoto sul segno dello spot toccato (pin al posto del puntino, colori invertiti, nero).
+**Regola:** toccare un segno non ne cambia icona né colore, lo ingrandisce soltanto. Per scelte di puro gusto, dopo il primo "non mi piace" mostrare le varianti affiancate sulla mappa vera, non un altro tentativo.
+
+## 26/12/2026 · Cambiare lo stile di un comando significa cambiare anche ciò che apre
+La barra di ricerca era diventata di vetro, ma toccandola usciva ancora la vecchia schermata nera. Quando si rifà un comando, provare e rifare anche lo stato aperto, attivo e vuoto. La simmetria va guardata a occhio, non solo misurata: colonne uguali con pesi diversi sembrano storte.

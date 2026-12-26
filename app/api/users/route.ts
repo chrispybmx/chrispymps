@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     .ilike('username', `%${qSafe}%`)
     .limit(6);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('[users]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
   if (!profiles || profiles.length === 0) return NextResponse.json({ ok: true, data: [] });
 
   /* Per ogni profilo recupera il conteggio degli spot approvati */

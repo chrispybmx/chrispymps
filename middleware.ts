@@ -19,6 +19,13 @@ const isDev = process.env.NODE_ENV !== 'production';
 // In produzione, script-src usa 'nonce-<random>' al posto di 'unsafe-inline'.
 // Next.js App Router legge il nonce dall'header x-nonce e lo applica
 // automaticamente ai suoi script inline (RSC payload, hydration, ecc.).
+const SUPABASE_CONNECT = (() => {
+  try {
+    const { origin, host } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    return `${origin} wss://${host}`;
+  } catch { return 'https://*.supabase.co wss://*.supabase.co'; }
+})();
+
 function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
@@ -26,13 +33,14 @@ function buildCsp(nonce: string): string {
     // unsafe-eval solo in dev (React Fast Refresh)
     `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''}`,
     // Leaflet e Tailwind usano stili inline — unsafe-inline necessario per style-src
-    "style-src 'self' 'unsafe-inline' fonts.googleapis.com",
-    // Font Google + locali
-    "font-src 'self' fonts.gstatic.com",
-    // Immagini: Supabase storage, tile mappa (CartoDB + OSM), eventi worldwide hotlink + dati inline
-    "img-src 'self' data: blob: https: *.supabase.co *.supabase.in *.basemaps.cartocdn.com tile.openstreetmap.org *.tile.openstreetmap.org unpkg.com",
-    // Connessioni API: Supabase, Nominatim OSM
-    "connect-src 'self' *.supabase.co *.supabase.in nominatim.openstreetmap.org wss://*.supabase.co tiles.stadiamaps.com",
+    "style-src 'self' 'unsafe-inline'",
+    // Font serviti da noi (next/font)
+    "font-src 'self'",
+    // Immagini da ogni sito https: locandine di eventi e articoli stanno ovunque
+    "img-src 'self' data: blob: https:",
+    // Dati: solo il nostro progetto Supabase. Con *.supabase.co uno script ostile
+    // potrebbe spedire dati al progetto di chiunque.
+    `connect-src 'self' ${SUPABASE_CONNECT}`,
     // Worker per Leaflet
     // Worker: 'self' serve al service worker (/sw.js). Con il solo blob: la
     // registrazione veniva bloccata dal CSP e la PWA non ha mai avuto cache
@@ -46,6 +54,8 @@ function buildCsp(nonce: string): string {
     "base-uri 'self'",
     // Form solo verso se stesso
     "form-action 'self'",
+    // Nessuno puo' mettere il sito dentro un riquadro
+    "frame-ancestors 'none'",
   ].join('; ');
 }
 
@@ -283,10 +293,10 @@ export const config = {
     // Pagine: CSP nonce-based (esclude file statici e immagini ottimizzate)
     {
       source: '/((?!_next/static|_next/image|favicon\\.ico|icons/|manifest\\.json|sw\\.js|register-sw\\.js|robots\\.txt|sitemap|opengraph-image|llms\\.txt|offline).*)',
-      // Il middleware non gira su prefetch (migliora performance)
+      // Salta i prefetch interni di Next (solo dati). Quelli del browser no: la
+      // pagina precaricata e' quella che poi si apre, e resterebbe senza CSP.
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
     },
     // API: rate limiting + admin auth

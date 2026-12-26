@@ -15,7 +15,7 @@ export async function GET() {
 
     if (error) {
       console.error('[api/news] Supabase error:', error.message);
-      return NextResponse.json({ ok: false, error: error.message, data: [] }, { status: 500 });
+      return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.', data: [] }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true, data: data ?? [] });

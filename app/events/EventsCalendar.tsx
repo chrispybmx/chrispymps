@@ -9,6 +9,7 @@ import { addDays, daysBetween, eventDay, eventLastDay, eventTime, formatDay, for
 import { EVENT_DISCIPLINES, EVENT_LEVELS } from '@/lib/events';
 import { distanceKm } from '@/lib/nearby-radar';
 import styles from './events.module.css';
+import { miniatura } from '@/lib/immagini';
 
 const EventsMap = dynamic(() => import('./EventsMap'), { ssr: false });
 
@@ -299,7 +300,7 @@ function EventCard({ event: e, past }: { event: CalendarEvent; past: boolean }) 
         </div>
       </div>
       {/* Molte locandine stanno su siti esterni: se spariscono, sparisce anche il riquadro. */}
-      {e.cover_url && !brokenCover && <img className={styles.poster} src={e.cover_url} alt={`Locandina di ${e.title}`} loading="lazy" onError={() => setBrokenCover(true)} />}
+      {e.cover_url && !brokenCover && <img className={styles.poster} src={miniatura(e.cover_url, 800)} alt={`Locandina di ${e.title}`} loading="lazy" onError={() => setBrokenCover(true)} />}
     </article>
   );
 }

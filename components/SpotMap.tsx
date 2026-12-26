@@ -5,8 +5,8 @@ import type { SpotMapPin, SpotType } from '@/lib/types';
 import { TIPI_SPOT, APP_CONFIG, PALETTE } from '@/lib/constants';
 import { getFreshness, needsConfirmation } from '@/lib/freshness';
 import 'leaflet/dist/leaflet.css';
-import { spotSymbol } from '@/lib/spot-symbols';
-import { computeGridClusters } from '@/lib/cluster-spots';
+import { groupSign, nearestSign, spotSign, SYMBOL_ZOOM, TOUCH, type MapSign } from '@/lib/map-pins';
+import { groupSpots } from '@/lib/cluster-spots';
 import { hoverPreview } from '@/lib/hover-preview';
 import { coreBounds } from '@/lib/core-bounds';
 import type { MapView } from '@/lib/explore-state';
@@ -14,9 +14,6 @@ import { useLanguage } from '@/components/LanguageProvider';
 import { CARTO_CREDIT, OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 let L: typeof import('leaflet') | null = null;
-
-/* Zoom sotto il quale mostriamo i cluster invece dei pin individuali. */
-const CLUSTER_ZOOM = 12;
 
 /** Ricordiamo noi che il permesso e' stato concesso almeno una volta: Safari
  *  non espone `geolocation` nel Permissions API, e senza questo flag i suoi
@@ -36,7 +33,6 @@ interface SpotMapProps {
   ipView?: MapView | null;
   onViewChanged?: (view: MapView) => void;
   selectedPin?:       SpotMapPin | null;
-  overlayOffsetPx?:   number;
   fitAllTrigger?:     number;
   // Radius search
   radiusMode?:   boolean;
@@ -51,6 +47,8 @@ interface SpotMapProps {
    *  all'istante, e l'utente non aveva modo di sapere perche'. */
   onLocateError?: (messaggio: string) => void;
   // Viewport bounds callback — emitted on moveend/zoomend
+  /** Elenco aperto sopra la mappa: quando cambia, la zona visibile si ricalcola. */
+  listOpen?: boolean;
   onBoundsChanged?: (bounds: { south: number; west: number; north: number; east: number }) => void;
   // Stile mappa
   darkMap?: boolean;
@@ -58,24 +56,15 @@ interface SpotMapProps {
   onUserLocated?: (pos: { lat: number; lon: number }) => void;
 }
 
-/* ── SVG pin individuale ── */
-/* Nero = spot, arancione = quello scelto, grigio = non piu' girabile. */
-const PIN = { w: 30, h: 37 }, PIN_SEL = { w: 40, h: 50 };
-/* Il segno e' piccolo, l'area da toccare no. */
-const TOUCH = 44;
-function pinSvg(type: SpotType, condition: string, isSelected = false): string {
-  const fill = isSelected ? '#ff6a00' : condition !== 'alive' ? '#77716a' : '#181715';
-  const ink = isSelected ? '#181715' : '#f6f3ee';
-  const size = isSelected ? PIN_SEL : PIN;
-  const edge = isSelected ? '#181715' : '#f6f3ee';
-  const status = condition !== 'alive' ? `<circle cx="32" cy="8" r="7" fill="#181715"/><path d="m29 5 6 6m0-6-6 6" stroke="#f6f3ee" stroke-width="2.2" stroke-linecap="round"/>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 40 50"><path d="M20 47.5 5.5 30A18 18 0 1 1 34.5 30Z" fill="${fill}" stroke="${edge}" stroke-width="1.8" stroke-linejoin="round"/><g transform="translate(8 7)" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="${spotSymbol(type)}"/></g>${status}</svg>`;
+/* Col mouse basta un'area piccola: quella grande aprirebbe l'anteprima del
+   vicino. Col dito restano 44 px. */
+const MOUSE_AREA = 26;
+const hasMouse = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const touchArea = () => (hasMouse() ? MOUSE_AREA : TOUCH);
+function signIcon(sign: MapSign) {
+  return L!.divIcon({ html: sign.html, className: sign.centered ? 'spot-dot' : 'spot-pin', iconSize: sign.size, iconAnchor: sign.anchor });
 }
-function pinIcon(type: SpotType, condition: string, isSelected = false) {
-  const size = isSelected ? PIN_SEL : PIN;
-  const w = Math.max(TOUCH, size.w), h = Math.max(TOUCH, size.h);
-  return L!.divIcon({ html: pinSvg(type, condition, isSelected), className: 'spot-pin', iconSize: [w, h], iconAnchor: [w / 2, h] });
-}
+const signOf = (pin: SpotMapPin, zoom: number, selected = false) => spotSign(pin.type, pin.condition, { selected, zoom, touch: touchArea() });
 
 /* ── Anteprima al passaggio del mouse ──
    Solo dove c'e' un mouse vero: col dito il tocco apre gia' la scheda. */
@@ -86,8 +75,8 @@ function nameMarker(marker: import('leaflet').Marker, label: string) {
 function spotMeta(spot: SpotMapPin): string {
   return [TIPI_SPOT[spot.type].label, spot.city && spot.city.charAt(0).toUpperCase() + spot.city.slice(1)].filter(Boolean).join(' · ');
 }
-function bindPreview(marker: import('leaflet').Marker, spots: SpotMapPin[], title: string, meta: string, height: number) {
-  if (!L || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+function bindPreview(marker: import('leaflet').Marker, spots: SpotMapPin[], title: string, meta: string, { rise, centered }: MapSign) {
+  if (!L || !hasMouse()) return;
   let preview: ReturnType<typeof hoverPreview> | null = null;
   const tooltip = L.tooltip({ className: 'cm-hover-tip', direction: 'top', opacity: 1 });
   marker.on('mouseover', (event) => {
@@ -95,23 +84,30 @@ function bindPreview(marker: import('leaflet').Marker, spots: SpotMapPin[], titl
     if (!map) return;
     preview ??= hoverPreview(spots, title, meta);
     /* Vicino al bordo alto la scheda uscirebbe dalla mappa: si apre sotto. */
-    const below = map.latLngToContainerPoint(marker.getLatLng()).y - height < 250;
-    const isPin = spots.length === 1;
+    const below = map.latLngToContainerPoint(marker.getLatLng()).y - rise < 250;
     tooltip.options.direction = below ? 'bottom' : 'top';
-    tooltip.options.offset = L!.point(0, below ? (isPin ? 6 : height + 4) : -height - 4);
+    tooltip.options.offset = L!.point(0, below ? (centered ? rise + 4 : 6) : -rise - 4);
     tooltip.setContent(preview.root).setLatLng(marker.getLatLng()).addTo(map);
     void preview.load();
   });
   marker.on('mouseout click remove', () => { tooltip.remove(); });
 }
 
-/* ── Clustering geografico a griglia adattiva allo zoom ──
-   Celle più piccole = cluster più granulari e precisi. */
+/** Su telefono ricerca e filtri galleggiano sulla mappa: gli spot restano sotto. */
+const searchRow = () => 56;
+/* Da computer l'elenco galleggia sulla mappa: quanti px copre da sinistra. Zero se chiuso o su telefono. */
+const coveredLeft = () => {
+  const panel = document.querySelector<HTMLElement>('.map-panel-wrap');
+  return panel ? panel.offsetLeft + panel.offsetWidth : 0;
+};
+/* Centro da dare alla mappa perché il punto cada in mezzo alla parte scoperta. */
+const visibleCenter = (map: import('leaflet').Map, lat: number, lon: number, zoom: number) =>
+  map.unproject(map.project([lat, lon], zoom).subtract([coveredLeft() / 2, 0]), zoom);
 
 export default function SpotMap({
   spots, filterType, filterRegionBbox, searchQuery, onSpotClick, onAddSpotAt, flyTarget,
-  initialView, ipView, onViewChanged, selectedPin, overlayOffsetPx = 160, fitAllTrigger, radiusMode, radiusCenter, radiusKm, onMapClick,
-  locateTrigger, onLocatingChange, onLocateError, onBoundsChanged, darkMap: darkMapProp, onUserLocated,
+  initialView, ipView, onViewChanged, selectedPin, fitAllTrigger, radiusMode, radiusCenter, radiusKm, onMapClick,
+  locateTrigger, onLocatingChange, onLocateError, onBoundsChanged, listOpen, darkMap: darkMapProp, onUserLocated,
 }: SpotMapProps) {
   const { text } = useLanguage();
   const textRef = useRef(text);
@@ -130,10 +126,12 @@ export default function SpotMap({
   const onMapClickRef      = useRef(onMapClick);
   const onSpotClickRef     = useRef(onSpotClick);
   const onBoundsChangedRef = useRef(onBoundsChanged);
+  const emitBoundsRef = useRef<(() => void) | null>(null);
   const onViewChangedRef = useRef(onViewChanged);
   onViewChangedRef.current = onViewChanged;
   /* Memoization: refs dichiarati qui ma inizializzati dopo filtered/clusters */
   const pinMarkersRef    = useRef<Map<string, import('leaflet').Marker>>(new Map());
+  const signsRef         = useRef<{ marker: import('leaflet').Marker; sign: MapSign; open: () => void }[]>([]);
   const prevSelIdRef     = useRef<string | null>(null);
   const filteredRef      = useRef<SpotMapPin[]>([]);
   const selPinRef        = useRef<SpotMapPin | null>(null);
@@ -173,8 +171,8 @@ export default function SpotMap({
     return true;
   }), [spots, filterType, filterRegionBbox, searchQuery]);
 
-  /* Clusters calcolati in base al zoom corrente — la griglia adattiva gestisce 500+ spot */
-  const clusters = useMemo(() => computeGridClusters(filtered, zoom), [filtered, zoom]);
+  /* Gruppi per vicinanza sullo schermo allo zoom corrente */
+  const clusters = useMemo(() => groupSpots(filtered, zoom), [filtered, zoom]);
 
   // Sincronizza ref mutabili col valore corrente del render (dopo filtered/clusters)
   filteredRef.current = filtered;
@@ -213,11 +211,11 @@ export default function SpotMap({
           ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
           : OSM_TILES,
         isDark
-          ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19, noWrap: true, className: 'osm-tiles' }
+          ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19, noWrap: true }
           : { attribution: OSM_CREDIT, maxZoom: 19, noWrap: true, className: 'osm-tiles' }
       ).addTo(map);
 
-      zoomControlRef.current = L.control.zoom({ position: 'topleft', zoomInTitle: textRef.current('Ingrandisci', 'Zoom in'), zoomOutTitle: textRef.current('Riduci', 'Zoom out') }).addTo(map);
+      zoomControlRef.current = L.control.zoom({ position: 'bottomright', zoomInTitle: textRef.current('Ingrandisci', 'Zoom in'), zoomOutTitle: textRef.current('Riduci', 'Zoom out') }).addTo(map);
       markersRef.current  = L.layerGroup().addTo(map);
       mapInstance.current = map;
       setMapReady(true);
@@ -228,10 +226,11 @@ export default function SpotMap({
         const center = map.getCenter();
         onViewChangedRef.current?.({lat:center.lat, lon:center.lng, zoom:map.getZoom()});
         onBoundsChangedRef.current?.({
-          south: b.getSouth(), west: b.getWest(),
+          south: b.getSouth(), west: map.containerPointToLatLng([coveredLeft(), 0]).lng,
           north: b.getNorth(), east: b.getEast(),
         });
       };
+      emitBoundsRef.current = emitBounds;
       map.on('zoomend', () => { setZoom(map.getZoom()); emitBounds(); });
       map.on('moveend', emitBounds);
 
@@ -240,8 +239,7 @@ export default function SpotMap({
          marchiamo hasInitialFit: appena gli spot sono caricati, l'auto-fit
          data-driven (più sotto) inquadra DOVE SONO gli spot — oggi Italia,
          domani il mondo — senza nulla di hardcoded.
-         paddingBottomRight bottom = overlayOffsetPx (= panelHeight/2) + handle. */
-      const handleH = overlayOffsetPx > 0 ? 64 : 0;
+         */
       const PLACEHOLDER_BOUNDS = L.latLngBounds([36.0, 6.0], [47.5, 19.0]);
       if (initialView) {
         hasInitialFit.current = true;
@@ -253,13 +251,12 @@ export default function SpotMap({
            Se poi arriva la posizione precisa (sotto), la sostituisce. */
         hasInitialFit.current = true;
         ipFitPending.current = true;
-        map.setView([ipView.lat, ipView.lon], ipView.zoom, {animate:false});
-        map.panBy([0, overlayOffsetPx], { animate: false });
+        map.setView(visibleCenter(map, ipView.lat, ipView.lon, ipView.zoom), ipView.zoom, {animate:false});
         setZoom(ipView.zoom);
         emitBounds();
       } else map.fitBounds(PLACEHOLDER_BOUNDS, {
-        paddingTopLeft:     [20, 10],
-        paddingBottomRight: [20, overlayOffsetPx + handleH],
+        paddingTopLeft:     [20 + coveredLeft(), 10 + searchRow()],
+        paddingBottomRight: [20, 10],
         maxZoom: 7,
         animate: false,
       });
@@ -304,8 +301,7 @@ export default function SpotMap({
             /* Zoom 11 = la zona intorno a te; poi offsettiamo verso il basso
                di metà altezza pannello così il centro cade nell'area visibile */
             const LOCAL_ZOOM = 11;
-            mapInstance.current.setView([latitude, longitude], LOCAL_ZOOM, { animate: false });
-            mapInstance.current.panBy([0, overlayOffsetPx], { animate: false });
+            mapInstance.current.setView(visibleCenter(mapInstance.current, latitude, longitude, LOCAL_ZOOM), LOCAL_ZOOM, { animate: false });
             hasInitialFit.current = true;
             ipFitPending.current = false;
 
@@ -362,7 +358,7 @@ export default function SpotMap({
   useEffect(() => {
     if (!mapReady || !mapInstance.current || !L) return;
     zoomControlRef.current?.remove();
-    zoomControlRef.current = L.control.zoom({ position: 'topleft', zoomInTitle: text('Ingrandisci', 'Zoom in'), zoomOutTitle: text('Riduci', 'Zoom out') }).addTo(mapInstance.current);
+    zoomControlRef.current = L.control.zoom({ position: 'bottomright', zoomInTitle: text('Ingrandisci', 'Zoom in'), zoomOutTitle: text('Riduci', 'Zoom out') }).addTo(mapInstance.current);
     userMarkerRef.current?.setTooltipContent(text('Sei qui', 'You are here'));
   }, [mapReady, text]);
 
@@ -373,48 +369,39 @@ export default function SpotMap({
     if (!mapInstance.current || !markersRef.current || !L) return;
     markersRef.current.clearLayers();
     pinMarkersRef.current.clear();
+    signsRef.current = [];
+    const openNearest = (marker: import('leaflet').Marker, sign: MapSign, open: () => void) => {
+      signsRef.current.push({ marker, sign, open });
+      marker.on('click', (event) => {
+        const map = mapInstance.current, source = event.originalEvent as MouseEvent | undefined;
+        if (!map || source?.clientX == null) { open(); return; } // da tastiera
+        nearestSign(map.mouseEventToContainerPoint(source), signsRef.current.map(s => {
+          const at = map.latLngToContainerPoint(s.marker.getLatLng());
+          return { item: s.open, x: at.x, y: s.sign.centered ? at.y : at.y - s.sign.rise * 0.6 };
+        }), open)();
+      });
+    };
 
-    if (zoom < CLUSTER_ZOOM) {
-      /* ── CLUSTER VIEW: un cerchio per città ── */
+    if (zoom < SYMBOL_ZOOM) {
+      /* ── DA LONTANO: puntini, e un numero solo dove si coprirebbero ── */
       clusters.forEach((c) => {
         if (!L || !markersRef.current) return;
 
         /* Numero nel cerchio = gruppo. Uno spot solo e' gia' il suo pin. */
         const single = c.count === 1 ? c.spots[0] : null;
-        const radius = Math.min(12 + Math.sqrt(c.count), 17);
-        const fontSize = 13;
-        const html = `<div style="
-          width:${radius * 2}px; height:${radius * 2}px;
-          box-sizing: border-box;
-          background: #181715;
-          border: 1.5px solid #f6f3ee;
-          border-radius: 50%;
-          display:flex; align-items:center; justify-content:center;
-          font-family:system-ui,sans-serif;
-          font-size:${fontSize}px;
-          color:#f6f3ee; font-weight:600;
-          box-shadow: none;
-          cursor: pointer;
-        ">${c.count}</div>`;
-
         const isSel = !!single && selPinRef.current?.id === single.id;
-        const icon = single ? pinIcon(single.type, single.condition, isSel) : L!.divIcon({
-          html,
-          className: 'spot-cluster',
-          iconSize:  [TOUCH, TOUCH],
-          iconAnchor:[TOUCH / 2, TOUCH / 2],
-        });
+        const sign = single ? signOf(single, zoom, isSel) : groupSign(c.count, touchArea());
 
-        const marker = L!.marker([c.lat, c.lon], { icon, zIndexOffset: isSel ? 1500 : 0 });
+        const marker = L!.marker([c.lat, c.lon], { icon: signIcon(sign), zIndexOffset: isSel ? 1500 : 0 });
         if (single) pinMarkersRef.current.set(single.id, marker); // per Effect 2
         nameMarker(marker, single ? `${single.name}, ${TIPI_SPOT[single.type].label}` : text(`${c.count} spot, ingrandisci la zona`, `${c.count} spots, zoom into this area`));
         const cityName = c.city ? c.city.charAt(0).toUpperCase() + c.city.slice(1) : null;
 
         bindPreview(marker, c.spots, single ? single.name : cityName ?? `${c.count} spot`,
           single ? spotMeta(single) : cityName ? text(`${c.count} spot, clicca per vederli`, `${c.count} spots, click to see them`) : text('Clicca per vederli', 'Click to see them'),
-          single ? PIN.h : radius);
+          sign);
 
-        marker.on('click', () => {
+        openNearest(marker, sign, () => {
           if (!mapInstance.current || !L) return;
 
           if (c.count === 1) {
@@ -423,10 +410,9 @@ export default function SpotMap({
           } else {
             /* Multi-spot → flyToBounds cinematico, stesso comportamento su mobile e desktop */
             const bounds    = L!.latLngBounds(c.spots.map(s => [s.lat, s.lon] as [number, number]));
-            const padBottom = overlayOffsetPx * 2 + 20;
             mapInstance.current.flyToBounds(bounds, {
-              paddingTopLeft:     [24, 24],
-              paddingBottomRight: [24, padBottom],
+              paddingTopLeft:     [24 + coveredLeft(), 24 + searchRow()],
+              paddingBottomRight: [24, 24],
               maxZoom: 16,
               duration: 0.45,
             });
@@ -437,18 +423,18 @@ export default function SpotMap({
       });
 
     } else {
-      /* ── PIN VIEW: pin individuali ── */
+      /* ── DA VICINO: un pin per spot ── */
       filtered.forEach((pin) => {
         if (!L || !markersRef.current) return;
 
         // Usa selPinRef (sempre aggiornato) per rendere l'icona corretta
         const isSel = selPinRef.current?.id === pin.id;
-        const icon  = pinIcon(pin.type, pin.condition, isSel);
-        const marker = L!.marker([pin.lat, pin.lon], { icon, zIndexOffset: isSel ? 1500 : 0 });
+        const sign  = signOf(pin, zoom, isSel);
+        const marker = L!.marker([pin.lat, pin.lon], { icon: signIcon(sign), zIndexOffset: isSel ? 1500 : 0 });
         nameMarker(marker, `${pin.name}, ${TIPI_SPOT[pin.type].label}`);
         // Un unico percorso per marker e lista: seleziona l’anteprima esistente.
-        marker.on('click', () => onSpotClickRef.current(pin));
-        bindPreview(marker, [pin], pin.name, spotMeta(pin), isSel ? PIN_SEL.h : PIN.h);
+        openNearest(marker, sign, () => onSpotClickRef.current(pin));
+        bindPreview(marker, [pin], pin.name, spotMeta(pin), sign);
 
         markersRef.current!.addLayer(marker);
         pinMarkersRef.current.set(pin.id, marker); // salva ref per Effect 2
@@ -468,10 +454,9 @@ export default function SpotMap({
     const core = !hasInitialFit.current ? coreBounds(filtered) : null;
     if (core && mapInstance.current && L) {
       const bounds  = L.latLngBounds(core);
-      const padBot  = overlayOffsetPx * 2 + 32;
       mapInstance.current.fitBounds(bounds, {
-        paddingTopLeft:     [32, 32],
-        paddingBottomRight: [32, padBot],
+        paddingTopLeft:     [32 + coveredLeft(), 32 + searchRow()],
+        paddingBottomRight: [32, 32],
         maxZoom: 15,
         animate: false,   // primo render: nessuna animazione
       });
@@ -494,8 +479,7 @@ export default function SpotMap({
       if (marker) {
         const pin = filteredRef.current.find(s => s.id === prevSelId);
         if (pin) {
-          const icon = pinIcon(pin.type, pin.condition);
-          marker.setIcon(icon); marker.setZIndexOffset(0);
+          marker.setIcon(signIcon(signOf(pin, zoom))); marker.setZIndexOffset(0);
         }
       }
     }
@@ -504,8 +488,7 @@ export default function SpotMap({
     if (selectedPin) {
       const marker = pinMarkersRef.current.get(selectedPin.id);
       if (marker) {
-        const icon = pinIcon(selectedPin.type, selectedPin.condition, true);
-        marker.setIcon(icon); marker.setZIndexOffset(1500);
+        marker.setIcon(signIcon(signOf(selectedPin, zoom, true))); marker.setZIndexOffset(1500);
       }
     }
 
@@ -513,7 +496,9 @@ export default function SpotMap({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPin, zoom]);
 
-  /* ── Fly-to: centrato nello spazio visibile sopra il pannello ── */
+  useEffect(() => { emitBoundsRef.current?.(); }, [listOpen]);
+
+  /* ── Fly-to: centrato sullo spot ── */
   useEffect(() => {
     if (!mapInstance.current || !flyTarget || !L) return;
     const map  = mapInstance.current;
@@ -521,30 +506,23 @@ export default function SpotMap({
     if (flyTarget.bounds) {
       const [south, west, north, east] = flyTarget.bounds;
       map.flyToBounds([[south, west], [north, east]], {
-        paddingTopLeft: [32, 48], paddingBottomRight: [32, overlayOffsetPx * 2 + 32],
+        paddingTopLeft: [32 + coveredLeft(), 48 + searchRow()], paddingBottomRight: [32, 32],
         maxZoom: 15, duration: .45,
         animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       });
       return;
     }
 
-    /* Calcola offset dinamico: panel_height / 2
-       Logica: proiettiamo il pin in pixel, poi AGGIUNGIAMO l'offset a Y (spostiamo
-       il "centro virtuale" più a sud). Leaflet centra la mappa su quel punto sud,
-       quindi il pin appare panel_height/2 px SOPRA il centro → al centro dello
-       spazio visibile sopra il pannello. Sottrarre (vecchio codice) faceva l'opposto.
-       overlayOffsetPx viene passato da MapClient come Math.round(panelHeight / 2),
-       quindi traccia l'altezza reale del pannello anche quando l'utente lo trascina. */
-    const offset = flyTarget.exact ? 0 : overlayOffsetPx + (flyTarget.lift ?? 0);
+    // Il centro scende di `lift` px: il pin sale e la scheda dello spot non lo copre.
+    const offset = flyTarget.exact ? 0 : flyTarget.lift ?? 0;
 
     // Stessa animazione su mobile e desktop — lenta abbastanza da
     // permettere di seguire visivamente il percorso verso lo spot
     const targetPoint  = map.project([flyTarget.lat, flyTarget.lon], zoom);
-    const offsetPoint  = targetPoint.add(L!.point(0, offset));
+    const offsetPoint  = targetPoint.add(L!.point(flyTarget.exact ? 0 : -coveredLeft() / 2, offset));
     const offsetLatLng = map.unproject(offsetPoint, zoom);
     map.flyTo(offsetLatLng, zoom, { duration: 0.45, animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, easeLinearity: 0.35 });
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- overlayOffsetPx changes on drag; re-flying mid-drag would be jarring
   }, [flyTarget, mapReady]);
 
   /* ── Refit quando cambiano i filtri (fitAllTrigger incrementa in MapClient) ── */
@@ -553,10 +531,7 @@ export default function SpotMap({
     const pins    = filteredRef.current;
     const hasRegion = !!filterRegionBboxRef.current;
     const hasSearch = !!searchQueryRef.current;
-    /* overlayOffsetPx = panelHeight / 2 → panelHeight = overlayOffsetPx * 2.
-       Usiamo il valore dinamico passato da MapClient invece della stima statica. */
-    const padBot = overlayOffsetPx * 2 + 32;
-    const pad    = { paddingTopLeft: [32, 32] as [number, number], paddingBottomRight: [32, padBot] as [number, number] };
+    const pad    = { paddingTopLeft: [32 + coveredLeft(), 32 + searchRow()] as [number, number], paddingBottomRight: [32, 32] as [number, number] };
 
     /* Caso 0: nessun risultato */
     if (pins.length === 0) {
@@ -567,14 +542,11 @@ export default function SpotMap({
       return;
     }
 
-    /* Caso 1: singolo risultato → flyTo con offset pannello */
+    /* Caso 1: singolo risultato → flyTo */
     if (pins.length === 1) {
       const p            = pins[0];
       const targetZoom   = 15;
-      const targetPoint  = mapInstance.current.project([p.lat, p.lon], targetZoom);
-      const offsetPoint  = targetPoint.add(L!.point(0, overlayOffsetPx));
-      const offsetLatLng = mapInstance.current.unproject(offsetPoint, targetZoom);
-      mapInstance.current.flyTo(offsetLatLng, targetZoom, { duration: 0.45, easeLinearity: 0.35 });
+      mapInstance.current.flyTo(visibleCenter(mapInstance.current, p.lat, p.lon, targetZoom), targetZoom, { duration: 0.45, easeLinearity: 0.35 });
       return;
     }
 
@@ -618,13 +590,12 @@ export default function SpotMap({
         { radius: radiusKm * 1000, color: '#ff6a00', fillColor: '#ff6a00', fillOpacity: 0.05, weight: 2, dashArray: '10 6' }
       ).addTo(mapInstance.current);
 
-      const svg = `<div style="width:16px;height:16px;background:#ff6a00;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #ff6a00,0 2px 8px rgba(0,0,0,0.6)"></div>`;
+      const svg = `<div style="width:16px;height:16px;background:#181715;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #181715,0 2px 8px rgba(0,0,0,0.6)"></div>`;
       const icon = L!.divIcon({ html: svg, className: '', iconSize: [16, 16], iconAnchor: [8, 8] });
       centerMarkerRef.current = L!.marker([radiusCenter.lat, radiusCenter.lon], { icon, zIndexOffset: 1000 }).addTo(mapInstance.current);
 
-      // Il pannello copre la metà bassa su mobile: il cerchio va inquadrato sopra.
       mapInstance.current.fitBounds(circleRef.current.getBounds(), {
-        paddingTopLeft: [40, 40], paddingBottomRight: [40, overlayOffsetPx * 2 + 40], maxZoom: 13,
+        paddingTopLeft: [40 + coveredLeft(), 40 + searchRow()], paddingBottomRight: [40, 40], maxZoom: 13,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -638,7 +609,7 @@ export default function SpotMap({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        mapInstance.current!.flyTo([latitude, longitude], APP_CONFIG.mapZoomCity, { duration: 0.45, easeLinearity: 0.35 });
+        mapInstance.current!.flyTo(visibleCenter(mapInstance.current!, latitude, longitude, APP_CONFIG.mapZoomCity), APP_CONFIG.mapZoomCity, { duration: 0.45, easeLinearity: 0.35 });
 
         if (L) {
           const dotSvg = `<div style="
@@ -690,7 +661,7 @@ export default function SpotMap({
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
         : OSM_TILES,
       darkMapProp
-        ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19, className: 'osm-tiles' }
+        ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19 }
         : { attribution: OSM_CREDIT, maxZoom: 19, className: 'osm-tiles' }
     ).addTo(mapInstance.current);
   }, [darkMapProp]);
@@ -708,7 +679,6 @@ export default function SpotMap({
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div
         ref={mapRef}
-        className={darkMapProp ? undefined : 'cm-cartography-warm'}
         style={{ width: '100%', height: '100%' }}
         aria-label={text('Mappa spot BMX, skate e scooter', 'BMX, skate and scooter spot map')}
         role="application"

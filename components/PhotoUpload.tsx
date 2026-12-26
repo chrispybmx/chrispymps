@@ -54,7 +54,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
     setIsMobile('ontouchstart' in window || navigator.maxTouchPoints > 0);
   }, []);
 
-  const addFiles = useCallback(async (files: FileList | File[]) => {
+  const addFiles = useCallback(async (files: FileList | File[], fromCamera = false) => {
     setError(null);
     const arr = Array.from(files);
     const valid: File[] = [];
@@ -67,7 +67,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
         }
         const meta = await readPhotoMeta(f); // prima di comprimere: la compressione cancella i metadati
         const compressed = await compressImage(f);
-        rememberPhotoMeta(compressed, meta);
+        rememberPhotoMeta(compressed, fromCamera ? { ...meta, capturedAt: new Date().toISOString() } : meta);
         if (compressed.size > MAX_SIZE_MB * 1024 * 1024) {
           setError(text(`${f.name} supera ${MAX_SIZE_MB}MB anche dopo compressione.`, `${f.name} is still larger than ${MAX_SIZE_MB} MB after compression.`));
           continue;
@@ -155,16 +155,12 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
             </button>
 
             <button
+              type="button"
               onClick={() => galleryRef.current?.click()}
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                fontFamily: 'var(--font-mono)', fontSize: 12,
-                color: 'var(--gray-400)', padding: '4px 0',
-                textDecoration: 'underline', textUnderlineOffset: 3,
-                WebkitTapHighlightColor: 'transparent',
-              }}
+              className="btn-secondary"
+              style={{ width: '100%', justifyContent: 'center' }}
             >
-              {text("aggiungi dalla galleria", "add from your gallery")}
+              {text("Scegli dalla galleria", "Choose from your gallery")}
             </button>
           </div>
         ) : (
@@ -216,7 +212,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
       <input ref={cameraRef} type="file" accept={ACCEPTED}
         capture="environment"
         style={{ display: 'none' }}
-        onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }}
+        onChange={(e) => { if (e.target.files) addFiles(e.target.files, true); e.target.value = ''; }}
         aria-hidden="true" />
 
       {processing > 0 && (

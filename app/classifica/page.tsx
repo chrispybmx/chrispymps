@@ -135,7 +135,7 @@ export default async function ClassificaPage() {
                 <Link href={`/u/${rider.username}`} className={styles.row}>
                   <Position index={i} />
                   <span className={`${styles.thumb} ${styles.round}`}>
-                    {rider.avatar_url ? <img src={rider.avatar_url} alt="" loading="lazy" /> : rider.username[0].toUpperCase()}
+                    {rider.avatar_url ? <img src={miniatura(rider.avatar_url, 120)} alt="" loading="lazy" /> : rider.username[0].toUpperCase()}
                   </span>
                   <span className={styles.rowBody}>
                     <span className={styles.rowTitle}>@{rider.username}</span>

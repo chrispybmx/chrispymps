@@ -1,63 +1,58 @@
 import type { SpotMapPin } from './types';
 
-export function computeGridClusters(spots: SpotMapPin[], zoom: number) {
-  /* Dimensione cella in gradi geografici — ottimizzata per distribuzione mondiale */
-  const cellDeg =
-    zoom < 4  ? 5    :   // vista mondo: ~550 km per cella
-    zoom < 5  ? 2.5  :   // ~280 km
-    zoom < 6  ? 1.2  :   // ~130 km — continente (Europa intera)
-    zoom < 7  ? 0.6  :   // ~65 km  — paese (Italia = ~18 cluster)
-    zoom < 8  ? 0.3  :   // ~33 km  — regione
-    zoom < 9  ? 0.15 :   // ~17 km  — area metropolitana
-    zoom < 10 ? 0.07 :   // ~8 km   — città grande
-    zoom < 11 ? 0.03 :   // ~3 km   — quartiere
-                0.01;    // ~1 km   — pin quasi individuali
+/** Sotto questa distanza sullo schermo due segni si coprirebbero. */
+export const GROUP_REACH_PX = 28;
 
-  const cellMap = new Map<string, SpotMapPin[]>();
-  for (const s of spots) {
-    const key = `${Math.floor(s.lat / cellDeg)}_${Math.floor(s.lon / cellDeg)}`;
-    if (!cellMap.has(key)) cellMap.set(key, []);
-    cellMap.get(key)!.push(s);
-  }
+export interface SpotGroup {
+  /** Il punto dove sta il segno: sempre uno spot vero, quello col piu' vicini intorno. */
+  lat: number;
+  lon: number;
+  city: string | null;
+  count: number;
+  spots: SpotMapPin[];
+}
 
-  const groups = Array.from(cellMap.values()).map((pins) => {
-    /* Usa la città del primo spot come label (se disponibile) */
-    const city = pins.find(p => p.city)?.city ?? null;
-    return {
-      key:   `${pins[0].lat.toFixed(4)}_${pins[0].lon.toFixed(4)}`,
-      city,
-      lat:   pins.reduce((s, p) => s + p.lat, 0) / pins.length,
-      lon:   pins.reduce((s, p) => s + p.lon, 0) / pins.length,
-      count: pins.length,
-      spots: pins,
-    };
+/** Unisce solo gli spot che a questo zoom si coprirebbero, partendo da dove
+ *  sono piu' fitti. Tutti gli altri restano puntini al loro posto. */
+export function groupSpots(spots: SpotMapPin[], zoom: number, reach = GROUP_REACH_PX): SpotGroup[] {
+  const scale = 256 * 2 ** zoom;
+  const points = spots.map(spot => {
+    const sin = Math.sin(Math.max(-85, Math.min(85, spot.lat)) * Math.PI / 180);
+    return { spot, x: (spot.lon + 180) / 360 * scale, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale };
   });
-  const project = (lat: number, lon: number) => {
-    const scale = 256 * Math.pow(2, zoom);
-    const sin = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
-    return { x: (lon + 180) / 360 * scale, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale };
-  };
-  // A cell border must not leave two unreadable, overlapping cluster buttons.
-  let merged = true;
-  while (merged) {
-    merged = false;
-    outer: for (let i = 0; i < groups.length; i++) {
-      for (let j = i + 1; j < groups.length; j++) {
-        const a = groups[i], b = groups[j];
-        const pa = project(a.lat, a.lon), pb = project(b.lat, b.lon);
-        if (Math.hypot(pa.x - pb.x, pa.y - pb.y) >= 48) continue;
-        const count = a.count + b.count;
-        a.lat = (a.lat * a.count + b.lat * b.count) / count;
-        a.lon = (a.lon * a.count + b.lon * b.count) / count;
-        a.spots = [...a.spots, ...b.spots];
-        a.count = count;
-        a.city = a.city === b.city ? a.city : null;
-        groups.splice(j, 1);
-        merged = true;
-        break outer;
+
+  // Caselle larghe quanto il raggio: per ogni spot si guardano solo le 9 intorno.
+  const cells = new Map<string, number[]>();
+  const cellOf = (value: number) => Math.floor(value / reach);
+  points.forEach((p, i) => {
+    const key = `${cellOf(p.x)}_${cellOf(p.y)}`;
+    const cell = cells.get(key);
+    if (cell) cell.push(i); else cells.set(key, [i]);
+  });
+  const neighbours = points.map(p => {
+    const found: number[] = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      for (const j of cells.get(`${cellOf(p.x) + dx}_${cellOf(p.y) + dy}`) ?? []) {
+        if (Math.hypot(points[j].x - p.x, points[j].y - p.y) < reach) found.push(j);
       }
     }
+    return found;
+  });
+
+  // A parita' decide l'id: lo stesso elenco da' sempre gli stessi gruppi.
+  const order = points.map((_, i) => i).sort((a, b) =>
+    neighbours[b].length - neighbours[a].length || (points[a].spot.id < points[b].spot.id ? -1 : 1));
+  const taken = new Set<number>();
+  const groups: SpotGroup[] = [];
+  for (const i of order) {
+    if (taken.has(i)) continue;
+    const members = neighbours[i].filter(j => !taken.has(j));
+    members.forEach(j => taken.add(j));
+    const { lat, lon, city } = points[i].spot;
+    groups.push({
+      lat, lon, count: members.length, spots: members.map(j => points[j].spot),
+      city: city && members.every(j => points[j].spot.city === city) ? city : null,
+    });
   }
   return groups;
-
 }

@@ -2,6 +2,7 @@
 
 import { trackMetric } from '@/lib/product-metrics';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { TIPI_SPOT, OSTACOLI, CITTA_ITALIANE, CITTA_COORDS, REGIONI_ITALIA, CONDIZIONI, DIFFICOLTA, APP_CONFIG, DEBOUNCE_SEARCH_MS } from '@/lib/constants';
 import type { Ostacolo, SpotType, SpotCondition, SpotMapPin } from '@/lib/types';
 import { geocodeForward, type GeoPlace } from '@/lib/geocoding';
@@ -141,9 +142,9 @@ export default function TopBar({
   const anyFilter = !!(activeType || activeRegion || activeCondition || activeDifficulty || activeOstacolo || proximity?.activeRadius);
 
   const openSearch = () => {
-    setQuery(activeSearch);
-    setSearchOpen(true);
-    setTimeout(() => inputRef.current?.focus(), 60);
+    // Fuoco dentro lo stesso tocco: rimandato, su iPhone la tastiera non si apre.
+    flushSync(() => { setQuery(activeSearch); setSearchOpen(true); });
+    inputRef.current?.focus();
   };
 
   const closeSearch = useCallback(() => {
@@ -199,7 +200,6 @@ export default function TopBar({
       <header className="topbar cm-topbar">
         <button onClick={() => setMenuOpen(true)} className="cm-icon-button" aria-label={text('Apri menu', 'Open menu')}><MapIcon name="menu" /></button>
         <a href="/" className="cm-wordmark" aria-label="Lokals">Lo<span>k</span>als</a>
-        <span className="cm-brand-context">BMX / Skate / Scooter</span>
         <button onClick={openSearch} className="cm-search-trigger" aria-label={text('Cerca città o spot', 'Search cities or spots')}><MapIcon name="search" /><span>{activeSearch || text('Cerca città o spot', 'Search cities or spots')}</span></button>
         <button onClick={() => setFilterSheetOpen(true)} className="cm-filter-trigger" aria-pressed={anyFilter}><MapIcon name="filter" /><span>{text('Filtri', 'Filters')}{anyFilter ? ` · ${[activeType, activeRegion, activeCondition, activeDifficulty, activeOstacolo, proximity?.activeRadius].filter(Boolean).length}` : ''}</span></button>
         <div className="topbar-mobile-actions">{sessionToken && <NotificationBell token={sessionToken} />}</div>
@@ -222,7 +222,7 @@ export default function TopBar({
 
         <div className="cm-quick-filters" aria-label={text('Categorie spot', 'Spot categories')}>
           <button onClick={() => { onSearch(''); onFilterType(null); onFilterRegion(null); onFilterCondition(null); onFilterDifficulty(null); onFilterOstacolo(null); proximity?.onRadiusChange(null); }} aria-pressed={!anyFilter && !activeSearch}>{text('Tutti gli spot', 'All spots')}</button>
-          {(['street','park','rail','ledge','bowl','pumptrack'] as SpotType[]).map(type => <button key={type} onClick={() => handleTypeToggle(type)} aria-pressed={activeType === type}><MapIcon name={type} size={18} />{TIPI_SPOT[type].label}</button>)}
+          {QUICK_TYPES.map(type => <button key={type} onClick={() => handleTypeToggle(type)} aria-pressed={activeType === type}><MapIcon name={type} size={18} />{TIPI_SPOT[type].label}</button>)}
         </div>
         {/* Bottone FILTRI */}
         <button
@@ -265,12 +265,12 @@ export default function TopBar({
 
         {/* Chips filtri attivi — scorribili */}
         {anyFilter && (
-          <div style={{
+          <div className="cm-active-chips" style={{
             flex: 1, display: 'flex', gap: 6, overflowX: 'auto',
             scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch',
             alignItems: 'center',
           } as React.CSSProperties}>
-            {activeType && (
+            {activeType && !QUICK_TYPES.includes(activeType) && (
               <ActiveChip label={TIPI_SPOT[activeType].label} onRemove={() => onFilterType(null)} />
             )}
             {activeOstacolo && <ActiveChip label={obstacleLabel(activeOstacolo, text)} onRemove={() => onFilterOstacolo(null)} />}
@@ -300,7 +300,7 @@ export default function TopBar({
               touchAction: 'manipulation',
               WebkitTapHighlightColor: 'transparent',
             } as React.CSSProperties}
-            aria-label={text('Azzera filtri', 'Clear filters')}
+            className="cm-reset-filters" aria-label={text('Azzera filtri', 'Clear filters')}
           ><MapIcon name="close" size={20} /></button>
         )}
 
@@ -361,6 +361,7 @@ export default function TopBar({
       {searchOpen && (
         <div
           ref={searchPanelRef} className="cm-search-panel" role="dialog" aria-modal="true" aria-label={text('Cerca città o spot', 'Search cities or spots')}
+          onClick={e => { if (e.target === e.currentTarget) closeSearch(); }}
           onTouchStart={e => { (e.currentTarget as HTMLElement).dataset.sx = String(e.touches[0].clientX); }}
           onTouchEnd={e => {
             const sx = parseFloat((e.currentTarget as HTMLElement).dataset.sx ?? '0');
@@ -384,7 +385,7 @@ export default function TopBar({
             .search-user-row:active { background: rgba(255,106,0,0.12) !important; }
           `}</style>
           {/* Input */}
-          <div style={{
+          <div className="cm-search-bar" style={{
             display: 'flex', alignItems: 'center', gap: 10,
             padding: '12px 16px',
             borderBottom: '1px solid var(--gray-700)',
@@ -415,7 +416,7 @@ export default function TopBar({
             }} aria-label={text('Chiudi', 'Close')}><MapIcon name="close" size={20} /></button>
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px 24px' }}>
+          <div className="cm-search-results" style={{ flex: 1, overflowY: 'auto', padding: '12px 16px 24px' }}>
 
             {/* ── Risultati con query ── */}
             {query.trim().length >= 1 && (
@@ -428,7 +429,7 @@ export default function TopBar({
                       {tagMatches.map(tag => (
                         <button
                           key={tag.kind + tag.value}
-                          onClick={() => pickTag(tag)}
+                          onClick={() => pickTag(tag)} className="cm-search-tag"
                           style={{
                             fontFamily: 'var(--font-mono)', fontSize: 14,
                             padding: '8px 14px',
@@ -548,7 +549,7 @@ export default function TopBar({
                         const cityLabel = CITTA_ITALIANE.find(c => c.value === city)?.label ?? city;
                         const hasCoords = true;
                         return (
-                          <button key={city} onClick={() => pickCity(city)} disabled={!hasCoords} style={{
+                          <button key={city} onClick={() => pickCity(city)} disabled={!hasCoords} className="cm-search-city" style={{
                             fontFamily: 'var(--font-mono)', fontSize: 14,
                             padding: '7px 13px',
                             border: '1px solid rgba(255,106,0,0.5)',
@@ -572,7 +573,7 @@ export default function TopBar({
                 )}
 
                 {/* Hint cerca qualsiasi luogo */}
-                <div style={{
+                <div className="cm-search-hint" style={{
                   display: 'flex', alignItems: 'flex-start', gap: 12,
                   padding: '16px',
                   background: 'var(--gray-800)',
@@ -733,7 +734,7 @@ function FilterDropdown({ value, onChange, active, placeholder, children }: {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{
+    <div className="cm-search-label" style={{
       fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)',
       marginBottom: 8,
     }}>
@@ -743,10 +744,13 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /* ── Chip filtro attivo nella filter bar ── */
+/* Categorie sempre in vista: accese si vedono già da sole, senza un'altra etichetta. */
+const QUICK_TYPES: SpotType[] = ['street', 'park', 'rail', 'ledge', 'bowl', 'pumptrack'];
+
 function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   const { text } = useLanguage();
   return (
-    <div style={{
+    <div className="cm-active-chip" style={{
       display: 'flex', alignItems: 'center', gap: 5,
       fontFamily: 'var(--font-mono)', fontSize: 14,
       padding: '4px 8px 4px 10px',
@@ -800,7 +804,7 @@ function FilterSheet({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 79, }}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(20,18,15,0.18)', zIndex: 79, }}
       />
       {/* Sheet */}
       <div ref={filterRef} className="cm-filter-sheet" role="dialog" aria-label={text('Filtra gli spot', 'Filter spots')} aria-modal="true" style={{
@@ -821,7 +825,7 @@ function FilterSheet({
           padding: '12px 20px 16px',
           borderBottom: '1px solid var(--gray-700)',
         }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, color: 'var(--orange)' }}>
+          <div style={{ font: 'var(--type-sheet)' }}>
             {text('Filtra gli spot', 'Filter spots')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

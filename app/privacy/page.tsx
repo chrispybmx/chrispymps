@@ -224,7 +224,7 @@ const dataRows = [
   },
   {
     trattamento: 'Geolocalizzazione',
-    dati: 'Coordinate GPS del dispositivo',
+    dati: 'Coordinate GPS del dispositivo. Quando aggiungi uno spot, anche quelle contenute nella foto: le legge il tuo telefono e diventano la posizione dello spot solo se le confermi',
     base: 'Art. 6(1)(a): consenso',
     durata: 'Non conservato server-side',
   },

@@ -12,7 +12,7 @@ export interface ActivityItem {
 
 /**
  * GET /api/activity-feed
- * Returns the last 20 community events (new spots, photos, sessions).
+ * Returns the last 20 community events (new spots, photos). Never who is riding where right now.
  */
 export async function GET() {
   const sb = supabaseAdmin();
@@ -70,26 +70,6 @@ export async function GET() {
       spotSlug: spot.slug,
       spotType: spot.type,
       time: p.created_at,
-    });
-  }
-
-  // 3. Active sessions
-  const { data: sessions } = await sb
-    .from('sessions')
-    .select('username, started_at, spots!inner(name, slug, type)')
-    .gt('expires_at', new Date().toISOString())
-    .order('started_at', { ascending: false })
-    .limit(20);
-
-  for (const s of sessions ?? []) {
-    const spot = s.spots as unknown as { name: string; slug: string; type?: string };
-    items.push({
-      type: 'session',
-      username: s.username ?? 'anonimo',
-      spotName: spot.name,
-      spotSlug: spot.slug,
-      spotType: spot.type,
-      time: s.started_at,
     });
   }
 

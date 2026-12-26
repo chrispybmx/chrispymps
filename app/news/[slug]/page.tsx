@@ -8,6 +8,7 @@ import NewsComments from '@/components/NewsComments';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { supabaseServer } from '@/lib/supabase';
 import { safeJsonLd } from '@/lib/json-ld';
+import { miniatura } from '@/lib/immagini';
 
 interface NewsPhoto {
   id: string;
@@ -176,7 +177,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
         // Markdown image: ![alt](url)
         const imgMatch = trimmed.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/);
         if (imgMatch) return (
-          <img key={i} src={imgMatch[2]} alt={imgMatch[1]}
+          <img key={i} src={miniatura(imgMatch[2], 1200)} alt={imgMatch[1]}
                style={{ width: '100%', maxWidth: '100%', height: 'auto', display: 'block', margin: '16px auto', borderRadius: 8 }}
                loading="lazy" />
         );
@@ -185,7 +186,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
         const imgLinkMatch = trimmed.match(/^\[!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)\]\((https?:\/\/[^\s)]+)\)$/);
         if (imgLinkMatch) return (
           <a key={i} href={imgLinkMatch[3]} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
-            <img src={imgLinkMatch[2]} alt={imgLinkMatch[1]}
+            <img src={miniatura(imgLinkMatch[2], 1200)} alt={imgLinkMatch[1]}
                  style={{ width: '100%', maxWidth: '100%', height: 'auto', display: 'block', margin: '16px auto', borderRadius: 8 }}
                  loading="lazy" />
           </a>
@@ -333,7 +334,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
           <div className="news-cover-wrap" style={{ width: '100%', maxHeight: 420, marginBottom: 32, borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
             <img
               className="news-cover-img"
-              src={article.cover_url}
+              src={miniatura(article.cover_url, 1200)}
               alt={article.title}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />
@@ -367,7 +368,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
                 <div key={photo.id}>
                   <img
                     className="news-extra-photo"
-                    src={photo.url}
+                    src={miniatura(photo.url, 1200)}
                     alt={photo.caption ?? ''}
                     style={{ width: '100%', maxHeight: 520, objectFit: 'cover', borderRadius: 8, display: 'block' }}
                     loading="lazy"

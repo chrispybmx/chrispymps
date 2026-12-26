@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     .in('id', validIds)
     .eq('status', 'approved');
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('[spots/by-ids]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
 
   // Allowlist pubblica: niente note di moderazione né colonne future; foto ordinate per position
   const spots = (data ?? []).map(s => publicSpotPayload(s));

@@ -15,6 +15,7 @@ import { publicSpotPhotos } from '@/lib/public-spot-photos';
 import { headers } from 'next/headers';
 import { localSessionPreview } from '@/lib/rider-preview-server';
 import { PREVIEW_ACTOR } from '@/lib/rider-preview';
+import { miniatura } from '@/lib/immagini';
 
 interface Profile {
   id:               string;
@@ -195,7 +196,7 @@ function SpotTile({ spot, username }: { spot: SpotCard; username: string }) {
       <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, overflow: 'hidden', opacity: isDead ? 0.65 : 1 }}>
         <div style={{ width: '100%', paddingBottom: '100%', background: 'var(--gray-700)', overflow: 'hidden', position: 'relative' }}>
           {cover
-            ? <img src={cover} alt={spot.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: isDead ? 'grayscale(0.5)' : 'none' }} loading="lazy" />
+            ? <img src={miniatura(cover, 480)} alt={spot.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: isDead ? 'grayscale(0.5)' : 'none' }} loading="lazy" />
             : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><MapIcon name={spot.type} size={28} /></div>}
           {isDead && (
             <div style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.7)', fontFamily: 'var(--font-mono)', fontSize: 12, color: '#aaa', padding: '2px 6px', borderRadius: 2, }}>

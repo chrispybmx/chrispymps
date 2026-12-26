@@ -15,7 +15,7 @@ const schema = z.object({
   obstacle:z.enum(Object.keys(OSTACOLI) as [Ostacolo, ...Ostacolo[]]).nullable(),
   selected:z.string().nullable(), expanded:z.string().nullable(),
   view:mapViewSchema.nullable(), returnView:mapViewSchema.nullable(), returnBounds:boundsSchema.nullable(),
-  panelHeight:z.number().min(64).max(3000), scrollTop:z.number().min(0), returnScroll:z.number().min(0), seed:z.number(),
+  scrollTop:z.number().min(0), returnScroll:z.number().min(0), seed:z.number(),
   radiusMode:z.boolean(), radiusCenter:z.object({lat:z.number().min(-85).max(85),lon:z.number().min(-180).max(180)}).nullable(),
   radiusKm:z.number().positive().max(1000), radiusPanelOpen:z.boolean(),
 });

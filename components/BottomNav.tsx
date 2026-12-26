@@ -24,7 +24,7 @@ function NavIcon({ name, active }: { name: 'map' | 'saved' | 'discover' | 'profi
       {name === 'map' && <><path d="M3 6.5v13l6-3 6 3 6-3v-13l-6 3-6-3-6 3Z" /><path d="M9 3.5v13M15 6.5v13" stroke={cut} /></>}
       {name === 'saved' && <path d="M20.5 4.9a5.3 5.3 0 0 0-7.5 0l-1 1-1-1a5.3 5.3 0 0 0-7.5 7.5L12 20.8l8.5-8.4a5.3 5.3 0 0 0 0-7.5Z" />}
       {name === 'discover' && <><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z" stroke={cut} fill={active ? cut : 'none'} /></>}
-      {name === 'profile' && <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c0-3.9 3.4-6.5 7.5-6.5s7.5 2.6 7.5 6.5Z" /></>}
+      {name === 'profile' && <><circle cx="12" cy="7.5" r="4.2" /><path d="M3.2 20.5c0-3.9 3.9-6.2 8.8-6.2s8.8 2.3 8.8 6.2Z" /></>}
     </svg>
   );
 }
@@ -113,18 +113,8 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           background: none;
           cursor: pointer;
         }
-        /* Dove sei: bianco, icona piena e tacca. Il tassello arancione resta solo l'azione. */
+        /* Dove sei: bianco e icona piena. L'arancione resta solo l'azione, al centro. */
         .mobile-bnav .mbn-link.active { color: var(--bone); font-weight: 600; }
-        .mobile-bnav .mbn-link.active::before {
-          content: '';
-          position: absolute;
-          top: -1px; left: 50%;
-          width: 24px; height: 2px;
-          margin-left: -12px;
-          border-radius: 0 0 2px 2px;
-          background: var(--orange);
-        }
-        .mobile-bnav .mbn-add { color: var(--bone); font-weight: 600; opacity: 1; }
         .mbn-icon {
           display: flex;
           align-items: center;
@@ -134,7 +124,8 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           border-radius: 8px;
           transition: transform .12s cubic-bezier(.22, 1, .36, 1);
         }
-        .mbn-add .mbn-icon { background: var(--orange); color: var(--black); }
+        /* Solo il +, a mezza altezza: due voci uguali per lato. */
+        .mbn-add .mbn-icon { width: 56px; height: 44px; border-radius: 12px; background: var(--orange); color: var(--black); }
         .mbn-link:active .mbn-icon { transform: scale(.94); }
         @media (prefers-reduced-motion: reduce) {
           .mobile-bnav .mbn-link, .mbn-icon { transition: none; }
@@ -157,10 +148,9 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           {text('Salvati', 'Saved')}
         </Link>
 
-        {/* AGGIUNGI: stessa riga degli altri, tassello arancione dietro al + */}
+        {/* AGGIUNGI: tassello arancione al centro, il nome sta nell'etichetta accessibile */}
         <button type="button" className="mbn-link mbn-add" disabled={!interactive} onClick={handleAdd} aria-haspopup="dialog" aria-label={text('Aggiungi spot', 'Add spot')}>
-          <span className="mbn-icon"><MapIcon name="plus" size={20} /></span>
-          {text('Aggiungi', 'Add')}
+          <span className="mbn-icon"><MapIcon name="plus" size={26} /></span>
         </button>
 
         {/* SCOPRI */}

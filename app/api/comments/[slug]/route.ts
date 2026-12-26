@@ -49,7 +49,7 @@ export async function GET(req: NextRequest, props: Props) {
     .order('created_at', { ascending: true })
     .limit(200);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('[comments/[slug]]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
 
   // Se loggato, restituiamo anche i like dell'utente corrente
   let myLikes: string[] = [];
@@ -168,7 +168,7 @@ export async function POST(req: NextRequest, props: Props) {
     .select('id, username, text, created_at, parent_id, likes_count')
     .single();
 
-  if (insertErr) return NextResponse.json({ ok: false, error: insertErr.message }, { status: 500 });
+  if (insertErr) { console.error('[comments/[slug]]', insertErr.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
 
   // Attesa: su serverless il container si congela dopo il return.
   const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;

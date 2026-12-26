@@ -4,7 +4,7 @@ const now = 1800000000000;
 const state: ExploreState = {
   version:1, savedAt:now, search:'Roma', type:'street', region:'Lazio', condition:null, difficulty:null, obstacle:'rail',
   selected:'spot-1', expanded:'spot-1', view:{lat:41.9,lon:12.5,zoom:16}, returnView:{lat:41.9,lon:12.5,zoom:12},
-  returnBounds:{south:41.8,west:12.4,north:42,east:12.6}, panelHeight:320, scrollTop:120,returnScroll:520,seed:0.42,
+  returnBounds:{south:41.8,west:12.4,north:42,east:12.6}, scrollTop:120,returnScroll:520,seed:0.42,
   radiusMode:false,radiusCenter:null,radiusKm:10,radiusPanelOpen:false,
 };
 describe('exploration continuity', () => {

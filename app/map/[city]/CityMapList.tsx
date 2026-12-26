@@ -4,13 +4,14 @@ import 'leaflet/dist/leaflet.css';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import type { Spot } from '@/lib/types';
-import { PALETTE, tipoSpot } from '@/lib/constants';
+import { tipoSpot } from '@/lib/constants';
 import { miniatura } from '@/lib/immagini';
 import { conditionText } from '@/lib/spot-trust';
 import { useFavorites } from '@/hooks/useFavorites';
 import MapIcon from '@/components/MapIcon';
 import page from '@/components/SecondaryPage.module.css';
 import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
+import { DOT_STYLE, DOT_STYLE_SELECTED } from '@/lib/map-pins';
 
 /* ── Mini mappa Leaflet ── */
 function CityMiniMap({
@@ -48,10 +49,7 @@ function CityMiniMap({
       mapRef.current = map;
 
       spots.forEach((spot) => {
-        const m = L.circleMarker([spot.lat, spot.lon], {
-          radius: 7, fillColor: PALETTE.orange,
-          color: PALETTE.black, weight: 1.5, fillOpacity: 0.75,
-        }).addTo(map);
+        const m = L.circleMarker([spot.lat, spot.lon], DOT_STYLE).addTo(map);
         markersRef.current.set(spot.id, m);
       });
 
@@ -77,13 +75,13 @@ function CityMiniMap({
     if (!map) return;
 
     markersRef.current.forEach((m) => {
-      m.setStyle({ fillColor: PALETTE.orange, fillOpacity: 0.75, radius: 7 });
+      m.setStyle(DOT_STYLE);
     });
 
     if (activeId) {
       const active = markersRef.current.get(activeId);
       if (active) {
-        active.setStyle({ fillColor: '#ffffff', fillOpacity: 1, radius: 12 });
+        active.setStyle(DOT_STYLE_SELECTED);
         active.bringToFront();
       }
       const spot = spots.find(s => s.id === activeId);

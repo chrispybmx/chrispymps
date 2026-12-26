@@ -7,6 +7,22 @@ export interface SpotDraft {
   /** EXIF letto dagli originali, allineato a `photos`: i File ripristinati da
       IndexedDB sono copie nuove e senza questo perderebbero GPS e fotocamera. */
   photoMeta?: PhotoMeta[];
+  /** Da dove arriva il pin. Manca nelle bozze di quando la posizione era il primo passo. */
+  placeSource?: PlaceSource | null;
+}
+/** `address` è solo un punto di partenza: il rider deve ancora spostare il pin. */
+export type PlaceSource = 'photo' | 'gps' | 'address' | 'manual';
+
+/** Da dove riprendere. Un GPS letto prima di arrivare ai dettagli può essere
+    vecchio (casa, lavoro): si rilegge. Il resto l'ha scelto il rider. */
+export function resumeDraft(draft: SpotDraft): { step: SpotDraft['step']; place: { lat: number; lon: number; source: PlaceSource } | null } {
+  const legacy = draft.placeSource === undefined;
+  const stale = legacy ? draft.step === 'posizione' : draft.placeSource === 'gps' && draft.step !== 'dettagli';
+  const place = draft.lat == null || draft.lon == null || stale ? null
+    : { lat: draft.lat, lon: draft.lon, source: draft.placeSource ?? 'manual' as const };
+  if (!draft.photos.length) return { step: 'foto', place };
+  if (draft.step === 'dettagli' && (!place || place.source === 'address')) return { step: 'posizione', place };
+  return { step: draft.step, place };
 }
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 let queue: Promise<unknown> = Promise.resolve();

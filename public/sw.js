@@ -7,7 +7,7 @@
 // riceve header CSP e le fetch qui dentro non sono ristrette. Il CSP della
 // pagina governa solo la registrazione (worker-src), non il traffico interno.
 
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v11';
 const STATIC_CACHE  = `ridelokals-static-${CACHE_VERSION}`;
 const MAP_CACHE     = `ridelokals-map-${CACHE_VERSION}`;
 const PAGE_CACHE    = `ridelokals-pages-${CACHE_VERSION}`;
@@ -86,7 +86,7 @@ self.addEventListener('fetch', (event) => {
        url.pathname.endsWith('/modifica') || url.pathname.startsWith('/api/session-invites') ||
        url.pathname.startsWith('/api/rider-sessions') || url.pathname.startsWith('/sessioni') ||
        url.pathname.startsWith('/anteprima-sessioni') || url.pathname.startsWith('/impostazioni/') ||
-       url.pathname.startsWith('/api/user/'))) {
+       url.pathname.startsWith('/api/user/') || url.searchParams.has('token'))) {
     event.respondWith(fetch(request, { cache: 'no-store' }).catch(() =>
       url.pathname.startsWith('/api/')
         ? new Response(JSON.stringify({ ok:false, error:'Connessione assente. Riprova quando sei online.' }), {status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}})

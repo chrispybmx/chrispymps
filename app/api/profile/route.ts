@@ -42,6 +42,6 @@ export async function POST(req: NextRequest) {
     .update(result.data)
     .eq('id', user.id);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('[profile]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
   return NextResponse.json({ ok: true });
 }

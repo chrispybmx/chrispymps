@@ -7,6 +7,7 @@ import { JAM_ROMA, JAM_SPOTS, getJamState, type JamState } from '@/lib/jamroma';
 import { useUser } from '@/hooks/useUser';
 import { createPresenceSession, type PresenceSession } from '@/lib/jamroma-presence-client';
 import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
+import { miniatura } from '@/lib/immagini';
 
 /* ═══════════════════════════════════════════════
    Poster palette
@@ -447,7 +448,7 @@ export default function JamRomaClient() {
                 {/* Foto spot */}
                 {s.coverUrl && (
                   <a href={`/map/spot/${s.slug}?from=jamroma`} style={{ display: 'block' }}>
-                    <img src={s.coverUrl} alt={s.label}
+                    <img src={miniatura(s.coverUrl, 800)} alt={s.label}
                       style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
                   </a>
                 )}

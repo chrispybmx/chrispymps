@@ -7,6 +7,7 @@ import RiderPreferences from '@/components/RiderPreferences';
 import { useRouter } from 'next/navigation';
 import { uploadAvatar } from '@/lib/upload-avatar';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { miniatura } from '@/lib/immagini';
 
 interface Profile {
   id:                string;
@@ -170,7 +171,7 @@ export default function EditProfileClient({ profile }: Props) {
           }}
         >
           {avatarUrl
-            ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ? <img src={miniatura(avatarUrl, 216)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             : profile.username[0].toUpperCase()}
         </div>
         <div>

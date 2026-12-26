@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     const { error } = await sb
       .from('event_live_presence')
       .upsert(row, { onConflict: 'event_slug,user_id' });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) { console.error('[events/jamroma/presence]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
   } else {
     // Anonimo: inserisci (scade naturalmente dopo 2 min senza aggiornamento)
     const { data, error } = await sb
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
       .insert(row)
       .select('id')
       .single();
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) { console.error('[events/jamroma/presence]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
     // L'id serve al client per togliersi dalla mappa quando preme Stop.
     return NextResponse.json({ ok: true, presenceId: data.id });
   }

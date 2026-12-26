@@ -8,6 +8,7 @@ import { useUser } from '@/hooks/useUser';
 import MapIcon from '@/components/MapIcon';
 import { SESSION_INVITES_PUBLIC, SESSION_STATUS_LABELS, type SessionInbox, type SessionInvite, type SessionMessage, type SessionThread } from '@/lib/session-invites';
 import { displaySessionDate, mergeSessionInvites, mergeSessionMessages, SessionApiError, sessionDateISO, sessionError, sessionStatus } from './helpers';
+import { miniatura } from '@/lib/immagini';
 
 const AuthModal = dynamic(() => import('@/components/AuthModal'), { ssr: false });
 type SpotChoice = { id: string; slug: string; name: string; city?: string };
@@ -16,7 +17,7 @@ type Draft = { body: string; clientId: string };
 type Action = 'accept' | 'decline' | 'cancel' | 'block' | 'unblock' | 'report';
 
 function Avatar({ username, url }: { username: string; url: string | null }) {
-  return <span className="cm-msg-avatar" aria-hidden="true">{url ? <img src={url} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" /> : username.slice(0, 2).toUpperCase()}</span>;
+  return <span className="cm-msg-avatar" aria-hidden="true">{url ? <img src={miniatura(url, 120)} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" /> : username.slice(0, 2).toUpperCase()}</span>;
 }
 
 export default function MessagesClient() {

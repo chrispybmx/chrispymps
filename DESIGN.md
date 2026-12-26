@@ -4,7 +4,7 @@
 
 Il marchio Chrispy Maps resta invariato. Il testo dell'interfaccia usa Barlow
 Medium 500, con campi allo stesso peso ed etichette e comandi Semibold 600.
-I nomi degli spot in lista e la maniglia del pannello usano Condensed Bold 700.
+I nomi degli spot in lista usano Condensed Bold 700.
 Le categorie e gli autori in lista salgono a 13 px; le categorie hanno piu
 contrasto. Navigazione mobile a 12 px e peso 600, dentro gli stessi pulsanti.
 Il peso 500 e caricato realmente da next/font, senza simulazioni del browser.
@@ -32,8 +32,8 @@ Prevale sulle indicazioni precedenti, compreso il comando circolare qui sopra.
   (Barlow 600, 20 px), `--type-item` (Barlow 600, 17 px). Titoli sempre bianchi.
   I nomi degli spot nelle liste restano in Condensed.
 - Barra in basso: 60 px, icone da 24 px, etichette 12 px con font di sistema. La
-  voce attiva è bianca, con icona piena e tacca arancione da 24×2 px sul bordo.
-  Il tassello arancione 48×28 px appartiene solo ad Aggiungi. Profilo è attivo
+  voce attiva è bianca, con icona piena, senza tacca.
+  Il tassello arancione 56×44 px appartiene solo ad Aggiungi: porta solo il +, senza scritta. Profilo è attivo
   solo sul proprio profilo e nelle impostazioni.
 - Ogni mappa mostra il credito OpenStreetMap: indirizzo e testo in `lib/map-tiles.ts`.
 
@@ -49,11 +49,11 @@ La personalità deriva dai posti reali, dai nomi dei rider e da simboli che rapp
 
 ## Mappa desktop
 
-Testata con ricerca, filtri e Aggiungi spot; categorie frequenti nella seconda riga. Lista laterale da 400 px e cartografia nel resto dello schermo. Ogni riga privilegia foto, nome, località, categoria e autore. La selezione apre un'anteprima e centra il marker scelto, arancione e più grande. Gli altri spot sono pin neri col simbolo della categoria, i gruppi cerchi neri col numero, gli spot non più girabili grigi con una croce. Un pulsante arancione «Apri spot» rimane visibile sopra la foto mentre si scorre l’anteprima; anche il nome dello spot è un collegamento alla scheda completa. La foto mantiene l’ingrandimento a schermo intero. Indicazioni e preferiti restano disponibili. Le altre sezioni restano nel menu esistente.
+Testata da 64 px con marchio e Aggiungi spot; la mappa occupa tutto il resto. Ricerca, Filtri, categorie frequenti, profilo e posizione galleggiano su una sola riga in vetro chiaro, come su telefono. L'elenco è un pannello di vetro da 380 px (42% sotto i 900 px) sopra la mappa, a sinistra: la X lo chiude, «Elenco · N spot» lo riapre nello stesso punto e la scelta resta salvata nel browser. Toccare uno spot lo riapre sull'anteprima. Inquadrature e conteggi considerano solo la parte di mappa scoperta (`coveredLeft` in `SpotMap.tsx`). I tasti + e − stanno in basso a destra. Ogni riga privilegia foto, nome, località, categoria e autore. La selezione dalla lista apre un'anteprima e centra lo spot; dalla mappa apre l'anteprima e la mappa resta ferma. Il segno scelto resta identico, solo più grande. Gli altri spot sono sempre arancioni col simbolo della categoria in nero, i gruppi cerchi arancioni col numero, gli spot non più girabili grigi con una croce. Un pulsante arancione «Apri spot» rimane visibile sopra la foto mentre si scorre l’anteprima; anche il nome dello spot è un collegamento alla scheda completa. La foto mantiene l’ingrandimento a schermo intero. Indicazioni e preferiti restano disponibili. Le altre sezioni restano nel menu esistente.
 
 ## Mappa mobile
 
-Testata compatta con marchio, ricerca e filtri. Pannello inferiore con una sola maniglia etichettata «Spot in questa zona»: parte ridotto e si apre con tocco, trascinamento o tastiera. Nessun selettore Mappa/Lista/Espandi. I risultati seguono la zona della mappa; i filtri di distanza restano nel pannello Filtri. «Vicino a me» centra la posizione senza applicare un raggio implicito. La selezione lascia una zona di mappa libera sopra la fotografia. La navigazione inferiore conserva le destinazioni esistenti e mette al centro Aggiungi: tasto arancione rettangolare dentro la barra, con etichetta, mai rotondo né sporgente. Il tocco apre subito il modulo spot, senza pannelli intermedi. L'avvio delle sessioni e la vista Live sono stati tolti dal sito. La barra usa il font di sistema (San Francisco su iPhone e Mac), non Barlow. Altezza e posizione tengono conto delle aree sicure del telefono.
+Testata da 60 px col marchio grande (42 px). Ricerca, filtri e posizione galleggiano sulla mappa in vetro chiaro trasparente con testo nero; Filtri diventa arancione pieno quando attivo. Toccando la ricerca si scrive nello stesso punto e i risultati escono sotto, nello stesso vetro: mai una schermata nera sopra la mappa. Anche il pannello Filtri è in vetro: scorre solo la parte centrale, titolo e «Mostra N spot» restano fermi. Il vetro vive solo sulla mappa, telefono e computer. Posizione è una sola icona da 44 px sulla stessa riga, a destra di Filtri, niente tasti + e − (due dita o due tocchi). La mappa occupa tutto lo spazio fino alla barra: nessun pannello né elenco sotto (l'elenco esiste solo da computer). Lo spot scelto, dalla mappa o dalla ricerca, si apre in una scheda bassa. Caricamento, errore con Riprova, zona vuota e filtri senza risultati compaiono in una riga sotto la ricerca. I filtri di distanza restano nel pannello Filtri. «Vicino a me» centra la posizione senza applicare un raggio implicito. La navigazione inferiore conserva le destinazioni esistenti e mette al centro Aggiungi: tasto arancione rettangolare da 56×44 px col solo +, due voci uguali per lato, mai rotondo né sporgente. Il tocco apre subito il modulo spot, senza pannelli intermedi. L'avvio delle sessioni e la vista Live sono stati tolti dal sito. La barra usa il font di sistema (San Francisco su iPhone e Mac), non Barlow. Altezza e posizione tengono conto delle aree sicure del telefono.
 
 ## Dettaglio spot
 
@@ -61,12 +61,12 @@ Desktop a due colonne: foto a sinistra, caratteristiche e azioni a destra. Mobil
 
 ## Regole del sistema
 
-- Colori: antracite caldo per le superfici, bianco caldo per il testo; arancione Chrispy #ff6a00 per azioni principali, selezione e focus. Cartografia chiara con tono caldo ispirato al VHS originale: seppia 28%, saturazione 0,85 e contrasto 1, così il fondo resta indietro e si vedono gli spot. La correzione riguarda solo le tessere, mai marker, controlli o foto, e non si applica alla mappa scura. Nessuna scanline, sfocatura o animazione decorativa. Colori di stato solo quando indicano dati reali.
+- Colori: antracite caldo per le superfici, bianco caldo per il testo; arancione Chrispy #ff6a00 per azioni principali, selezione e focus. Cartografia chiara quasi senza colori (`.osm-tiles`: grigio 85%, seppia 12%, contrasto 0,88), così saltano fuori gli spot e non strade e boschi; mare e parchi restano distinguibili. Vale per tutte le mappe chiare: principale, pagine città, scelta della posizione. La correzione riguarda solo le tessere, mai marker, controlli o foto, e non si applica alla mappa scura. Nessuna scanline, sfocatura o animazione decorativa. Colori di stato solo quando indicano dati reali.
 - Tipografia: famiglia Barlow per dare continuità al prodotto. Barlow Condensed 800 per il marchio, scritto solo «Lokals» nel logo, bianco con la sola «k» arancione (RideLokals è il nome completo nei testi, su Google e nelle email); Condensed 600 per i nomi degli spot e 700 per i titoli. Barlow normale 400/600/700 per comandi, località, descrizioni e moduli. Nomi in lista 1,25 rem, in Scopri 1,75 rem; titolo scheda 2,125 rem su telefono e 2,5 rem su desktop. Il condensato rimane nei nomi e nei titoli, mai in dati e campi piccoli. Maiuscole originali dei contenuti; nessuna trasformazione in slogan. Font serviti dal sito tramite next/font, con fallback corretto nelle metriche e font-display swap.
 - Icone: contorno coerente, 18–24 px; simboli distinti per categoria e ostacolo, con etichetta testuale nei controlli. I marker non dipendono solo dal colore.
 - Spazi: passi di 4/8 px, margini principali 16/20/24 px. Raggi generalmente 4–8 px; separatori sottili. Nessuna ombra sistematica.
 - Interazioni: obiettivi principali di almeno 44 px, focus visibile, dialoghi ricerca/filtri/menu/accesso gestibili da tastiera. Animazioni brevi e solo funzionali; rispetto della preferenza di movimento ridotto.
-- Marker: gruppi numerici ad alto contrasto, raggruppamento anche tra celle adiacenti per evitare sovrapposizioni, singoli con simbolo di categoria. Segni piccoli e puliti: pin 30 px, gruppi 26–34 px, contorno sottile; l'area da toccare resta 44 px. Pin e gruppi neri con segno e filo chiari; lo spot selezionato è arancione e più grande (40 px).
+- Marker: si uniscono solo gli spot che a quello zoom si coprirebbero (28 px). Il numero sta sempre su uno spot vero, dove sono più fitti, mai nella media dei punti; gli altri restano puntini al loro posto. Da zoom 14 in su niente gruppi. Segni piccoli e puliti: da lontano uno spot è un puntino da 12 px, da vicino (zoom 14) un pin da 24 px col simbolo; gruppi 20–30 px, contorno sottile. Sul telefono l'area da toccare resta 44 px e, dove si sovrappone, vince il segno più vicino al dito. Puntini, pin e gruppi sempre arancioni con segno, numero e filo neri; lo spot selezionato resta identico, solo più grande (puntino 20 px, pin 34 px): toccare un segno non lo trasforma mai in un altro.
 - Contenuti: italiano diretto, dati effettivamente disponibili, fotografie della community. XP e classifiche rimangono nelle sezioni esistenti.
 
 ## Perimetro
@@ -81,19 +81,19 @@ Su richiesta del proprietario, il pulsante Aggiungi spot conserva una trama inte
 
 La chiusura della ricerca annulla solo la modifica in corso: il filtro applicato resta finché si usa Cancella o Tutti gli spot. I risultati remoti arrivati in ritardo non possono sostituire quelli della query corrente.
 
-Risultati torna alla vista geografica e al punto della lista precedenti all’anteprima. Nella stessa scheda, aprendo la pagina di uno spot e tornando alla mappa si recuperano filtri, selezione, inquadratura, altezza del pannello e scorrimento. Questa memoria di sessione scade dopo due ore; non memorizza credenziali, fotografie o il profilo del rider.
+Risultati torna alla vista geografica e al punto della lista precedenti all’anteprima. Nella stessa scheda, aprendo la pagina di uno spot e tornando alla mappa si recuperano filtri, selezione, inquadratura e scorrimento. Questa memoria di sessione scade dopo due ore; non memorizza credenziali, fotografie o il profilo del rider.
 
-Aggiungi spot si apre a tutti: posizione, foto e dettagli si compilano senza account. L’accesso arriva solo su Invia spot, e dopo l’accesso lo spot parte da solo. La bozza dell’ospite resta sul dispositivo e passa all’account con cui si accede.
+Aggiungi spot parte dalla foto: poi posizione e dettagli. Se la foto contiene il GPS, il pin è già messo e il rider conferma. Il GPS del telefono parte da solo solo con una foto appena scattata; con una foto vecchia si chiede. Un indirizzo cercato porta in zona, ma non si va avanti senza spostare il pin. Il modulo si apre a tutti e si compila senza account. L’accesso arriva solo su Invia spot, e dopo l’accesso lo spot parte da solo. La bozza dell’ospite resta sul dispositivo e passa all’account con cui si accede.
 
 ## Pulsanti con carattere
 
-I comandi principali recuperano una presenza fisica: angoli da 3 px, bordo inferiore netto e pressione verticale di 2 px. L’interlacciato resta solo su Aggiungi spot. Filtri passa a superficie arancione quando attivo. La maniglia del pannello mobile è un unico pulsante largo quanto il pannello, alto almeno 60 px, con titolo e numero sulla stessa riga e freccia che indica apertura o chiusura. Nessun nuovo effetto continuo.
+I comandi principali recuperano una presenza fisica: angoli da 3 px, bordo inferiore netto e pressione verticale di 2 px. L’interlacciato resta solo su Aggiungi spot. Filtri passa a superficie arancione quando attivo. Nessun nuovo effetto continuo.
 
 ## Affidabilità dei percorsi principali
 
 Da computer il clic su un marker apre la stessa anteprima della lista. Sul telefono il tocco mostra una scheda bassa sopra la barra (foto, categoria, nome, luogo, cuore, chiudi): la mappa resta visibile e un tocco sulla scheda apre la pagina dello spot. Col mouse, il passaggio su un pin mostra foto, nome e categoria; su un gruppo, fino a tre foto e il numero di spot. Nell'anteprima la foto riempie il riquadro 4:3 e si apre intera con un tocco. Una ricerca esplicita per nome apre sempre lo spot scelto e segnala la rimozione dei filtri precedenti. Scegliere una città sostituisce zona e testo della ricerca, mantenendo le preferenze sul tipo di spot; il movimento della mappa non viene sovrascritto da un secondo riposizionamento automatico.
 
-La ricerca di una città inquadra il centro e gli spot corrispondenti ai filtri presenti entro la zona locale, con margini per il pannello. In assenza di spot resta una vista geografica della città. Il precaricamento foto viene invalidato a ogni cambio di selezione o chiusura: soltanto una corrispondenza completa e ordinata File→URL può sostituire i file nell’invio. Errori parziali offrono riprova, mantenendo il percorso multipart esistente.
+La ricerca di una città inquadra il centro e gli spot corrispondenti ai filtri presenti entro la zona locale. In assenza di spot resta una vista geografica della città. Il precaricamento foto viene invalidato a ogni cambio di selezione o chiusura: soltanto una corrispondenza completa e ordinata File→URL può sostituire i file nell’invio. Errori parziali offrono riprova, mantenendo il percorso multipart esistente.
 
 ## Proposte di session e messaggi
 

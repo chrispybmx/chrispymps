@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import type { SpotMapPin, SpotType, SpotCondition, Ostacolo } from '@/lib/types';
 import { REGIONI_ITALIA, TIPI_SPOT, OSTACOLI, CONDIZIONI } from '@/lib/constants';
@@ -75,20 +76,11 @@ const SpotMap = dynamic(() => import('@/components/SpotMap'), {
 
 interface MapClientProps { initialSpots: SpotMapPin[]; autoAdd?: boolean; initialSpotSlug?: string; initialQuery?: string }
 
-const topOffset_MOBILE  = 116;  // topbar only (filter bar hidden on mobile)
-const topOffset_DESKTOP = 120; // topbar + filter bar
+const topOffset_MOBILE  = 60;  // solo la testata: ricerca e filtri galleggiano sulla mappa
+const topOffset_DESKTOP = 64;  // solo la testata, come su telefono
+const LIST_CLOSED_KEY = 'cmaps_list_closed';
 /** Raggio entro cui uno spot conta come "nella tua zona". */
 const NEARBY_KM       = 25;
-const PANEL_MIN       = 60;
-function MAX_PANEL_H() {
-  return typeof window !== 'undefined'
-    ? Math.max(200, window.innerHeight - 208)
-    : 400;
-}
-
-function DEFAULT_PANEL_H() {
-  return typeof window !== 'undefined' ? Math.min(MAX_PANEL_H(), Math.max(240, Math.round(window.innerHeight * .46))) : 360;
-}
 
 /* ════════════════════════════════════════════════════════
    MAIN COMPONENT
@@ -161,48 +153,6 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       setAddOpen(true);
     }
   }, [autoAdd, user]);
-
-  /* ── Pannello ridimensionabile ── */
-  const [panelHeight, setPanelHeight] = useState(PANEL_MIN);
-  const dragState = useRef<{ startY: number; startH: number } | null>(null);
-  const didDragRef = useRef(false);
-
-  const snapTo = useCallback((h: number) => {
-    setPanelHeight(Math.max(PANEL_MIN, Math.min(h, MAX_PANEL_H())));
-  }, []);
-
-  const onDragStart = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.button !== 0) return;
-    initialScrollRef.current = listScrollRef.current;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragState.current = { startY: e.clientY, startH: panelHeight };
-    didDragRef.current = false;
-  }, [panelHeight]);
-
-  const onDragMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!dragState.current) return;
-    const delta = dragState.current.startY - e.clientY;
-    if (Math.abs(delta) > 6) didDragRef.current = true;
-    snapTo(dragState.current.startH + delta);
-  }, [snapTo]);
-
-  const onDragEnd = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!dragState.current) return;
-    const { startY, startH } = dragState.current;
-    dragState.current = null;
-    if (!didDragRef.current) return; // The native click handles taps and keyboard activation.
-    const delta = startY - e.clientY;
-    const stops = [PANEL_MIN, DEFAULT_PANEL_H(), MAX_PANEL_H()];
-    const target = startH + delta;
-    const candidates = Math.abs(delta) > 40 ? stops.filter(h => delta > 0 ? h > startH + 10 : h < startH - 10) : stops;
-    snapTo((candidates.length ? candidates : stops).reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a));
-  }, [snapTo]);
-
-  const onDragCancel = useCallback(() => {
-    if (dragState.current) snapTo(dragState.current.startH);
-    dragState.current = null;
-    didDragRef.current = false;
-  }, [snapTo]);
 
   /* Il raggio resta un filtro facoltativo. La navigazione normale segue la mappa. */
   const [radiusMode,      setRadiusMode]      = useState(false);
@@ -284,15 +234,23 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
   /* ── Spot attivo (bordo + mappa) e spot espanso (contenuto) — separati ── */
   const [activeListId, setActiveListId] = useState<string | null>(null);
   const [expandedId,   setExpandedId]   = useState<string | null>(null);
-  const [cardId,       setCardId]       = useState<string | null>(null); // telefono: scheda aperta dal pin
   const [isDesktop, setIsDesktop] = useState(false);
-  const [windowH,   setWindowH]   = useState(700);
+  /* Elenco da computer: si chiude per vedere tutta la mappa, la scelta resta per le visite dopo. */
+  const [listOpen, setListOpen] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem(LIST_CLOSED_KEY) === '1') setListOpen(false); } catch { /* storage negato */ } }, []);
+  const listToggleRef = useRef<HTMLButtonElement>(null);
+  const toggleList = (open: boolean) => {
+    flushSync(() => {
+      setListOpen(open);
+      if (!open) { setExpandedId(null); setActiveListId(null); initialScrollRef.current = 0; }
+    });
+    try { localStorage.setItem(LIST_CLOSED_KEY, open ? '0' : '1'); } catch { /* storage negato */ }
+    listToggleRef.current?.focus();
+  };
   const topOffset = isDesktop ? topOffset_DESKTOP : topOffset_MOBILE;
   useEffect(() => {
     const check = () => {
       setIsDesktop(window.innerWidth >= 768);
-      setWindowH(window.innerHeight);
-      setPanelHeight(h => Math.max(PANEL_MIN, Math.min(h, MAX_PANEL_H())));
     };
     check();
     window.addEventListener('resize', check);
@@ -317,9 +275,8 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       if (saved) {
         setFilterType(saved.type); setFilterRegion(REGIONI_ITALIA.find(r => r.label === saved.region) ?? null);
         setFilterCondition(saved.condition); setFilterDifficulty(saved.difficulty); setFilterOstacolo(saved.obstacle);
-        setSearchQuery(saved.search); setActiveListId(saved.selected); setExpandedId(saved.expanded);
+        setSearchQuery(saved.search); setActiveListId(saved.selected); setExpandedId(saved.expanded); if (saved.expanded) setListOpen(true);
         setInitialView(saved.view); setCurrentView(saved.view);
-        setPanelHeight(saved.panelHeight <= 90 ? PANEL_MIN : saved.expanded ? Math.min(saved.panelHeight, DEFAULT_PANEL_H()) : DEFAULT_PANEL_H());
         returnViewRef.current = saved.returnView; returnBoundsRef.current = saved.returnBounds;
         listScrollRef.current = saved.scrollTop; initialScrollRef.current = saved.scrollTop; returnScrollRef.current = saved.returnScroll;
         setVisibleCount(Math.max(32, Math.ceil(Math.max(saved.scrollTop, saved.returnScroll) / 100) + 16));
@@ -336,11 +293,11 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       version:1, savedAt:Date.now(), search:searchQuery, type:filterType, region:filterRegion?.label ?? null,
       condition:filterCondition, difficulty:filterDifficulty as ExploreState['difficulty'], obstacle:filterOstacolo,
       selected:activeListId, expanded:expandedId, view:currentView, returnView:returnViewRef.current, returnBounds:returnBoundsRef.current,
-      panelHeight, scrollTop:listScrollRef.current, returnScroll:returnScrollRef.current, seed:shuffleSeed.current,
+      scrollTop:listScrollRef.current, returnScroll:returnScrollRef.current, seed:shuffleSeed.current,
       radiusMode, radiusCenter, radiusKm, radiusPanelOpen:false,
     };
     try { sessionStorage.setItem(EXPLORE_STATE_KEY, JSON.stringify(saved)); } catch { /* Optional continuity. */ }
-  }, [sessionReady, searchQuery, filterType, filterRegion, filterCondition, filterDifficulty, filterOstacolo, activeListId, expandedId, currentView, panelHeight, radiusMode, radiusCenter, radiusKm]);
+  }, [sessionReady, searchQuery, filterType, filterRegion, filterCondition, filterDifficulty, filterOstacolo, activeListId, expandedId, currentView, radiusMode, radiusCenter, radiusKm]);
   useEffect(() => { persistExplore(); }, [persistExplore]);
 
   /* Pre-calcola le distanze una volta sola per il filtro a raggio */
@@ -425,7 +382,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
     return selected && !rows.some(spot => spot.id === selected.id) ? [selected, ...rows] : rows;
   }, [panelSpots, visibleCount, expandedId]);
   const {photos: spotPhotos, error: photoError, retry: retryPhotos} = useMapPhotos(
-    (isDesktop || panelHeight > PANEL_MIN + 10) && (mapBounds || searchQuery) ? visibleSpots.map(spot => spot.id) : [], expandedId ?? cardId,
+    isDesktop && (mapBounds || searchQuery) ? visibleSpots.map(spot => spot.id) : [], isDesktop ? expandedId : activeListId,
   );
   const visibleWithPhotos = visibleSpots.map(spot => {
     const photos = spotPhotos[spot.id];
@@ -491,8 +448,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
     setExpandedId(null); setActiveListId(null);
     returnViewRef.current = null; returnBoundsRef.current = null;
     initialScrollRef.current = 0;
-    snapTo(PANEL_MIN);
-  }, [snapTo]);
+  }, []);
 
   const setNearRadius = useCallback((km: number | null) => {
     const origin = userPos ?? radiusCenter;
@@ -520,8 +476,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
     setExpandedId(null); setActiveListId(null);
     returnViewRef.current = null; returnBoundsRef.current = null;
     initialScrollRef.current = 0;
-    snapTo(PANEL_MIN);
-  }, [snapTo, searchQuery, filterRegion]);
+  }, [searchQuery, filterRegion]);
 
   /* Click su uno spot (da mappa o da lista) → espandi card + vola mappa
      Zoom 13: mostra il quartiere/zona, non solo il singolo marciapiede,
@@ -531,7 +486,12 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
      le altezze e il IO si riattiverebbe sullo spot sbagliato). */
   const ioLockRef = useRef(false);
 
-  const handleSpotClick = useCallback((pin: SpotMapPin, forceOpen = false) => {
+  const handleSpotClick = useCallback((pin: SpotMapPin, forceOpen = false, keepView = false) => {
+    if (!isDesktop) { // telefono: niente elenco, si va sullo spot e si apre la sua scheda
+      setExpandedId(null); setActiveListId(pin.id);
+      setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: 16, lift: 60 });
+      return;
+    }
     if (!forceOpen && expandedId === pin.id) {
       // Render the saved portion before the child's layout effect restores scroll.
       setVisibleCount(count => Math.max(count, Math.ceil(returnScrollRef.current / 100) + 16));
@@ -539,32 +499,36 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       initialScrollRef.current = returnScrollRef.current;
       if (returnViewRef.current) setFlyTarget({...returnViewRef.current, exact:true});
       if (returnBoundsRef.current) setMapBounds(returnBoundsRef.current);
-      snapTo(DEFAULT_PANEL_H());
       return;
     }
     if (!expandedId) {
-      returnViewRef.current = currentView;
-      returnBoundsRef.current = mapBounds;
+      returnViewRef.current = keepView ? null : currentView;
+      returnBoundsRef.current = keepView ? null : mapBounds;
       returnScrollRef.current = listScrollRef.current;
     }
     initialScrollRef.current = 0;
-    setActiveListId(pin.id); setExpandedId(pin.id); setScrollToId(pin.id);
-    setFlyTarget({ lat:pin.lat, lon:pin.lon, zoom:16 });
-    snapTo(Math.min(480, Math.max(200, window.innerHeight - 300)));
-  }, [expandedId, currentView, mapBounds, snapTo]);
+    setActiveListId(pin.id); setExpandedId(pin.id); setScrollToId(pin.id); setListOpen(true);
+    if (!keepView) setFlyTarget({ lat:pin.lat, lon:pin.lon, zoom:16 });
+  }, [isDesktop, expandedId, currentView, mapBounds]);
 
-  /* Tocco su un pin. Da computer apre l'anteprima nella lista; sul telefono una
+  /* Tocco su un pin. Da computer apre l'anteprima nella lista e la mappa
+     resta ferma (avvicinandola il puntino toccato diventerebbe un altro segno); sul telefono una
      scheda bassa, e la mappa si sposta solo se la scheda coprirebbe il pin. */
   const handlePinClick = useCallback((pin: SpotMapPin) => {
-    if (isDesktop) { handleSpotClick(pin); return; }
-    setExpandedId(null); setActiveListId(pin.id); setCardId(pin.id);
+    if (isDesktop) {
+      handleSpotClick(pin, false, true);
+      // L'elenco che si riapre coprirebbe lo spot: in quel caso la mappa si sposta.
+      if (!listOpen && mapBounds && currentView && (pin.lon - mapBounds.west) / (mapBounds.east - mapBounds.west) * window.innerWidth < 420)
+        setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom });
+      return;
+    }
+    setExpandedId(null); setActiveListId(pin.id);
     initialScrollRef.current = 0;
-    snapTo(PANEL_MIN);
     if (!mapBounds || !currentView) return;
     const mapHeight = document.querySelector('.leaflet-container')?.clientHeight ?? window.innerHeight;
     const fromBottom = (pin.lat - mapBounds.south) / (mapBounds.north - mapBounds.south) * mapHeight;
-    if (fromBottom < 270) setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom, lift: 60 });
-  }, [isDesktop, handleSpotClick, mapBounds, currentView, snapTo]);
+    if (fromBottom < 210) setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom, lift: 60 });
+  }, [isDesktop, listOpen, handleSpotClick, mapBounds, currentView]);
 
   const activateDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleActivateFromScroll = useCallback((id: string) => {
@@ -615,7 +579,6 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
     setExpandedId(null); setActiveListId(null);
     returnViewRef.current = null; returnBoundsRef.current = null;
     initialScrollRef.current = 0;
-    snapTo(PANEL_MIN);
     const citySpots = spots.filter(s =>
       s.city?.trim().toLocaleLowerCase('it') === city.trim().toLocaleLowerCase('it') &&
       haversineKm(lat, lon, s.lat, s.lon) < 50 &&
@@ -629,22 +592,22 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       Math.max(lat, ...citySpots.map(s => s.lat)), Math.max(lon, ...citySpots.map(s => s.lon)),
     ] : undefined;
     setFlyTarget({ lat, lon, zoom: 13, bounds });
-  }, [searchQuery, filterRegion, snapTo, spots, filterType, filterCondition, filterDifficulty, filterOstacolo]);
+  }, [searchQuery, filterRegion, spots, filterType, filterCondition, filterDifficulty, filterOstacolo]);
 
   const handleAddSpotAt = useCallback((lat: number, lon: number) => {
     setAddLat(lat); setAddLon(lon);
     setAddOpen(true);
   }, []);
 
-  /* Bottoni mappa: nascosti quando il pannello è alto (>62% vh) */
-  const autoHidden = !isDesktop && panelHeight > windowH * 0.62;
+  const resetFilters = () => { setSearchQuery(''); setFilterType(null); setFilterRegion(null); setFilterCondition(null); setFilterDifficulty(null); setFilterOstacolo(null); setNearRadius(null); };
+  const goToNearest = () => { if (nearestOverall) handleSpotClick(nearestOverall.spot); };
 
   return (
-    <div className="cm-map-app" style={{ height: '100dvh', overflow: 'hidden', '--map-sheet-height': `${panelHeight}px` } as React.CSSProperties}>
-      {!isDesktop && <h1 className="sr-only">{text('Mappa degli spot BMX, skate e scooter', 'Map of BMX, skate and scooter spots')}</h1>}
+    <div className="cm-map-app" style={{ height: '100dvh', overflow: 'hidden' }}>
+      {!(isDesktop && listOpen) && <h1 className="sr-only">{text('Mappa degli spot BMX, skate e scooter', 'Map of BMX, skate and scooter spots')}</h1>}
 
       <TopBar
-        onSearch={value => { setSearchQuery(value); if (!value) { setExpandedId(null); setActiveListId(null); initialScrollRef.current = 0; snapTo(DEFAULT_PANEL_H()); } }}
+        onSearch={value => { setSearchQuery(value); if (!value) { setExpandedId(null); setActiveListId(null); initialScrollRef.current = 0; } }}
         activeSearch={searchQuery}
         onFilterType={setFilterType}
         onFilterRegion={handleFilterRegion}
@@ -668,7 +631,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       {/* ── MAPPA — schermo intero sotto topbar ── */}
       <div style={{
         position: 'fixed',
-        top: topOffset, left: isDesktop ? 400 : 0, right: 0, bottom: isDesktop ? 0 : 'calc(60px + env(safe-area-inset-bottom))',
+        top: topOffset, left: 0, right: 0, bottom: isDesktop ? 0 : 'calc(60px + env(safe-area-inset-bottom))',
         zIndex: 10,
       }}>
         {sessionReady && <SpotMap
@@ -682,7 +645,6 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
           onAddSpotAt={handleAddSpotAt}
           flyTarget={flyTarget}
           selectedPin={selectedPin}
-          overlayOffsetPx={isDesktop ? 0 : Math.round(panelHeight / 2)}
           fitAllTrigger={fitAllTrigger}
           radiusMode={radiusMode}
           radiusCenter={radiusCenter}
@@ -692,6 +654,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
           onLocatingChange={setIsLocating}
           onLocateError={(m) => { nearPendingRef.current = false; toast(m, 'error'); }}
           onBoundsChanged={setMapBounds}
+          listOpen={isDesktop && listOpen}
           darkMap={darkMap}
           onUserLocated={handleUserLocated}
         />}
@@ -699,59 +662,49 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
         {/* RadiusToast rimosso: il centro si sceglie solo da GPS o città nel pannello */}
       </div>
 
-      {/* The location action stays on the map; closing the sheet makes it available again. */}
-      {!autoHidden && <div className="cm-map-controls" style={{ position: 'fixed', top: topOffset + 10, right: 12, zIndex: 12 }}>
+      <div className="cm-map-controls" style={{ position: 'fixed', top: topOffset + (isDesktop ? 12 : 10), right: isDesktop ? 16 : 12, zIndex: 12 }}>
         <button type="button" className="cm-map-locate" onClick={askNearMe} disabled={isLocating}>
-          <LocateGlyph />{isLocating ? text('Localizzazione…', 'Locating…') : text('Vicino a me', 'Near me')}
+          <LocateGlyph /><span>{isLocating ? text('Localizzazione…', 'Locating…') : text('Vicino a me', 'Near me')}</span>
         </button>
+      </div>
+
+      {/* ── AVVISI — quando l'elenco non c'è: telefono, o computer con elenco chiuso ── */}
+      {!(isDesktop && listOpen) && !selectedPin && sessionReady && (spotsLoading || spotsError || (!panelSpots.length && (mapBounds || filtersActive))) && <div className="cm-map-notice" role={spotsError ? 'alert' : 'status'} style={{ top: topOffset + (isDesktop ? 124 : 62) }}>
+        {spotsLoading ? <p>{text('Caricamento spot…', 'Loading spots…')}</p>
+        : spotsError ? <><p>{text('Non riesco a caricare gli spot.', 'Could not load spots.')}</p><button type="button" onClick={() => setLoadAttempt(n => n + 1)}>{text('Riprova', 'Try again')}</button></>
+        : <><p>{filtersActive ? text('Nessuno spot con questi filtri', 'No spots match these filters') : text('Nessuno spot in questa zona', 'No spots in this area')}</p>
+          {filtersActive ? <button type="button" onClick={resetFilters}>{text('Azzera filtri', 'Clear filters')}</button>
+          : nearestOverall && <button type="button" onClick={goToNearest}>{text('Il più vicino', 'The nearest')} · {formatKm(nearestOverall.km)}</button>}</>}
       </div>}
 
-      {/* ── SCHEDA DEL PIN — solo telefono, sopra il pannello chiuso ── */}
-      {!isDesktop && !expandedId && panelHeight <= PANEL_MIN + 10 && selectedPin && selectedPin.id === cardId && <MapSpotCard
+      {/* ── SCHEDA DELLO SPOT — solo telefono, sopra la barra ── */}
+      {!isDesktop && selectedPin && <MapSpotCard
         spot={selectedPin}
         cover={spotPhotos[selectedPin.id]?.cover_url || spotPhotos[selectedPin.id]?.photo_urls?.[0]}
         distance={userPos ? formatKm(haversineKm(userPos.lat, userPos.lon, selectedPin.lat, selectedPin.lon)) : null}
         favorite={isFav(selectedPin.id)}
-        onToggleFavorite={() => { if (favoritesLoaded) toggleFavHook(selectedPin.id); }}
+        onToggleFavorite={() => {
+          if (favoritesLoaded) toggleFavHook(selectedPin.id);
+          else if (favoriteError) { toast(text('I preferiti non sono sincronizzati. Riprova tra un attimo.', 'Favorites are not synced. Try again in a moment.'), 'error'); reloadFavorites(); }
+        }}
         onOpen={persistExplore}
-        onClose={() => { setCardId(null); setActiveListId(null); }}
+        onClose={() => { setExpandedId(null); setActiveListId(null); }}
       />}
 
-      {/* ── OVERLAY LISTA — galleggia sulla mappa, altezza regolabile ── */}
-      <div className="map-panel-wrap" style={{
-        position: 'fixed',
-        bottom: 0, left: 0, right: 0,
-        zIndex: 15,
-        height: panelHeight,
-        display: 'flex', flexDirection: 'column',
-        pointerEvents: 'none',
-        transition: 'none',
-      }}>
+      {/* ── ELENCO — solo computer, vetro sopra la mappa; si chiude e si riapre ── */}
+      {isDesktop && !listOpen && <button ref={listToggleRef} type="button" className="cm-list-open" aria-expanded={false} onClick={() => toggleList(true)}>
+        <MapIcon name="list" /><span>{text('Elenco', 'List')}{!spotsLoading && !spotsError && ` · ${panelSpots.length} ${text('spot', 'spots')}`}</span>
+      </button>}
+      {isDesktop && listOpen && <div className="map-panel-wrap">
         <div className="cm-panel-surface">
-          {isDesktop ? <div className="cm-panel-heading">
+          <div className="cm-panel-heading">
             <div><h1>{radiusMode ? text('Spot vicino a te', 'Spots near you') : searchQuery ? text('Risultati di ricerca', 'Search results') : text('Spot in questa zona', 'Spots in this area')}</h1><p>{spotsLoading ? text('Caricamento…', 'Loading…') : spotsError ? text('Caricamento non riuscito', 'Loading failed') : `${panelSpots.length} spot${filtersActive ? text(' · Filtri attivi', ' · Filters active') : ''}`}</p></div>
-          </div> : <button
-            type="button" className="cm-sheet-toggle"
-            aria-expanded={panelHeight > PANEL_MIN + 10} aria-controls="cm-map-results"
-            aria-label={panelHeight > PANEL_MIN + 10 ? text('Chiudi il pannello e mostra la mappa', 'Close panel and show map') : expandedId ? text('Riapri lo spot selezionato', 'Reopen selected spot') : text('Mostra gli spot in questa zona', 'Show spots in this area')}
-            onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragCancel}
-            onClick={e => {
-              if (didDragRef.current && e.detail !== 0) { didDragRef.current = false; return; }
-              initialScrollRef.current = listScrollRef.current;
-              snapTo(panelHeight > PANEL_MIN + 10 ? PANEL_MIN : DEFAULT_PANEL_H());
-            }}
-          >
-            <span className="cm-sheet-grip" aria-hidden="true" />
-            <span className="cm-sheet-label"><strong>{expandedId && selectedPin ? selectedPin.name : radiusMode ? text('Spot vicino a te', 'Spots near you') : searchQuery ? text('Risultati di ricerca', 'Search results') : text('Spot in questa zona', 'Spots in this area')}</strong>
-              <span>{spotsLoading ? text('Caricamento…', 'Loading…') : spotsError ? text('Caricamento non riuscito. Apri per riprovare.', 'Loading failed. Open to retry.') : expandedId && selectedPin ? selectedPin.city : `${panelSpots.length} spot${filtersActive ? text(' · Filtri attivi', ' · Filters active') : ''}`}</span>
-            </span>
-            <svg className="cm-sheet-chevron" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
-          </button>}
+            <button ref={listToggleRef} type="button" className="cm-list-close" aria-expanded={true} aria-label={text('Chiudi elenco', 'Close list')} title={text('Chiudi elenco', 'Close list')} onClick={() => toggleList(false)}><MapIcon name="close" size={20} /></button>
+          </div>
 
-          {favoriteError && (isDesktop || panelHeight > PANEL_MIN + 10) && <div role="alert" style={{padding:'10px 16px',fontSize:14,borderBottom:'1px solid var(--gray-700)'}}>{text('I preferiti non sono sincronizzati. Controlla la connessione.', 'Favorites are not synced. Check your connection.')} <button className="cm-text-button" onClick={reloadFavorites}>{text('Riprova','Try again')}</button></div>}
+          {favoriteError && <div role="alert" style={{padding:'10px 16px',fontSize:14,borderBottom:'1px solid var(--gray-700)'}}>{text('I preferiti non sono sincronizzati. Controlla la connessione.', 'Favorites are not synced. Check your connection.')} <button className="cm-text-button" onClick={reloadFavorites}>{text('Riprova','Try again')}</button></div>}
           {/* Pannello scroll */}
-          <div id="cm-map-results" hidden={!isDesktop && panelHeight <= PANEL_MIN + 10} style={{ flex: 1, minHeight: 0, overflow: 'hidden' }} onKeyDown={e => { if (e.key === 'Escape' && !isDesktop) { initialScrollRef.current = listScrollRef.current; snapTo(PANEL_MIN); e.currentTarget.parentElement?.querySelector<HTMLButtonElement>('.cm-sheet-toggle')?.focus(); } }}>
-            {(isDesktop || panelHeight > PANEL_MIN + 10) && <>
+          <div id="cm-map-results" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
               {!sessionReady || spotsLoading || spotsError ? (
                 <div role={spotsError ? 'alert' : 'status'} aria-live="polite" style={{
                   padding: '24px 20px', minHeight: 160, overflowY: 'auto', height: '100%',
@@ -785,24 +738,19 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
                 userPos={userPos}
                 nearestOverall={nearestOverall}
                 filtersActive={filtersActive}
-                onGoToNearest={() => {
-                  if (!nearestOverall) return;
-                  setFlyTarget({ lat: nearestOverall.spot.lat, lon: nearestOverall.spot.lon, zoom: 16 });
-                  handleSpotClick(nearestOverall.spot);
-                }}
+                onGoToNearest={goToNearest}
                 isDesktop={isDesktop}
                 scrollInstantRef={scrollInstantRef}
-                onReset={() => { setSearchQuery(''); setFilterType(null); setFilterRegion(null); setFilterCondition(null); setFilterDifficulty(null); setFilterOstacolo(null); setNearRadius(null); }}
+                onReset={resetFilters}
                 isFav={isFav}
                 onToggleFav={(e, id) => {
                   e.stopPropagation();
                   if (favoritesLoaded) toggleFavHook(id);
                 }}
               />}
-            </>}
             </div>
         </div>
-      </div>
+      </div>}
 
       {(addOpen || addMounted) && <AddSpotModal
         open={addOpen}
@@ -819,8 +767,8 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
 
       {/* ── BOTTOM NAV — solo mobile, sostituisce il pulsante +SPOT della topbar ── */}
       <BottomNav onAddSpot={openAddSpot} onOpenAuth={() => setAuthOpen(true)} />
-      {!autoHidden&&<SessionDock onMap/>}
-      {!autoAdd&&!initialSpotSlug&&<OnboardingHints totalSpots={spots.length} nearbyCount={nearbyCount} nearest={nearestOverall?{name:nearestOverall.spot.name,km:nearestOverall.km}:null} onAttivaPosizione={askNearMe} onGoToNearest={()=>{if(nearestOverall){setFlyTarget({lat:nearestOverall.spot.lat,lon:nearestOverall.spot.lon,zoom:16});handleSpotClick(nearestOverall.spot);}}}/>}
+      <SessionDock onMap/>
+      {!autoAdd&&!initialSpotSlug&&<OnboardingHints totalSpots={spots.length} nearbyCount={nearbyCount} nearest={nearestOverall?{name:nearestOverall.spot.name,km:nearestOverall.km}:null} onAttivaPosizione={askNearMe} onGoToNearest={goToNearest}/>}
 
     </div>
   );

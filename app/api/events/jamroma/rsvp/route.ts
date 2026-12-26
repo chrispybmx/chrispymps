@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
         { event_slug: SLUG, user_id: userId, display_name: displayName, status: 'going' },
         { onConflict: 'event_slug,user_id' },
       );
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) { console.error('[events/jamroma/rsvp]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
   } else {
     // Anonimo: dedup per display_name (evita spam)
     const { data: existing, error: lookupError } = await sb
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
     const { error } = await sb
       .from('event_rsvps')
       .insert({ event_slug: SLUG, user_id: null, display_name: displayName, status: 'going' });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) { console.error('[events/jamroma/rsvp]', error.message); return NextResponse.json({ ok: false, error: 'Servizio non disponibile. Riprova.' }, { status: 500 }); }
   }
 
   return NextResponse.json({ ok: true });

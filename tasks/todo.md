@@ -466,3 +466,21 @@ e' stata scattata vicino al pin. Mai bloccare l'invio, mai visibile al pubblico.
 - [ ] Provare email vere di moderazione e segnalazione dopo il deploy
 - [ ] Christian: P.IVA e donazioni col commercialista, marchi su TMview, password admin, rilettura di un legale
 
+## Aggiungi spot parte dalla foto, 26/12/2026
+
+1. [x] `lib/photo-place.ts`: posizione proposta dalle foto, foto appena scattata, foto lontane fra loro → verify: vitest
+2. [x] `spot-draft`: provenienza della posizione, bozze vecchie ancora leggibili → verify: vitest
+3. [x] Ordine foto, posizione, dettagli; il pin arriva dalla foto e il rider conferma → verify: browser con JPEG con GPS
+4. [x] Foto senza posizione: GPS da solo solo se appena scattata, altrimenti si chiede; campo unico per indirizzo, link o coordinate → verify: browser
+5. [x] Un indirizzo trovato è solo un punto di partenza: serve spostare il pin → verify: browser
+6. [x] tsc, lint, vitest, build, `npm run verifica` → verify: output
+- [ ] Provare con iPhone e Android veri: il telefono può togliere la posizione dalla foto quando la scegli
+
+## Ottimizzazione e sicurezza, 26/12/2026
+
+1. [x] Foto profilo, copertine e locandine passano da `miniatura()` → verify: `/classifica` da 5.856 a 324 KB di immagini
+2. [x] CSP: dati solo verso il nostro Supabase, niente riquadri esterni, via gli host non usati, policy anche sulle pagine precaricate → verify: 14 pagine nel browser con policy attiva, 0 risorse bloccate
+3. [x] Errori interni del database non mostrati ai visitatori (8 route) → verify: vitest
+4. [x] `/api/activity-feed` non dice più chi sta girando dove adesso → verify: vitest
+5. [x] Pagine aperte con un token nell'indirizzo mai salvate offline, cache v11 → verify: vitest
+- [ ] `spot_likes`, `spot_ratings`, `event_rsvps` ancora leggibili da chiunque: serve `20261225_private_votes_and_presence.sql`

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/Toast';
 import { uploadAvatar } from '@/lib/upload-avatar';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { miniatura } from '@/lib/immagini';
 
 interface Profile {
   id:               string;
@@ -60,7 +61,7 @@ export default function ProfileClient({ profile, joinDate }: Props) {
         {/* Avatar — tap to change if owner */}
         <div style={{ flexShrink: 0 }}>
           <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--gray-700)', color: 'var(--bone)', fontSize: 28, fontWeight: 600, opacity: uploadingAvatar ? 0.5 : 1 }}>
-            {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : profile.username[0].toUpperCase()}
+            {avatarUrl ? <img src={miniatura(avatarUrl, 216)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : profile.username[0].toUpperCase()}
           </div>
           {isOwn && (
             <button type="button" disabled={uploadingAvatar} onClick={() => avatarInputRef.current?.click()} aria-label="Cambia foto profilo"

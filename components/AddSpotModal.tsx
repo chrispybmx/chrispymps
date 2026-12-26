@@ -3,14 +3,14 @@
 import MapIcon from '@/components/MapIcon';
 import 'leaflet/dist/leaflet.css';
 import { NEWSLETTER_CONSENT_TEXT } from '@/lib/newsletter-consent';
-import { readSpotDraft, saveSpotDraft, deleteSpotDraft } from '@/lib/spot-draft';
+import { readSpotDraft, saveSpotDraft, deleteSpotDraft, resumeDraft, type PlaceSource } from '@/lib/spot-draft';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { trackMetric } from '@/lib/product-metrics';
 import { useLanguage } from '@/components/LanguageProvider';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { TIPI_SPOT, TIPI_SPOT_SELEZIONABILI, OSTACOLI, DIFFICOLTA, CONDIZIONI, DEBOUNCE_USERNAME_MS, GPS_TIMEOUT_MS } from '@/lib/constants';
-import { reverseGeocode } from '@/lib/geocoding';
+import { geocodeForward, reverseGeocode } from '@/lib/geocoding';
 import type { Ostacolo, SpotType, SpotMapPin } from '@/lib/types';
 import PhotoUpload from './PhotoUpload';
 import DateWheels from './DateWheels';
@@ -22,8 +22,11 @@ import { parseCoordInput } from '@/lib/parse-coords';
 import { createPhotoUploadBatch } from '@/lib/photo-upload-batch';
 import { checkPhoto } from '@/lib/photo-check';
 import { photoMetaFor, rememberPhotoMeta } from '@/lib/photo-meta';
+import { justTaken, placeFromPhotos } from '@/lib/photo-place';
 import { streetViewUrl } from '@/lib/street-view';
 import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
+import { placeSign } from '@/lib/map-pins';
+import { miniatura } from '@/lib/immagini';
 
 interface AddSpotModalProps {
   open:        boolean;
@@ -35,14 +38,14 @@ interface AddSpotModalProps {
 type Step    = 'posizione' | 'foto' | 'dettagli' | 'successo';
 type AuthTab = 'accedi' | 'registrati';
 
-const STEPS: Step[] = ['posizione', 'foto', 'dettagli'];
+const STEPS: Step[] = ['foto', 'posizione', 'dettagli'];
 const STEP_LABEL: Record<Step, string> = {
-  posizione: '1 · Posizione',
-  foto:      '2 · Foto',
+  foto:      '1 · Foto',
+  posizione: '2 · Posizione',
   dettagli:  '3 · Dettagli',
   successo:  '',
 };
-const STEP_LABEL_EN: Record<Step, string> = { posizione: '1 · Location', foto: '2 · Photos', dettagli: '3 · Details', successo: '' };
+const STEP_LABEL_EN: Record<Step, string> = { foto: '1 · Photos', posizione: '2 · Location', dettagli: '3 · Details', successo: '' };
 
 const inp: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box',
@@ -61,6 +64,11 @@ const GEO_RETRY_DELAYS_MS = [0, 2000, 4000];
 const MAX_MULTIPART_BYTES = 4_000_000;
 /** Oltre questo il controllo doppioni si arrende e il rider va avanti. */
 const NEARBY_TIMEOUT_MS = 4000;
+
+const placeIcon = (L: typeof import('leaflet')) => {
+  const sign = placeSign();
+  return L.divIcon({ html: sign.html, className: 'spot-pin', iconSize: sign.size, iconAnchor: sign.anchor });
+};
 
 /* ── Mappa preview con pin draggabile (Leaflet) ── */
 function LocationMapPicker({
@@ -85,13 +93,6 @@ function LocationMapPicker({
     import('leaflet').then((L) => {
       if (cancelled || !containerRef.current) return;
 
-      delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl: '/leaflet/marker-icon-2x.png',
-        iconUrl:       '/leaflet/marker-icon.png',
-        shadowUrl:     '/leaflet/marker-shadow.png',
-      });
-
       // Senza coordinate note: vista mondo (world-wide, niente Italy-first)
       const center: [number, number] = lat != null ? [lat, lon!] : [20, 0];
       const zoom = lat != null ? 15 : 2;
@@ -107,7 +108,7 @@ function LocationMapPicker({
         if (markerRef.current) {
           markerRef.current.setLatLng([eLat, eLon]);
         } else {
-          const m = L.marker([eLat, eLon], { draggable: true }).addTo(map);
+          const m = L.marker([eLat, eLon], { draggable: true, icon: placeIcon(L) }).addTo(map);
           markerRef.current = m;
           m.on('dragend', () => {
             const p = m.getLatLng();
@@ -141,7 +142,7 @@ function LocationMapPicker({
     } else {
       import('leaflet').then((L) => {
         if (!mapRef.current) return;
-        const m = L.marker([lat, lon], { draggable: true }).addTo(mapRef.current);
+        const m = L.marker([lat, lon], { draggable: true, icon: placeIcon(L) }).addTo(mapRef.current);
         markerRef.current = m;
         m.on('dragend', () => {
           const p = m.getLatLng();
@@ -176,11 +177,21 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
   const user      = useUser();
   const isLoading = user === undefined;
 
-  const [step, setStep] = useState<Step>('posizione');
+  const [step, setStep] = useState<Step>('foto');
   const [lat,  setLat]  = useState<number | null>(initialLat ?? null);
   const [lon,  setLon]  = useState<number | null>(initialLon ?? null);
+  /* Da dove arriva il pin. Il ref serve a chi finisce dopo un'attesa (lettura
+     della foto, GPS) e deve sapere cosa c'e' adesso, non quando e' partito. */
+  const [placeSource, setPlaceSource] = useState<PlaceSource | null>(initialLat != null ? 'manual' : null);
+  const placeRef = useRef<PlaceSource | null>(placeSource);
+  const setPlace = useCallback((place: { lat: number; lon: number; source: PlaceSource } | null) => {
+    ++gpsRequest.current;
+    placeRef.current = place?.source ?? null;
+    setLat(place?.lat ?? null); setLon(place?.lon ?? null); setPlaceSource(place?.source ?? null);
+    setGpsState(place ? 'ok' : 'idle');
+  }, []);
 
-  /* Step 1 */
+  /* Step 2 — posizione */
   /* Parte già su 'gps': chi aggiunge uno spot quasi sempre ci sta davanti.
      La schermata "come vuoi indicare la posizione?" chiedeva una decisione a
      uno in piedi sullo spot con la bici in mano — la risposta era ovvia. Il
@@ -191,12 +202,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
   const [geoPreGranted, setGeoPreGranted] = useState<boolean | null>(null);
   const [coordInput,  setCoordInput]  = useState('');
   const [coordError,  setCoordError]  = useState<string | null>(null);
+  const [searching,   setSearching]   = useState(false);
   /* Il fix GPS puo' arrivare dopo 10 secondi: se nel frattempo il rider ha
      scelto la posizione a mano, quella lettura non deve sostituirla. */
   const gpsRequest = useRef(0);
   const [gpsState,    setGpsState]    = useState<'idle' | 'loading' | 'ok' | 'error' | 'denied' | 'timeout'>('idle');
 
-  /* Step 2 — photos + pre-upload */
+  /* Step 1 — photos + pre-upload */
   const [photos, setPhotos] = useState<File[]>([]);
   const [preUploadedUrls, setPreUploadedUrls] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -213,16 +225,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
     return () => batch.invalidate();
   }, [open]);
 
-  /* Ogni volta che si apre "Aggiungi spot" alla posizione, il GPS riparte:
-     la posizione di un'apertura precedente non vale piu'. */
+  /* Un GPS letto in un'apertura precedente e mai confermato non vale piu'. */
   const wasOpen = useRef(false);
   useEffect(() => {
     /* Dal percorso sessione il genitore chiude senza passare da handleClose:
        si ripartirebbe dalla schermata «inviato». */
     if (open && !wasOpen.current && step === 'successo') clearForm();
-    if (open && !wasOpen.current && step === 'posizione' && initialLat == null) {
-      setLat(null); setLon(null); setGpsState('idle');
-    }
+    if (open && !wasOpen.current && step !== 'dettagli' && placeRef.current === 'gps') setPlace(null);
     wasOpen.current = open;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al passaggio chiuso → aperto
   }, [open]);
@@ -289,21 +298,6 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
       return j.url;
     });
   }, [compressImage]);
-
-  /* Pre-upload photos as soon as selected — runs in background while user fills step 3 */
-  const handlePhotosChange = useCallback(async (files: File[]) => {
-    setPhotos(files);
-    photoUploadBatch.current.invalidate();
-    setPreUploadedUrls([]); setUploading(false); setUploadError(null);
-    if (!user || files.length === 0) return;
-
-    setUploading(true);
-    const result = await uploadPhotos(files);
-    if (!result) return; // The selection changed or the dialog closed while uploading.
-    setUploading(false);
-    setPreUploadedUrls(result.urls);
-    if (result.failed) setUploadError(text("Caricamento foto incompleto. I file sono ancora selezionati: riprova oppure invia lo spot per ricaricarli tutti.", "Some photos did not upload. Your files are still selected: retry, or submit the spot to upload them all again."));
-  }, [user, uploadPhotos, text]);
 
   /* Step 3 */
   const [name,        setName]        = useState('');
@@ -372,13 +366,34 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
   }, []);
   useEffect(() => () => geoRequest.current?.abort(), []);
 
+  /* Pre-upload photos as soon as selected — runs in background while the user goes on */
+  const handlePhotosChange = useCallback(async (files: File[]) => {
+    setPhotos(files);
+    photoUploadBatch.current.invalidate();
+    setPreUploadedUrls([]); setUploading(false); setUploadError(null);
+    /* La foto propone il pin, ma non tocca quello scelto dal rider. */
+    if (placeRef.current === null || placeRef.current === 'photo') {
+      const found = placeFromPhotos(files.map(photoMetaFor));
+      if (found) { setPlace({ ...found, source: 'photo' }); void fetchCity(found.lat, found.lon); }
+      else if (placeRef.current === 'photo') setPlace(null);
+    }
+    if (!user || files.length === 0) return;
+
+    setUploading(true);
+    const result = await uploadPhotos(files);
+    if (!result) return; // The selection changed or the dialog closed while uploading.
+    setUploading(false);
+    setPreUploadedUrls(result.urls);
+    if (result.failed) setUploadError(text("Caricamento foto incompleto. I file sono ancora selezionati: riprova oppure invia lo spot per ricaricarli tutti.", "Some photos did not upload. Your files are still selected: retry, or submit the spot to upload them all again."));
+  }, [user, uploadPhotos, text, setPlace, fetchCity]);
+
   /* Sync initialLat/Lon */
   useEffect(() => {
     if (initialLat != null && initialLon != null) {
-      setLat(initialLat); setLon(initialLon); setGpsState('ok');
+      setPlace({ lat: initialLat, lon: initialLon, source: 'manual' });
       fetchCity(initialLat, initialLon);
     }
-  }, [initialLat, initialLon, fetchCity]);
+  }, [initialLat, initialLon, fetchCity, setPlace]);
 
   /* Never display a duplicate check from an older position. */
   useEffect(() => {
@@ -407,7 +422,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
   useEffect(() => {
     if (!owner) return;
     let active = true;
-    const hasContent = photos.length > 0 || !!name || !!type || !!description || !!notes || step !== 'posizione';
+    const hasContent = photos.length > 0 || !!name || !!type || !!description || !!notes || step !== 'foto';
     if (owner !== GUEST_DRAFT && draftOwner === GUEST_DRAFT && hasContent) {
       /* Accesso fatto a meta' modulo: quello che c'e' a schermo resta com'e'. */
       setDraftOwner(owner); setNeedsAuth(false);
@@ -425,21 +440,18 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
     };
     read().then(draft => {
       if (!active) return;
-      /* Se la bozza era ancora alla posizione, quelle coordinate sono vecchie
-         (magari prese a casa o al lavoro): si riparte dal GPS. Dopo, la
-         posizione e' stata confermata e si tiene. */
       /* Un punto chiesto esplicitamente (sessione, mappa) vince sulla bozza. */
       const requestedPoint = initialLat != null && initialLon != null;
-      const keepDraftPosition = draft != null && draft.step !== 'posizione' && !requestedPoint;
-      setStep(draft?.step ?? 'posizione');
-      setLat(keepDraftPosition ? draft!.lat : initialLat ?? null); setLon(keepDraftPosition ? draft!.lon : initialLon ?? null);
+      const resumed = draft ? resumeDraft(draft) : null;
+      setStep(resumed?.step ?? 'foto');
+      if (!requestedPoint) setPlace(resumed?.place ?? null);
       if (!requestedPoint) { setCity(draft?.city ?? ''); setCountry(draft?.country ?? ''); setCountryCode(draft?.countryCode ?? ''); }
       setName(draft?.name ?? ''); setType(draft?.type ?? ''); setOstacoli(draft?.ostacoli ?? []);
       setDescription(draft?.description ?? ''); setNotes(draft?.notes ?? ''); setDifficulty(draft?.difficulty ?? '');
       const restored = draft?.photos ?? [];
       restored.forEach((file, i) => { const meta = draft?.photoMeta?.[i]; if (meta) rememberPhotoMeta(file, meta); });
       setPhotos(restored); setDraftOwner(owner);
-      if (draft) { setGpsState(requestedPoint || (keepDraftPosition && draft.lat != null) ? 'ok' : 'idle'); setDraftStatus('saved'); }
+      if (draft) setDraftStatus('saved');
     }).catch(() => { if (active) { setDraftOwner(owner); setDraftStatus('error'); } });
     return () => { active = false; };
   // The draft belongs to an account (or the guest), never to a login token refresh.
@@ -450,25 +462,23 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
     if (lat == null && lon == null && !name && !photos.length && !description && !notes && !type) return;
     const generation = ++draftGeneration.current;
     setDraftStatus('saving');
-    saveSpotDraft(draftOwner, { updatedAt: Date.now(), step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos, photoMeta: photos.map(photoMetaFor) })
+    saveSpotDraft(draftOwner, { updatedAt: Date.now(), step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos, photoMeta: photos.map(photoMetaFor), placeSource })
       .then(() => { if (generation === draftGeneration.current) setDraftStatus('saved'); })
       .catch(() => { if (generation === draftGeneration.current) setDraftStatus('error'); });
-  }, [draftOwner, owner, step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos]);
+  }, [draftOwner, owner, step, lat, lon, city, country, countryCode, name, type, ostacoli, description, notes, difficulty, photos, placeSource]);
 
   /* Reset */
   const clearForm = () => {
     photoUploadBatch.current.invalidate();
-    ++gpsRequest.current;
     ++draftGeneration.current;
     setDraftStatus(''); setDiscardOpen(false); setDifficulty('');
-    setStep('posizione');
-    setLat(null); setLon(null); setCity(''); setCountry(''); setCountryCode('');
+    setStep('foto');
+    setPlace(null); setCity(''); setCountry(''); setCountryCode('');
     /* 'gps' e non null: il selettore di metodo non esiste più, quindi null
        lascerebbe il passo posizione completamente vuoto alla riapertura. */
     setLocMode('gps');
     setGeoPreGranted(null); // ricontrolla il permesso alla prossima apertura
     setCoordInput(''); setCoordError(null);
-    setGpsState('idle');
     setPhotos([]);
     setName(''); setType(''); setOstacoli([]); setDescription(''); setNotes('');
     setError(null); setSubmitting(false);
@@ -493,7 +503,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
 
   /* Parse input (URL o coordinate) — supporta anche link corti maps.app.goo.gl */
   const handleConfirmCoords = async () => {
-    ++gpsRequest.current;
+    const request = ++gpsRequest.current;
     setCoordError(null);
 
     const trimmed = coordInput.trim();
@@ -508,12 +518,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
       try {
         const res = await fetch(`/api/resolve-gmaps?url=${encodeURIComponent(trimmed)}`);
         const json = await res.json();
+        if (request !== gpsRequest.current) return;
         if (!json.ok) {
           setCoordError(json.error ?? text("Impossibile risolvere il link. Prova con le coordinate dirette.", "Could not read this link. Try entering the coordinates directly."));
           return;
         }
         setCoordError(null);
-        setLat(json.lat); setLon(json.lon);
+        setPlace({ lat: json.lat, lon: json.lon, source: 'manual' });
         fetchCity(json.lat, json.lon);
         return;
       } catch {
@@ -525,7 +536,19 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
     // URL lungo o coordinate testuali
     const parsed = parseCoordInput(trimmed);
     if (!parsed) {
-      setCoordError(text("Formato non riconosciuto. Incolla il link di Google Maps o scrivi \"lat, lon\".", "Format not recognised. Paste a Google Maps link or enter \"lat, lon\"."));
+      if (/^https?:/i.test(trimmed) || !/[a-zà-ÿ]{2}/i.test(trimmed)) {
+        setCoordError(text("Formato non riconosciuto. Scrivi un indirizzo, incolla il link di Google Maps o usa \"lat, lon\".", "Format not recognised. Enter an address, paste a Google Maps link or use \"lat, lon\"."));
+        return;
+      }
+      setSearching(true);
+      try {
+        const [found] = await geocodeForward(trimmed, { limit: 1 });
+        if (request !== gpsRequest.current) return;
+        if (!found) { setCoordError(text("Indirizzo non trovato. Aggiungi la città o incolla il link di Google Maps.", "Address not found. Add the city or paste a Google Maps link.")); return; }
+        setPlace({ lat: found.lat, lon: found.lon, source: 'address' });
+      } catch {
+        if (request === gpsRequest.current) setCoordError(text("Ricerca non disponibile. Riprova o incolla il link di Google Maps.", "Search is unavailable. Try again or paste a Google Maps link."));
+      } finally { setSearching(false); }
       return;
     }
     const { lat: pLat, lon: pLon } = parsed;
@@ -533,7 +556,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
       setCoordError(text("Coordinate non valide.", "Invalid coordinates."));
       return;
     }
-    setLat(pLat); setLon(pLon);
+    setPlace({ lat: pLat, lon: pLon, source: 'manual' });
     fetchCity(pLat, pLon);
   };
 
@@ -557,16 +580,19 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
     return () => { cancelled = true; };
   }, [open, geoPreGranted]);
 
-  /* Permesso già dato → posizione presa da sola, zero tap. */
+  /* Permesso già dato e foto appena scattata → posizione presa da sola, zero
+     tap. Con una foto vecchia no: il rider può essere a casa, e il pin
+     finirebbe lì senza che se ne accorga. */
   useEffect(() => {
     if (!open || draftOwner !== owner) return;
     if (geoPreGranted !== true) return;
-    if (locMode !== 'gps') return;
+    if (locMode !== 'gps' || step === 'successo') return;
+    if (!justTaken(photos.map(photoMetaFor))) return;
     if (lat != null || lon != null) return;
     if (gpsState !== 'idle') return;
     getGPS();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, geoPreGranted, locMode, lat, lon, gpsState, draftOwner, owner]);
+  }, [open, geoPreGranted, locMode, lat, lon, gpsState, draftOwner, owner, photos, step]);
 
   const chooseCoords = () => { ++gpsRequest.current; setGpsState('idle'); setLocMode('coords'); };
 
@@ -579,7 +605,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
       pos => {
         if (request !== gpsRequest.current) return;
         const { latitude, longitude } = pos.coords;
-        setLat(latitude); setLon(longitude); setGpsState('ok');
+        setPlace({ lat: latitude, lon: longitude, source: 'gps' });
         navigator.vibrate?.(15);
         fetchCity(latitude, longitude);
       },
@@ -717,6 +743,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
   if (!open) return null;
 
   const hasCoords  = lat != null && lon != null;
+  const metas      = photos.map(photoMetaFor);
+  const photoPlace = placeFromPhotos(metas);
+  const freshPhoto = justTaken(metas);
   const stepIndex  = STEPS.indexOf(step as Step);
   const progressPct = step === 'successo' ? 100 : ((stepIndex + 1) / STEPS.length) * 100;
 
@@ -893,19 +922,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
             )
           )}
 
-          {/* ══ STEP 1 — POSIZIONE ══ */}
+          {/* ══ STEP 2 — POSIZIONE ══ */}
           {!isLoading && !needsAuth && step === 'posizione' && (
             <div style={{ display: 'grid', gap: 16 }}>
-
-              {/* Badge utente */}
-              {user && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.2)', borderRadius: 6 }}>
-                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontSize: 14, color: '#000', flexShrink: 0 }}>
-                  {user.username[0].toUpperCase()}
-                </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>@{user.username}</span>
-              </div>
-              )}
 
               {/* ── GPS path ── */}
               {locMode === 'gps' && !hasCoords && (
@@ -915,21 +934,36 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                        e qui non si vede nulla. Se manca, spieghiamo prima di far
                        comparire il dialog: chi se lo trova addosso senza contesto
                        tocca "Blocca", e il browser se lo ricorda per sempre. */
-                    geoPreGranted === true ? null : (
+                    geoPreGranted === true && freshPhoto ? null : (
                       <>
                         <div style={{
                           background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.25)',
                           borderRadius: 8, padding: '16px 14px', textAlign: 'center',
                         }}>
                           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)', marginBottom: 6 }}>
-                            {text("Prendiamo la posizione dello spot dal tuo telefono", "Use your phone to locate the spot")}
+                            {freshPhoto
+                              ? text("Prendiamo la posizione dello spot dal tuo telefono", "Use your phone to locate the spot")
+                              : photoPlace ? text("Dove si trova lo spot?", "Where is the spot?")
+                              : text("La foto non contiene la posizione", "The photo has no location")}
                           </div>
                           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.6 }}>
-                            {text("Tocca", "Tap")} <strong style={{ color: 'var(--orange)' }}>{text("\"Consenti\"", "\"Allow\"")}</strong> {text("quando appare il dialog: serve solo per piazzare il pin, non ti tracciamo.", "when prompted — this only places the spot pin. We do not track you.")}
+                            {freshPhoto
+                              ? <>{text("Tocca", "Tap")} <strong style={{ color: 'var(--orange)' }}>{text("\"Consenti\"", "\"Allow\"")}</strong> {text("quando appare la richiesta: serve solo per piazzare il pin, non ti tracciamo.", "when prompted. This only places the spot pin. We do not track you.")}</>
+                              : text("Se sei lì adesso usa il telefono, altrimenti cerca l'indirizzo e sposta il pin.", "If you are there now, use your phone. Otherwise find the address and move the pin.")}
                           </div>
                         </div>
-                        <button onClick={() => getGPS()} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                          {text("Usa la mia posizione", "Use my location")}
+                        {photoPlace && (
+                          <button onClick={() => { setPlace({ ...photoPlace, source: 'photo' }); void fetchCity(photoPlace.lat, photoPlace.lon); }} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                            {text("Usa la posizione della foto", "Use the photo location")}
+                          </button>
+                        )}
+                        {!freshPhoto && (
+                          <button onClick={chooseCoords} className={photoPlace ? 'btn-secondary' : 'btn-primary'} style={{ width: '100%', justifyContent: 'center' }}>
+                            {text("Cerca l'indirizzo", "Find the address")}
+                          </button>
+                        )}
+                        <button onClick={() => getGPS()} className={freshPhoto && !photoPlace ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', justifyContent: 'center' }}>
+                          {freshPhoto ? text("Usa la mia posizione", "Use my location") : text("Sono allo spot: usa la mia posizione", "I am at the spot: use my location")}
                         </button>
                       </>
                     )
@@ -960,7 +994,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                         {text("Riprova GPS", "Retry GPS")}
                       </button>
                       <button onClick={() => { chooseCoords(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("Inserisci posizione manualmente", "Enter location manually")}
+                        {text("Cerca l'indirizzo", "Find the address")}
                       </button>
                     </>
                   )}
@@ -971,22 +1005,24 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                         {text("Riprova GPS", "Retry GPS")}
                       </button>
                       <button onClick={() => { chooseCoords(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("Inserisci posizione manualmente", "Enter location manually")}
+                        {text("Cerca l'indirizzo", "Find the address")}
                       </button>
                     </>
                   )}
                   {gpsState === 'error' && (
                     <>
-                      <ErrBox msg={text("GPS non disponibile su questo dispositivo. Usa il link Google Maps.", "GPS is unavailable on this device. Use a Google Maps link.")} />
+                      <ErrBox msg={text("GPS non disponibile su questo dispositivo. Cerca l'indirizzo.", "GPS is unavailable on this device. Find the address instead.")} />
                       <button onClick={() => { chooseCoords(); }} className="btn-secondary" style={{ justifyContent: 'center' }}>
-                        {text("Inserisci posizione manualmente", "Enter location manually")}
+                        {text("Cerca l'indirizzo", "Find the address")}
                       </button>
                     </>
                   )}
                   {/* Via di fuga per chi NON è sullo spot — piccola, sotto tutto. */}
-                  <button onClick={() => { chooseCoords(); }} style={backLink}>
-                    {text("Non sono nello spot: inserisci le coordinate →", "I am not at the spot: enter coordinates →")}
-                  </button>
+                  {(gpsState === 'loading' || (gpsState === 'idle' && freshPhoto)) && (
+                    <button onClick={() => { chooseCoords(); }} style={backLink}>
+                      {text("Non sono nello spot: cerca l'indirizzo →", "I am not at the spot: find the address →")}
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -994,26 +1030,26 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
               {locMode === 'coords' && !hasCoords && (
                 <div style={{ display: 'grid', gap: 12 }}>
                   <div>
-                    <label htmlFor="add-coordinates" style={lbl}>{text("Link Google Maps o coordinate", "Google Maps link or coordinates")}</label>
+                    <label htmlFor="add-coordinates" style={lbl}>{text("Indirizzo, link Google Maps o coordinate", "Address, Google Maps link or coordinates")}</label>
                     <textarea id="add-coordinates"
                       style={{ ...inp, resize: 'none', fontSize: 16, lineHeight: 1.5 }}
-                      rows={3}
+                      rows={5}
                       value={coordInput}
                       onChange={e => { setCoordInput(e.target.value); setCoordError(null); }}
-                      placeholder={text("https://maps.google.com/?q=...\noppure\n45.4384, 10.9916\noppure\n45°26'18.2\"N 10°59'29.8\"E", "https://maps.google.com/?q=...\nor\n45.4384, 10.9916\nor\n45°26'18.2\"N 10°59'29.8\"E")}
+                      placeholder={text("Piazza Bra, Verona\noppure\nhttps://maps.google.com/?q=...\noppure\n45.4384, 10.9916", "Piazza Bra, Verona\nor\nhttps://maps.google.com/?q=...\nor\n45.4384, 10.9916")}
                       autoFocus
                     />
                     {coordError && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff6a00', marginTop: 4 }}>{coordError}</div>}
                   </div>
                   <button
                     onClick={handleConfirmCoords}
-                    disabled={!coordInput.trim()}
+                    disabled={!coordInput.trim() || searching}
                     className="btn-primary"
-                    style={{ width: '100%', justifyContent: 'center', opacity: !coordInput.trim() ? 0.4 : 1 }}
+                    style={{ width: '100%', justifyContent: 'center', opacity: !coordInput.trim() || searching ? 0.4 : 1 }}
                   >
-                    {text("Conferma posizione", "Confirm location")}
+                    {searching ? text("Cerco…", "Searching…") : text("Trova sulla mappa", "Find on the map")}
                   </button>
-                  <button onClick={() => { setLocMode('gps'); setCoordInput(''); setCoordError(null); }} style={backLink}>
+                  <button onClick={() => { ++gpsRequest.current; setLocMode('gps'); setCoordInput(''); setCoordError(null); }} style={backLink}>
                     {text("← Sono nello spot, usa il GPS", "← I am at the spot, use GPS")}
                   </button>
                 </div>
@@ -1022,6 +1058,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
               {/* Posizione confermata → check duplicati → avanti */}
               {hasCoords && (
                 <div style={{ display: 'grid', gap: 12 }}>
+                  {placeSource === 'photo' && photoPlace?.spread && (
+                    <div role="status"><ErrBox msg={text("Le foto sono state scattate in posti diversi. Controlla bene il pin.", "The photos were taken in different places. Check the pin carefully.")} /></div>
+                  )}
                   {/* Il GPS a volte prende un punto sbagliato (casa, lavoro, una cella lontana).
                      Mappa e Street View fanno vedere subito se il pin e' davvero sullo spot;
                      se no, si trascina il pin o si tocca il punto giusto. */}
@@ -1031,28 +1070,35 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                     height={200}
                     onPick={(pLat, pLon) => {
                       if (Math.abs(pLat - (lat ?? 0)) < 1e-7 && Math.abs(pLon - (lon ?? 0)) < 1e-7) return;
-                      setLat(pLat); setLon(pLon); fetchCity(pLat, pLon);
+                      setPlace({ lat: pLat, lon: pLon, source: 'manual' }); fetchCity(pLat, pLon);
                     }}
                   />
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>
-                      {text("Il pin è sullo spot? Se no, trascinalo o tocca il punto giusto.", "Is the pin on the spot? If not, drag it or tap the right place.")}
+                      {placeSource === 'address'
+                        ? text("Siamo in zona. Ora trascina il pin sullo spot, o tocca il punto giusto.", "You are in the area. Now drag the pin onto the spot, or tap the right place.")
+                        : text("Il pin è sullo spot? Se no, trascinalo o tocca il punto giusto.", "Is the pin on the spot? If not, drag it or tap the right place.")}
                     </span>
                     <a href={streetViewUrl(lat!, lon!)} target="_blank" rel="noopener noreferrer"
                       style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', whiteSpace: 'nowrap' }}>
                       {text("Controlla in Street View ↗", "Check in Street View ↗")}
                     </a>
                   </div>
-                  <div style={{ background: 'var(--gray-700)', border: '1px solid rgba(0,200,81,0.4)', borderRadius: 6, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ background: 'var(--gray-700)', border: `1px solid ${placeSource === 'address' ? 'var(--gray-600)' : 'rgba(0,200,81,0.4)'}`, borderRadius: 6, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', marginBottom: 2 }}>{text("Posizione confermata", "Location confirmed")}</div>
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: placeSource === 'address' ? 'var(--bone)' : '#00c851', marginBottom: 2 }}>
+                        {placeSource === 'photo' ? text("Posizione presa dalla foto", "Location from the photo")
+                          : placeSource === 'gps' ? text("Posizione presa dal telefono", "Location from your phone")
+                          : placeSource === 'address' ? text("Indirizzo trovato", "Address found")
+                          : text("Posizione scelta da te", "Location chosen by you")}
+                      </div>
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)' }}>{lat!.toFixed(5)}, {lon!.toFixed(5)}</div>
                     </div>
                     <button
-                      onClick={() => { setLat(null); setLon(null); setCoordInput(''); setCoordError(null); setGpsState('idle'); setLocMode('gps'); }}
+                      onClick={() => { setPlace(null); setCoordInput(''); setCoordError(null); setLocMode('gps'); getGPS(); }}
                       style={{ background: 'none', border: 'none', color: 'var(--orange)', fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer' }}
                     >
-                      {text("Rileva di nuovo →", "Locate again →")}
+                      {placeSource === 'gps' ? text("Rileva di nuovo →", "Locate again →") : text("Usa il GPS →", "Use GPS →")}
                     </button>
                   </div>
 
@@ -1061,13 +1107,13 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                      questo link, quindi chi NON è sullo spot restava senza uscita. */}
                   <button
                     onClick={() => {
-                      setLat(null); setLon(null);
+                      setPlace(null);
                       setCoordInput(''); setCoordError(null);
                       chooseCoords();
                     }}
                     style={backLink}
                   >
-                    {text("Non sono nello spot: ho le coordinate →", "I am not at the spot: I have coordinates →")}
+                    {placeSource === 'address' ? text("Cerca un altro indirizzo →", "Find another address →") : text("Non è qui: cerca l'indirizzo →", "Not here: find the address →")}
                   </button>
 
                   {/* ── NEARBY SPOTS — duplicate detection ── */}
@@ -1078,7 +1124,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                     </div>
                   )}
 
-                  {!nearbyLoading && nearbySpots.length > 0 && !nearbyDismissed && (
+                  {!nearbyLoading && nearbySpots.length > 0 && !nearbyDismissed && placeSource !== 'address' && (
                     <div style={{
                       background: 'rgba(255,106,0,0.06)',
                       border: '1px solid rgba(255,106,0,0.3)',
@@ -1110,7 +1156,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                               }}>
                                 {cover
-                                  ? <img src={cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  ? <img src={miniatura(cover, 120)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                   : <MapIcon name={ns.type} size={20} />
                                 }
                               </div>
@@ -1156,21 +1202,31 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                   )}
 
                   {/* Avanti button — shown when no nearby or dismissed */}
-                  {(nearbySpots.length === 0 || nearbyDismissed) && !nearbyLoading && (
-                    <button onClick={() => setStep('foto')} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                      {text("Avanti: foto →", "Next: photos →")}
+                  {(nearbySpots.length === 0 || nearbyDismissed || placeSource === 'address') && !nearbyLoading && (
+                    <button onClick={() => setStep('dettagli')} disabled={placeSource === 'address'} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: placeSource === 'address' ? 0.4 : 1 }}>
+                      {placeSource === 'address' ? text("Prima sposta il pin", "Move the pin first") : text("Giusto, avanti →", "That's right, next →")}
                     </button>
                   )}
                 </div>
               )}
+              <button onClick={() => setStep('foto')} className="btn-secondary" style={{ width: '100%', justifyContent: 'center' }}>{text("← Indietro: foto", "← Back: photos")}</button>
             </div>
           )}
 
-          {/* ══ STEP 2 — FOTO ══ */}
+          {/* ══ STEP 1 — FOTO ══ */}
           {!isLoading && !needsAuth && step === 'foto' && (
             <div style={{ display: 'grid', gap: 20 }}>
+              {/* Badge utente */}
+              {user && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.2)', borderRadius: 6 }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontSize: 14, color: '#000', flexShrink: 0 }}>
+                  {user.username[0].toUpperCase()}
+                </div>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>@{user.username}</span>
+              </div>
+              )}
               <p style={{ color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                {text("Carica almeno una foto dello spot. La prima sarà la cover.", "Upload at least one photo of the spot. The first becomes its cover.")}
+                {text("Scatta o scegli una foto dello spot. Se contiene la posizione, mettiamo noi il pin e tu lo confermi. La prima foto è la copertina.", "Take or choose a photo of the spot. If it contains a location, we place the pin and you confirm it. The first photo is the cover.")}
                 {photos.length === 0 && (
                   <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)' }}>
                     {text("* Almeno una foto è obbligatoria", "* At least one photo is required")}
@@ -1184,17 +1240,14 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                   {text(`${preUploadedUrls.length} foto pronte`, `${preUploadedUrls.length} photos ready`)}
                 </div>
               )}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setStep('posizione')} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>{text("← Indietro", "← Back")}</button>
-                <button
-                  onClick={() => setStep('dettagli')}
-                  disabled={photos.length === 0}
-                  className="btn-primary"
-                  style={{ flex: 2, justifyContent: 'center', opacity: photos.length === 0 ? 0.4 : 1 }}
-                >
-                  {text("Avanti: dettagli →", "Next: details →")}
-                </button>
-              </div>
+              <button
+                onClick={() => setStep('posizione')}
+                disabled={photos.length === 0}
+                className="btn-primary"
+                style={{ width: '100%', justifyContent: 'center', opacity: photos.length === 0 ? 0.4 : 1 }}
+              >
+                {text("Avanti: posizione →", "Next: location →")}
+              </button>
             </div>
           )}
 
@@ -1305,7 +1358,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
               </div>
 
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => { setStep('foto'); setError(null); }} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>{text("← Indietro", "← Back")}</button>
+                <button onClick={() => { setStep('posizione'); setError(null); }} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>{text("← Indietro", "← Back")}</button>
                 <button
                   onClick={handleSubmit}
                   disabled={!name.trim() || !type || submitting}

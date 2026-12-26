@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useUser } from '@/hooks/useUser';
 import { tipoSpot } from '@/lib/constants';
 import type { SpotType } from '@/lib/types';
+import { miniatura } from '@/lib/immagini';
 
 interface FavSpot {
   id: string; slug: string; name: string;
@@ -53,7 +54,7 @@ export default function FavoritesSection({ profileId }: Props) {
               <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, overflow: 'hidden' }}>
                 <div style={{ width: '100%', paddingBottom: '100%', background: 'var(--gray-700)', overflow: 'hidden', position: 'relative' }}>
                   {cover
-                    ? <img src={cover} alt={spot.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                    ? <img src={miniatura(cover, 480)} alt={spot.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
                     : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><MapIcon name={spot.type} size={28} /></div>}
                 </div>
                 <div style={{ padding: '8px 10px', height: 52, overflow: 'hidden' }}>
