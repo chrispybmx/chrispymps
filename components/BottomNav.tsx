@@ -92,7 +92,7 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           align-items: center;
           z-index: 45;
         }
-        .cm-map-app .mobile-bnav {
+        :is(.cm-map-app, .cm-detail-page) .mobile-bnav {
           --nav-ink: #14120f; --nav-rest: #3a362f; --nav-cut: #f4f2ee; --nav-on: rgba(20,18,15,.1);
           border-color: rgba(255,255,255,.8);
           background: rgba(255,255,255,.6);
@@ -100,7 +100,7 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
         }
         @media (prefers-reduced-transparency: reduce) {
           .mobile-bnav { background: #26231f; }
-          .cm-map-app .mobile-bnav { background: #fff; }
+          :is(.cm-map-app, .cm-detail-page) .mobile-bnav { background: #fff; }
         }
         @media (min-width: 768px) {
           .mobile-bnav { display: none !important; }

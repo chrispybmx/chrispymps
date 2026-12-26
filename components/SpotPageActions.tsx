@@ -42,6 +42,9 @@ export default function SpotPageActions({ spotId, initialLikes }: Props) {
     setLikeLoading(true);
     ++likeVersion.current;
     const actor = user.id;
+    // Risposta immediata al tocco; se il salvataggio fallisce si torna indietro.
+    const before = { liked, likeCount };
+    setLiked(!liked); setLikeCount(Math.max(0, likeCount + (liked ? -1 : 1)));
     try {
       const res = await fetch('/api/spot-likes', {
         method: 'POST',
@@ -51,7 +54,7 @@ export default function SpotPageActions({ spotId, initialLikes }: Props) {
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error();
       if (identity.current === actor) { setLiked(j.hasLiked); setLikeCount(j.count); }
-    } catch { toast(text('Voto non salvato. Riprova.', 'Vote not saved. Try again.'), 'error'); }
+    } catch { if (identity.current === actor) { setLiked(before.liked); setLikeCount(before.likeCount); } toast(text('Voto non salvato. Riprova.', 'Vote not saved. Try again.'), 'error'); }
     finally { setLikeLoading(false); }
   };
 
@@ -59,34 +62,17 @@ export default function SpotPageActions({ spotId, initialLikes }: Props) {
   const faved = isFav(spotId);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-      {favoriteError && <p role="alert" style={{fontSize:14}}>{text('Preferiti non sincronizzati. Riprova dalla pagina Preferiti.', 'Favorites are not synced. Try again from Favorites.')}</p>}
-      {/* Top row: + */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <button aria-label={text("Mi piace","Like")} disabled={likeLoading} aria-pressed={liked} onClick={handleLike}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 3,
-            minHeight: 44, minWidth: 44, padding: '4px 8px', borderRadius: 6, border: 'none',
-            background: liked ? 'rgba(255,106,0,0.15)' : 'transparent',
-            color: liked ? 'var(--orange)' : 'var(--gray-500)',
-            fontFamily: 'var(--font-mono)', fontSize: 13,
-            cursor: 'pointer', fontWeight: liked ? 700 : 400,
-            transition: 'background-color .15s, border-color .15s, color .15s',
-          }}>
-          <MapIcon name="like" size={18} />{likeCount > 0 ? ` ${likeCount}` : ''}
+    <>
+      <div className="cm-detail-secondary cm-detail-react">
+        <button type="button" className="cm-detail-btn" disabled={likeLoading} aria-pressed={liked} onClick={handleLike}>
+          <MapIcon name="like" size={20} />{text('Mi piace', 'Like')}{likeCount > 0 && <span className="cm-detail-count">{likeCount}</span>}
         </button>
-        <button disabled={!loaded || pendingIds.has(spotId)} aria-label={faved ? text("Rimuovi dai preferiti","Remove from favorites") : text("Aggiungi ai preferiti","Save to favorites")} aria-pressed={faved} onClick={handleFav}
-          style={{
-            minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 6px', borderRadius: 6,
-            border: 'none', background: 'transparent',
-            fontSize: 18, cursor: 'pointer',
-            transition: 'transform 0.2s',
-            transform: faved ? 'scale(1.15)' : 'scale(1)',
-          }}>
-          <MapIcon name="heart" filled={faved} />
+        <button type="button" className="cm-detail-btn" disabled={!loaded || pendingIds.has(spotId)} aria-pressed={faved} onClick={handleFav}>
+          <MapIcon name="heart" size={20} filled={faved} />{faved ? text('Salvato', 'Saved') : text('Salva', 'Save')}
         </button>
       </div>
-    </div>
+      {favoriteError && <p role="alert" style={{ fontSize: 14, margin: '0 0 8px' }}>{text('Preferiti non sincronizzati. Riprova dalla pagina Preferiti.', 'Favorites are not synced. Try again from Favorites.')}</p>}
+    </>
   );
 }
 

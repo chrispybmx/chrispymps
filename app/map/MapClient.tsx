@@ -15,6 +15,7 @@ import OnboardingHints from '@/components/OnboardingHints';
 const Lightbox = dynamic(() => import('@/components/Lightbox'), { ssr: false });
 import { useToast } from '@/components/Toast';
 import { useFavorites } from '@/hooks/useFavorites';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/useUser';
 import MapIcon from '@/components/MapIcon';
 import MapSpotCard from '@/components/MapSpotCard';
@@ -218,6 +219,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
 
   /* ── Spot attivo (bordo + mappa) e spot espanso (contenuto) — separati ── */
   const [activeListId, setActiveListId] = useState<string | null>(null);
+  const router = useRouter();
   const [expandedId,   setExpandedId]   = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
   /* Elenco da computer: si chiude per vedere tutta la mappa, la scelta resta per le visite dopo. */
@@ -507,13 +509,15 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
         setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom });
       return;
     }
+    // Secondo tocco sullo stesso pin: si entra nello spot.
+    if (activeListId === pin.id) { persistExplore(); router.push(`/map/spot/${pin.slug}`); return; }
     setExpandedId(null); setActiveListId(pin.id);
     initialScrollRef.current = 0;
     if (!mapBounds || !currentView) return;
     const mapHeight = document.querySelector('.leaflet-container')?.clientHeight ?? window.innerHeight;
     const fromBottom = (pin.lat - mapBounds.south) / (mapBounds.north - mapBounds.south) * mapHeight;
     if (fromBottom < 270) setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom, lift: 90 });
-  }, [isDesktop, listOpen, handleSpotClick, mapBounds, currentView]);
+  }, [isDesktop, listOpen, handleSpotClick, mapBounds, currentView, activeListId, persistExplore, router]);
 
   const activateDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleActivateFromScroll = useCallback((id: string) => {

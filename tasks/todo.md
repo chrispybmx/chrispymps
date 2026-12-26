@@ -491,3 +491,10 @@ e' stata scattata vicino al pin. Mai bloccare l'invio, mai visibile al pubblico.
 2. [x] Con spot vicini l'azione sta nella barra in fondo → verify: browser
 3. [x] 7 percorsi completi con invio finto, bozza, registrazione, pagina spot, tastiera, orizzontale → verify: browser
 - [ ] Provare con iPhone e Android veri
+
+## Foto veloci e pagina spot, 26/12/2026
+
+1. [x] Ingrandimento senza originali, versione leggera subito → verify: browser, 0 richieste di originali
+2. [x] Pagina e foto scaricate quando compare la scheda; secondo tocco sul pin apre lo spot → verify: browser
+3. [x] Pagina spot chiara, Mi piace e Salva in evidenza, like immediato con ritorno se fallisce → verify: browser con scritture finte
+- [ ] Provare su iPhone e Android veri

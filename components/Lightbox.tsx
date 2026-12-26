@@ -1,6 +1,7 @@
 'use client';
 
 import MapIcon from '@/components/MapIcon';
+import { useSharpPhoto } from '@/hooks/useSharpPhoto';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -104,16 +105,7 @@ export default function Lightbox({ urls, initialIdx, onClose }: LightboxProps) {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
-            <img
-              src={url}
-              alt={`Foto ${i + 1}`}
-              style={{
-                maxWidth: '96vw', maxHeight: '88vh',
-                objectFit: 'contain', borderRadius: 4,
-                boxShadow: '0 8px 40px rgba(0,0,0,0.9)',
-              }}
-              loading={Math.abs(i - idx) <= 1 ? 'eager' : 'lazy'}
-            />
+            <SharpPhoto url={url} alt={`Foto ${i + 1}`} near={Math.abs(i - idx) <= 1} />
           </div>
         ))}
       </div>
@@ -152,6 +144,12 @@ export default function Lightbox({ urls, initialIdx, onClose }: LightboxProps) {
     </div>,
     document.body,
   );
+}
+
+function SharpPhoto({ url, alt, near }: { url: string; alt: string; near: boolean }) {
+  const src = useSharpPhoto(url, near);
+  if (!near) return null;
+  return <img src={src} alt={alt} style={{ maxWidth: '96vw', maxHeight: '88vh', objectFit: 'contain', borderRadius: 4 }} />;
 }
 
 function arrowStyle(side: 'left' | 'right'): React.CSSProperties {

@@ -150,7 +150,7 @@ export default async function SpotPage(props: Props) {
 
   return (
     <main className="cm-detail-page" style={{
-      background: 'var(--black)', minHeight: '100dvh',
+      minHeight: '100dvh',
       maxWidth: 680, margin: '0 auto',
       paddingBottom: 'calc(88px + env(safe-area-inset-bottom, 0px))',
     }}>
@@ -159,9 +159,7 @@ export default async function SpotPage(props: Props) {
       {/* ── HEADER STICKY ── */}
       <div className="cm-detail-header" style={{
         position: 'sticky', top: 0, zIndex: 20,
-        background: 'var(--black)',
-        borderBottom: '1px solid var(--gray-700)',
-        padding: '12px 16px',
+        padding: '8px 16px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
         <Link
@@ -170,10 +168,6 @@ export default async function SpotPage(props: Props) {
         >
           {searchParams.from === 'jamroma' ? '← Jam Roma' : text('← Mappa', '← Map')}
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* Like + Save — client component */}
-          <SpotPageActions spotId={spot.id} initialLikes={spot.likes_count ?? 0} />
-        </div>
       </div>
 
       <div className="cm-detail-layout">
@@ -190,12 +184,12 @@ export default async function SpotPage(props: Props) {
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: tipo.color, marginBottom: 6, }}>
           <MapIcon name={spot.type} size={18} /> {tipo.label}
         </div>
-        <h1 style={{ margin: '0 0 8px' }}>
+        <h1 style={{ margin: 0 }}>
           {spot.name}
         </h1>
         {spot.city && (
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 16 }}>
-            {CITY_SLUG_RE.test(cityPath) ? <Link href={`/map/${cityPath}`} style={{ color: 'inherit', textUnderlineOffset: '3px', display: 'inline-block', padding: '6px 0' }}>{city}</Link> : city}{spot.region ? `, ${spot.region}` : ''}
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 6 }}>
+            {CITY_SLUG_RE.test(cityPath) ? <Link href={`/map/${cityPath}`} style={{ color: 'inherit', textUnderlineOffset: '3px', display: 'inline-block', padding: '11px 0' }}>{city}</Link> : city}{spot.region ? `, ${spot.region}` : ''}
           </div>
         )}
         {/* Lo stato si vede solo quando cambia i piani di chi sta per partire. */}
@@ -212,7 +206,7 @@ export default async function SpotPage(props: Props) {
         <a data-metric-directions="detail" className="cm-directions" href={mapsUrl} target="_blank" rel="noopener noreferrer"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            padding: '14px', borderRadius: 6, marginBottom: 16,
+            padding: '14px', marginBottom: 8,
             background: 'var(--orange)', color: '#000',
             fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600,
             textDecoration: 'none', 
@@ -220,6 +214,7 @@ export default async function SpotPage(props: Props) {
           }}>
           <MapIcon name="route" /> {text("Apri indicazioni", "Get directions")}
         </a>
+        <SpotPageActions spotId={spot.id} initialLikes={spot.likes_count ?? 0} />
         <div className="cm-detail-secondary">
           {/* Per capire com'e' il posto prima di andarci. */}
           <a className="cm-detail-btn" data-metric-streetview="detail" href={streetViewUrl(spot.lat, spot.lon)} target="_blank" rel="noopener noreferrer">
@@ -304,6 +299,10 @@ export default async function SpotPage(props: Props) {
       </div>
       {/* ── COMMENTI ── */}
       <SpotInteractions spotId={spot.id} spotSlug={spot.slug} />
+
+      <a className="cm-detail-report" href={`/segnala?url=${encodeURIComponent(`/map/spot/${spot.slug}`)}`} rel="nofollow">
+        {text('Segnala questa pagina', 'Report this page')}
+      </a>
 
       <SupportStrip />
 

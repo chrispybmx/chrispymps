@@ -166,7 +166,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
       ) : loadError ? (
         <div role="alert" style={{ fontSize: 14, padding: '8px 0 16px' }}>
           {t('Commenti non caricati.', 'Could not load comments.')}{' '}
-          <button type="button" className="btn-ghost" style={{ color: 'var(--orange)' }} onClick={() => { setCommLoad(true); setReload(value => value + 1); }}>{t('Riprova', 'Try again')}</button>
+          <button type="button" className="btn-ghost" style={{ color: 'var(--accent-text, var(--orange))' }} onClick={() => { setCommLoad(true); setReload(value => value + 1); }}>{t('Riprova', 'Try again')}</button>
         </div>
       ) : roots.length === 0 ? (
         <div style={{ color: 'var(--gray-500)', fontSize: 13, fontFamily: 'var(--font-mono)', padding: '12px 0 16px', textAlign: 'center' }}>
@@ -213,7 +213,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                   borderLeft: '1px solid var(--gray-600)', paddingLeft: 12,
                 }}>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 6 }}>
-                    {t('Rispondi a', 'Reply to')} <span style={{ color: 'var(--orange)' }}>@{replyTo.username}</span>
+                    {t('Rispondi a', 'Reply to')} <span style={{ color: 'var(--accent-text, var(--orange))' }}>@{replyTo.username}</span>
                   </div>
                   <textarea
                     autoFocus
@@ -223,14 +223,14 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
                     aria-label={t(`Risposta a @${replyTo.username}`, `Reply to @${replyTo.username}`)}
                     maxLength={500} rows={2}
                     style={{
-                      width: '100%', background: '#0a0a0a', border: '1px solid var(--orange)',
-                      borderRadius: 6, color: 'var(--bone)', fontSize: 16,
+                      width: '100%', background: 'var(--field, #0a0a0a)', border: '1px solid var(--orange)',
+                      borderRadius: 12, color: 'var(--bone)', fontSize: 16,
                       padding: '8px 10px', fontFamily: 'inherit', resize: 'none',
                       boxSizing: 'border-box', 
                     }}
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-                    <span style={{ fontSize: 12, color: replyError ? '#e05555' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
+                    <span style={{ fontSize: 12, color: replyError ? 'var(--danger-text, #e05555)' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
                       {replyError || `${replyText.length}/500`}
                     </span>
                     <div style={{ display: 'flex', gap: 6 }}>
@@ -259,9 +259,9 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
 
       {/* Box commenta principale */}
       {token ? (
-        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: '12px 14px', marginBottom: 24 }}>
+        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 16, padding: '12px 14px', marginBottom: 24 }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--gray-400)', marginBottom: 8 }}>
-            {t('Commenta come', 'Comment as')} <span style={{ color: 'var(--orange)' }}>@{username}</span>
+            {t('Commenta come', 'Comment as')} <span style={{ color: 'var(--accent-text, var(--orange))' }}>@{username}</span>
           </div>
           <textarea
             ref={textareaRef}
@@ -271,8 +271,8 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
             aria-label={t('Commento sullo spot', 'Comment about this spot')}
             maxLength={500} rows={3}
             style={{
-              width: '100%', background: '#0a0a0a', border: '1px solid var(--gray-600)',
-              borderRadius: 6, color: 'var(--bone)', fontSize: 16,
+              width: '100%', background: 'var(--field, #0a0a0a)', border: '1px solid var(--gray-600)',
+              borderRadius: 12, color: 'var(--bone)', fontSize: 16,
               padding: '10px 12px', fontFamily: 'inherit', resize: 'vertical',
               boxSizing: 'border-box', 
             }}
@@ -280,7 +280,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
             onBlur={e   => { e.currentTarget.style.borderColor = 'var(--gray-600)'; }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-            <span style={{ fontSize: 12, color: postError ? '#e05555' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: 12, color: postError ? 'var(--danger-text, #e05555)' : 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>
               {postError || `${commentText.length}/500`}
             </span>
             <button
@@ -289,7 +289,7 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
               style={{
                 background: (posting || commentText.trim().length < 2) ? 'var(--gray-700)' : 'var(--orange)',
                 color:      (posting || commentText.trim().length < 2) ? 'var(--gray-500)' : '#000',
-                border: 'none', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 14, minHeight: 44,
+                border: 'none', borderRadius: 22, fontFamily: 'var(--font-mono)', fontSize: 14, minHeight: 44,
                 padding: '8px 18px', cursor: (posting || commentText.trim().length < 2) ? 'default' : 'pointer',
                 transition: 'background 0.15s', 
               }}
@@ -297,14 +297,14 @@ export default function SpotInteractions({ spotId, spotSlug }: Props) {
           </div>
         </div>
       ) : (
-        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: '16px 14px', textAlign: 'center', marginBottom: 24 }}>
+        <div style={{ background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 16, padding: '16px 14px', textAlign: 'center', marginBottom: 24 }}>
           <p style={{ color: 'var(--gray-400)', fontSize: 14, marginBottom: 12 }}>
             {t('Accedi per commentare o mettere like', 'Sign in to comment or like')}
           </p>
           <button type="button" onClick={requestSignIn} style={{
             display: 'inline-block', background: 'var(--orange)', color: '#000',
             fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, minHeight: 44, border: 'none', cursor: 'pointer', padding: '8px 20px',
-            borderRadius: 6, textDecoration: 'none', 
+            borderRadius: 22, textDecoration: 'none', 
           }}>
             {t('Accedi o registrati', 'Sign in or register')}
           </button>
@@ -335,13 +335,13 @@ function CommentBubble({
     <div style={{
       background: isReply ? 'rgba(255,106,0,0.04)' : 'var(--gray-800)',
       border: `1px solid ${isReply ? 'rgba(255,106,0,0.15)' : 'var(--gray-700)'}`,
-      borderRadius: 8, padding: '10px 14px',
+      borderRadius: 16, padding: '10px 14px',
     }}>
       {/* Header: username + data */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
         <a
           href={`/u/${comment.username}`}
-          style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', textDecoration: 'none' }}
+          style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--accent-text, var(--orange))', textDecoration: 'none' }}
         >
           @{comment.username}
         </a>
@@ -364,14 +364,14 @@ function CommentBubble({
           style={{
             display: 'flex', alignItems: 'center', gap: 4,
             background: liked ? 'rgba(255,59,92,0.12)' : 'transparent',
-            border: liked ? '1px solid rgba(255,59,92,0.3)' : '1px solid rgba(255,255,255,0.1)',
+            border: liked ? '1px solid rgba(255,59,92,0.3)' : '1px solid var(--gray-600)',
             borderRadius: 20, padding: '3px 9px',
             cursor: token ? 'pointer' : 'default',
             transition: 'background 0.15s, border-color 0.15s',
           }}
         >
           <MapIcon name="heart" size={16} filled={liked} />
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: liked ? '#ff3b5c' : 'var(--gray-500)' }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: liked ? 'var(--accent-text, #ff3b5c)' : 'var(--gray-500)' }}>
             {comment.likes_count > 0 ? comment.likes_count : ''}
           </span>
         </button>
@@ -383,13 +383,13 @@ function CommentBubble({
             style={{
               display: 'flex', alignItems: 'center', gap: 4,
               background: isReplyOpen ? 'rgba(255,106,0,0.1)' : 'transparent',
-              border: isReplyOpen ? '1px solid rgba(255,106,0,0.4)' : '1px solid rgba(255,255,255,0.1)',
+              border: isReplyOpen ? '1px solid rgba(255,106,0,0.4)' : '1px solid var(--gray-600)',
               borderRadius: 20, padding: '3px 9px',
               cursor: 'pointer', transition: 'background 0.15s',
             }}
           >
             <span style={{ fontSize: 12 }}>↩</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: isReplyOpen ? 'var(--orange)' : 'var(--gray-500)' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: isReplyOpen ? 'var(--accent-text, var(--orange))' : 'var(--gray-500)' }}>
               {t('Rispondi', 'Reply')}
             </span>
           </button>

@@ -52,6 +52,19 @@ Prevale sulle indicazioni precedenti, compreso il comando circolare qui sopra.
   arancioni solo se selezionate. Testi arancioni su chiaro: #a84300.
 - `.cm-add-*` in `app/globals.css`. Trasparenza ridotta: fondo bianco pieno.
 
+## Pagina spot chiara e foto veloci, 26 dicembre 2026
+
+- La scheda sulla mappa e la pagina spot usano la stessa carta chiara di elenco
+  e modulo. Le finestre che si aprono dalla pagina (accesso, foto, segnalazione)
+  restano scure.
+- Sotto "Apri indicazioni": Mi piace e Salva, poi Street View e Condividi. Mi
+  piace e Salva sono arancioni pieni solo quando attivi.
+- Un tocco sulla scheda, o un secondo tocco sullo stesso pin, apre lo spot.
+- Foto in 4:3 che riempie il riquadro; intera si vede toccandola.
+- Mai chiedere l'originale: 400 px nella scheda, 800 nella pagina, 1200 o 1600
+  nell'ingrandimento. Ogni passo mostra subito la versione precedente. La pagina
+  e la sua foto si scaricano gia' quando compare la scheda.
+
 ## Cosa abbiamo osservato
 
 La mappa è già il centro del prodotto. Il sito usa nero/arancione e fotografie pubblicate dai rider. Ricerca, categorie, ostacoli, difficoltà, regioni, raggio e posizione sono già disponibili. Le schede collegano fotografie, autore, accesso, indicazioni, contributi, commenti e valutazioni. L'interfaccia precedente sovrapponeva effetti VHS e testi piccoli a questi contenuti; su desktop la lista occupava il fondo della mappa.

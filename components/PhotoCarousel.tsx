@@ -1,11 +1,12 @@
 'use client';
 import MapIcon from '@/components/MapIcon';
+import FastPhoto from '@/components/FastPhoto';
+import { useSharpPhoto } from '@/hooks/useSharpPhoto';
 import { miniatura } from '@/lib/immagini';
 import type { SiteLanguage } from '@/lib/language';
 import { formatSpotDate } from '@/lib/spot-trust';
 import './spot-trust.css';
 
-import { usePathname } from 'next/navigation';
 import { useState, useRef, useEffect, useCallback } from 'react';
 
 interface Photo { url: string; credit_name?: string; source?: 'rider' | 'streetview'; created_at?: string }
@@ -19,7 +20,6 @@ const VELOCITY = 0.5;         // px/ms: un flick veloce basta anche sotto soglia
 
 export default function PhotoCarousel({ photos, spotName, language = 'it' }: { photos: Photo[]; spotName: string; language?: SiteLanguage }) {
   const text = (it: string, en: string) => language === 'en' ? en : it;
-  const pathname = usePathname() ?? '';
   const [idx,      setIdx]      = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const stripRef   = useRef<HTMLDivElement>(null);
@@ -62,7 +62,7 @@ export default function PhotoCarousel({ photos, spotName, language = 'it' }: { p
       )}
 
       {/* ── CAROUSEL principale ── */}
-      <div className="spot-carousel-wrap" style={{ position: 'relative', background: '#0a0a0a', userSelect: 'none' }}>
+      <div className="spot-carousel-wrap" style={{ position: 'relative', userSelect: 'none' }}>
 
         {/* Strip scroll-snap: scorribile con il dito, snap automatico */}
         <div
@@ -83,6 +83,7 @@ export default function PhotoCarousel({ photos, spotName, language = 'it' }: { p
             /* Apre lightbox solo se non era uno swipe */
             if (!isSwiping.current) setLightbox(true);
           }}
+          className="spot-carousel-strip"
           style={{
             display: 'flex',
             overflowX: 'auto',
@@ -91,7 +92,7 @@ export default function PhotoCarousel({ photos, spotName, language = 'it' }: { p
             WebkitOverflowScrolling: 'touch',
             scrollbarWidth: 'none',
             width: '100%',
-            height: 'clamp(300px, 60vw, 440px)',
+            
             cursor: 'zoom-in',
           } as React.CSSProperties}
         >
@@ -103,26 +104,13 @@ export default function PhotoCarousel({ photos, spotName, language = 'it' }: { p
                 width: '100%',
                 height: '100%',
                 scrollSnapAlign: 'start',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: '#0a0a0a',
                 position: 'relative',
               }}
             >
-              <img
-                src={miniatura(p.url, 1200)}
-                srcSet={`${miniatura(p.url, 800)} 800w, ${miniatura(p.url, 1200)} 1200w`}
-                sizes="(max-width: 800px) 100vw, 800px"
-                alt={text(`${spotName}, foto ${i + 1} di ${photos.length}`, `${spotName}, photo ${i + 1} of ${photos.length}`)}
-                style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block', pointerEvents: 'none' }}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                fetchPriority={i === 0 ? 'high' : 'auto'}
-              />
+              <FastPhoto url={p.url} first={i === 0} alt={text(`${spotName}, foto ${i + 1} di ${photos.length}`, `${spotName}, photo ${i + 1} of ${photos.length}`)} />
             </div>
           ))}
         </div>
-
-        {/* Hint tap-per-ingrandire */}
-        <div style={{ position: 'absolute', top: 10, right: 10, background: 'rgba(0,0,0,0.55)', borderRadius: 4, padding: '3px 8px', fontSize: 14, pointerEvents: 'none', zIndex: 2 }}><MapIcon name="search" size={18} /></div>
 
         {/* Frecce — solo dove c'è un puntatore fine (desktop). Su touch c'è lo swipe. */}
         {photos.length > 1 && (
@@ -146,19 +134,15 @@ export default function PhotoCarousel({ photos, spotName, language = 'it' }: { p
 
       {/* Thumbnail strip — solo con più foto */}
       {photos.length > 1 && (
-        <div style={{ display: 'flex', gap: 3, padding: '4px 8px', background: '#050505', overflowX: 'auto', scrollbarWidth: 'none' } as React.CSSProperties}>
+        <div style={{ display: 'flex', gap: 6, padding: '8px 4px 0', overflowX: 'auto', scrollbarWidth: 'none' } as React.CSSProperties}>
           {photos.map((p, i) => (
             <button key={p.url} onClick={() => scrollTo(i)} aria-label={text(`Mostra foto ${i + 1}`, `Show photo ${i + 1}`)} aria-pressed={i === idx}
-              style={{ flexShrink: 0, width: 44, height: 34, border: `2px solid ${i === idx ? 'var(--orange)' : 'transparent'}`, borderRadius: 3, padding: 0, cursor: 'pointer', background: '#111', overflow: 'hidden', opacity: i === idx ? 1 : 0.55, transition: 'opacity 0.15s, border-color 0.15s' }}>
+              style={{ flexShrink: 0, width: 56, height: 44, border: `2px solid ${i === idx ? 'var(--orange)' : 'transparent'}`, borderRadius: 10, padding: 0, cursor: 'pointer', background: 'none', overflow: 'hidden', opacity: i === idx ? 1 : 0.55, transition: 'opacity 0.15s, border-color 0.15s' }}>
               <img src={miniatura(p.url, 120)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
             </button>
           ))}
         </div>
       )}
-
-      <a href={`/segnala?url=${encodeURIComponent(pathname)}`} rel="nofollow" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 12px', color: 'var(--gray-400)', fontSize: 13 }}>
-        {text('Segnala questa pagina', 'Report this page')}
-      </a>
 
       {/* Frecce nascoste su touch (ridondanti col dito) + keyframe entrata lightbox */}
       <style dangerouslySetInnerHTML={{ __html: `
@@ -319,6 +303,7 @@ function Lightbox({
   return (
     <div
       ref={overlayRef}
+      role="dialog" aria-modal aria-label={text('Foto dello spot', 'Spot photos')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -338,10 +323,9 @@ function Lightbox({
           willChange: 'transform',
         }}
       >
-        {photos.map((p) => (
+        {photos.map((p, i) => (
           <div key={p.url} style={{ flexShrink: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <img src={p.url} alt="" draggable={false}
-              style={{ maxWidth: '96vw', maxHeight: '88vh', objectFit: 'contain', borderRadius: 6, userSelect: 'none' }} />
+            <ZoomPhoto url={p.url} near={Math.abs(i - idx) <= 1} />
           </div>
         ))}
       </div>
@@ -376,6 +360,17 @@ function Lightbox({
   );
 }
 
+
+/** Una foto a tutto schermo. Prende subito la misura finale, anche mentre si
+ *  vede ancora la versione leggera; quelle lontane non si scaricano. */
+function ZoomPhoto({ url, near }: { url: string; near: boolean }) {
+  const src = useSharpPhoto(url, near);
+  const [ratio, setRatio] = useState<number | null>(null);
+  if (!near) return null;
+  return <img src={src} alt="" draggable={false}
+    onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
+    style={{ width: ratio ? `min(96vw, ${(88 * ratio).toFixed(2)}vh)` : undefined, maxWidth: '96vw', maxHeight: '88vh', objectFit: 'contain', borderRadius: 6, userSelect: 'none' }} />;
+}
 
 function PhotoCaption({ photo, language, count, lightbox = false }: { photo?: Photo; language: SiteLanguage; count?: string; lightbox?: boolean }) {
   if (!photo) return null;
