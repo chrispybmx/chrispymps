@@ -474,7 +474,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
   const handleSpotClick = useCallback((pin: SpotMapPin, forceOpen = false, keepView = false) => {
     if (!isDesktop) { // telefono: niente elenco, si va sullo spot e si apre la sua scheda
       setExpandedId(null); setActiveListId(pin.id);
-      setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: 16, lift: 60 });
+      setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: 16, lift: 90 });
       return;
     }
     if (!forceOpen && expandedId === pin.id) {
@@ -512,7 +512,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
     if (!mapBounds || !currentView) return;
     const mapHeight = document.querySelector('.leaflet-container')?.clientHeight ?? window.innerHeight;
     const fromBottom = (pin.lat - mapBounds.south) / (mapBounds.north - mapBounds.south) * mapHeight;
-    if (fromBottom < 210) setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom, lift: 60 });
+    if (fromBottom < 270) setFlyTarget({ lat: pin.lat, lon: pin.lon, zoom: currentView.zoom, lift: 90 });
   }, [isDesktop, listOpen, handleSpotClick, mapBounds, currentView]);
 
   const activateDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -616,7 +616,7 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
       {/* ── MAPPA — schermo intero sotto topbar ── */}
       <div style={{
         position: 'fixed',
-        top: topOffset, left: 0, right: 0, bottom: isDesktop ? 0 : 'calc(60px + env(safe-area-inset-bottom))',
+        top: topOffset, left: 0, right: 0, bottom: 0,
         zIndex: 10,
       }}>
         {sessionReady && <SpotMap

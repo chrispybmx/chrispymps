@@ -18,9 +18,9 @@ interface BottomNavProps {
 
 /** Un solo disegno per le quattro voci: contorno a riposo, pieno quando sei lì. */
 function NavIcon({ name, active }: { name: 'map' | 'saved' | 'discover' | 'profile'; active: boolean }) {
-  const cut = active ? 'var(--black)' : 'currentColor';
+  const cut = active ? 'var(--nav-cut)' : 'currentColor';
   return (
-    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       {name === 'map' && <><path d="M3 6.5v13l6-3 6 3 6-3v-13l-6 3-6-3-6 3Z" /><path d="M9 3.5v13M15 6.5v13" stroke={cut} /></>}
       {name === 'saved' && <path d="M20.5 4.9a5.3 5.3 0 0 0-7.5 0l-1 1-1-1a5.3 5.3 0 0 0-7.5 7.5L12 20.8l8.5-8.4a5.3 5.3 0 0 0 0-7.5Z" />}
       {name === 'discover' && <><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z" stroke={cut} fill={active ? cut : 'none'} /></>}
@@ -70,20 +70,32 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
   return (
     <>
       <style>{`
-        /* Font di sistema: San Francisco su iPhone e Mac */
-        .mobile-bnav { --font-nav: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif; }
+        /* Vetro staccato dai bordi: chiaro sulla mappa, scuro sulle pagine nere. */
         .mobile-bnav {
+          --nav-ink: var(--bone); --nav-rest: var(--gray-300); --nav-cut: #2b2825; --nav-on: rgba(255,255,255,.14);
           position: fixed;
-          bottom: 0; left: 0; right: 0;
-          height: calc(60px + env(safe-area-inset-bottom, 0px));
-          padding-bottom: env(safe-area-inset-bottom, 0px);
-          background: var(--black);
-
-          border-top: 1px solid rgba(255,255,255,0.06);
+          left: 12px; right: 12px;
+          bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
+          height: 60px;
+          border: 1px solid rgba(255,255,255,.16);
+          border-radius: 22px;
+          background: rgba(38,35,32,.72);
+          -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
+          box-shadow: 0 4px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12);
           display: flex;
           align-items: center;
           justify-content: space-around;
           z-index: 45;
+        }
+        .cm-map-app .mobile-bnav {
+          --nav-ink: #14120f; --nav-rest: #3a362f; --nav-cut: #f4f2ee; --nav-on: rgba(20,18,15,.1);
+          border-color: rgba(255,255,255,.8);
+          background: rgba(255,255,255,.6);
+          box-shadow: 0 4px 18px rgba(20,18,15,.2), inset 0 1px 0 rgba(255,255,255,.8);
+        }
+        @media (prefers-reduced-transparency: reduce) {
+          .mobile-bnav { background: #26231f; }
+          .cm-map-app .mobile-bnav { background: #fff; }
         }
         @media (min-width: 768px) {
           .mobile-bnav { display: none !important; }
@@ -91,19 +103,12 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
         .mobile-bnav .mbn-link {
           position: relative;
           display: flex;
-          flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 4px;
           height: 100%;
           min-width: 0;
           text-decoration: none;
-          color: var(--gray-400);
-          font-family: var(--font-nav);
-          font-size: .75rem;
-          font-weight: 500;
-          line-height: 1.2;
-          letter-spacing: 0;
+          color: var(--nav-rest);
           flex: 1;
           padding: 0;
           transition: color .15s ease;
@@ -113,15 +118,16 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           background: none;
           cursor: pointer;
         }
-        /* Dove sei: bianco e icona piena. L'arancione resta solo l'azione, al centro. */
-        .mobile-bnav .mbn-link.active { color: var(--bone); font-weight: 600; }
+        /* Dove sei: icona piena su un fondo appena segnato. L'arancione resta solo l'azione, al centro. */
+        .mobile-bnav .mbn-link.active { color: var(--nav-ink); }
+        .mbn-link.active .mbn-icon { background: var(--nav-on); }
         .mbn-icon {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 48px;
-          height: 28px;
-          border-radius: 8px;
+          width: 52px;
+          height: 44px;
+          border-radius: 14px;
           transition: transform .12s cubic-bezier(.22, 1, .36, 1);
         }
         /* Solo il +, a mezza altezza: due voci uguali per lato. */
@@ -131,7 +137,7 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           .mobile-bnav .mbn-link, .mbn-icon { transition: none; }
           .mbn-link:active .mbn-icon { transform: none; }
         }
-        .mobile-bnav .mbn-link:focus-visible { outline: 2px solid var(--orange); outline-offset: -4px; border-radius: 8px; }
+        .mobile-bnav .mbn-link:focus-visible { outline: 2px solid var(--nav-ink); outline-offset: -6px; border-radius: 16px; }
       `}</style>
 
       <nav className="mobile-bnav" aria-label={text('Navigazione principale', 'Main navigation')}>
@@ -139,13 +145,11 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
         {/* MAPPA */}
         <Link href="/map" className={`mbn-link${isMap ? ' active' : ''}`} aria-current={isMap ? 'page' : undefined} aria-label={text('Mappa', 'Map')}>
           <span className="mbn-icon"><NavIcon name="map" active={isMap} /></span>
-          {text('Mappa', 'Map')}
         </Link>
 
         {/* SALVATI */}
         <Link href="/preferiti" className={`mbn-link${isSaved ? ' active' : ''}`} aria-current={isSaved ? 'page' : undefined} aria-label={text('Spot salvati', 'Saved spots')}>
           <span className="mbn-icon"><NavIcon name="saved" active={isSaved} /></span>
-          {text('Salvati', 'Saved')}
         </Link>
 
         {/* AGGIUNGI: tassello arancione al centro, il nome sta nell'etichetta accessibile */}
@@ -156,7 +160,6 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
         {/* SCOPRI */}
         <Link href="/scopri" className={`mbn-link${isScopri ? ' active' : ''}`} aria-current={isScopri ? 'page' : undefined} aria-label={text('Scopri spot', 'Discover spots')}>
           <span className="mbn-icon"><NavIcon name="discover" active={isScopri} /></span>
-          {text('Scopri', 'Discover')}
         </Link>
 
         {/* PROFILO: button, perché la sessione arriva dopo */}
@@ -169,7 +172,6 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           onClick={() => { if (user === undefined) setWaiting(true); else openProfile(); }}
         >
           <span className="mbn-icon"><NavIcon name="profile" active={isProfile} /></span>
-          {text('Profilo', 'Profile')}
         </button>
 
       </nav>

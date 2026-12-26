@@ -14,7 +14,7 @@ export default function SfogliaPage() {
   return (
     <main style={{
       background: 'var(--black)', minHeight: '100dvh',
-      paddingBottom: 'calc(70px + env(safe-area-inset-bottom, 0px))',
+      paddingBottom: 'calc(82px + env(safe-area-inset-bottom, 0px))',
     }}>
       <div style={{
         padding: '14px 16px 6px', maxWidth: 520, margin: '0 auto',

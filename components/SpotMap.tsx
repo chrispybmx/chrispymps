@@ -94,6 +94,8 @@ function bindPreview(marker: import('leaflet').Marker, spots: SpotMapPin[], titl
 
 /** Su telefono ricerca e filtri galleggiano sulla mappa: gli spot restano sotto. */
 const searchRow = () => 56;
+/** Su telefono la barra in vetro copre il fondo della mappa. */
+const navRow = () => window.innerWidth < 768 ? 72 : 0;
 /* Da computer l'elenco galleggia sulla mappa: quanti px copre da sinistra. Zero se chiuso o su telefono. */
 const coveredLeft = () => {
   const panel = document.querySelector<HTMLElement>('.map-panel-wrap');
@@ -246,7 +248,7 @@ export default function SpotMap({
         emitBounds();
       } else map.fitBounds(PLACEHOLDER_BOUNDS, {
         paddingTopLeft:     [20 + coveredLeft(), 10 + searchRow()],
-        paddingBottomRight: [20, 10],
+        paddingBottomRight: [20, 10 + navRow()],
         maxZoom: 7,
         animate: false,
       });
@@ -402,7 +404,7 @@ export default function SpotMap({
             const bounds    = L!.latLngBounds(c.spots.map(s => [s.lat, s.lon] as [number, number]));
             mapInstance.current.flyToBounds(bounds, {
               paddingTopLeft:     [24 + coveredLeft(), 24 + searchRow()],
-              paddingBottomRight: [24, 24],
+              paddingBottomRight: [24, 24 + navRow()],
               maxZoom: 16,
               duration: 0.45,
             });
@@ -446,7 +448,7 @@ export default function SpotMap({
       const bounds  = L.latLngBounds(core);
       mapInstance.current.fitBounds(bounds, {
         paddingTopLeft:     [32 + coveredLeft(), 32 + searchRow()],
-        paddingBottomRight: [32, 32],
+        paddingBottomRight: [32, 32 + navRow()],
         maxZoom: 15,
         animate: false,   // primo render: nessuna animazione
       });
@@ -496,7 +498,7 @@ export default function SpotMap({
     if (flyTarget.bounds) {
       const [south, west, north, east] = flyTarget.bounds;
       map.flyToBounds([[south, west], [north, east]], {
-        paddingTopLeft: [32 + coveredLeft(), 48 + searchRow()], paddingBottomRight: [32, 32],
+        paddingTopLeft: [32 + coveredLeft(), 48 + searchRow()], paddingBottomRight: [32, 32 + navRow()],
         maxZoom: 15, duration: .45,
         animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       });
@@ -521,7 +523,7 @@ export default function SpotMap({
     const pins    = filteredRef.current;
     const hasRegion = !!filterRegionBboxRef.current;
     const hasSearch = !!searchQueryRef.current;
-    const pad    = { paddingTopLeft: [32 + coveredLeft(), 32 + searchRow()] as [number, number], paddingBottomRight: [32, 32] as [number, number] };
+    const pad    = { paddingTopLeft: [32 + coveredLeft(), 32 + searchRow()] as [number, number], paddingBottomRight: [32, 32 + navRow()] as [number, number] };
 
     /* Caso 0: nessun risultato */
     if (pins.length === 0) {
@@ -585,7 +587,7 @@ export default function SpotMap({
       centerMarkerRef.current = L!.marker([radiusCenter.lat, radiusCenter.lon], { icon, zIndexOffset: 1000 }).addTo(mapInstance.current);
 
       mapInstance.current.fitBounds(circleRef.current.getBounds(), {
-        paddingTopLeft: [40 + coveredLeft(), 40 + searchRow()], paddingBottomRight: [40, 40], maxZoom: 13,
+        paddingTopLeft: [40 + coveredLeft(), 40 + searchRow()], paddingBottomRight: [40, 40 + navRow()], maxZoom: 13,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

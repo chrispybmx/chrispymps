@@ -155,7 +155,7 @@ export default async function UserProfilePage(
         </div>
       </div>
 
-      <div style={{ maxWidth: 640, margin: '0 auto', padding: '0 16px calc(60px + env(safe-area-inset-bottom, 0px) + 8px)' }}>
+      <div style={{ maxWidth: 640, margin: '0 auto', padding: '0 16px calc(60px + env(safe-area-inset-bottom, 0px) + 28px)' }}>
 
         {/* Profile hero — badge in top-right via ProfileGamification */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 0, paddingTop: 24, paddingBottom: 20, borderBottom: '1px solid var(--gray-700)', marginBottom: 20 }}>

@@ -31,7 +31,7 @@ export default async function ModificaProfiloPage(props: Props) {
     <main style={{
       background: 'var(--black)', minHeight: '100dvh',
       maxWidth: 680, margin: '0 auto',
-      paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))',
+      paddingBottom: 'calc(92px + env(safe-area-inset-bottom, 0px))',
     }}>
       {/* Header */}
       <div style={{

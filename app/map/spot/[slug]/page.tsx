@@ -152,7 +152,7 @@ export default async function SpotPage(props: Props) {
     <main className="cm-detail-page" style={{
       background: 'var(--black)', minHeight: '100dvh',
       maxWidth: 680, margin: '0 auto',
-      paddingBottom: 'calc(60px + env(safe-area-inset-bottom, 0px))',
+      paddingBottom: 'calc(88px + env(safe-area-inset-bottom, 0px))',
     }}>
 
       <SpotMetric key={spot.id} />
