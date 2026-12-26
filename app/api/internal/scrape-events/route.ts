@@ -41,17 +41,27 @@ export async function GET(req: NextRequest) {
     const sb = supabaseAdmin();
     // Anche i rifiutati: un evento scartato non deve tornare ogni lunedi'.
     const { data, error } = await sb.from('events')
-      .select('title, event_date, date_end, city, country_code, moderation_status')
+      .select('id, title, event_date, date_end, city, country_code, moderation_status, source_aggregator')
       .gte('event_date', addDays(today, -60));
     if (error) throw error;
     const known: KnownEvent[] = (data ?? []).map((e) => ({
-      title: e.title, start: eventDay(e), end: e.date_end?.slice(0, 10) ?? null, city: e.city,
+      id: e.id, source: e.source_aggregator, title: e.title, start: eventDay(e), end: e.date_end?.slice(0, 10) ?? null, city: e.city,
       countryCode: e.country_code, rejected: e.moderation_status === 'rejected',
     }));
 
     const harvest = await collectEvents({
       today, known, download: downloadSource, search: searchPlace(false), hasTime: () => Date.now() - started < WORK_MS,
     });
+
+    const updated: typeof harvest.updated = [];
+    for (const change of harvest.updated) {
+      const { data: rows, error: updateError } = await sb.from('events')
+        .update({ event_date: change.now.start, date_end: change.now.end, scraped_at: new Date().toISOString() })
+        .eq('id', change.known.id).eq('source_aggregator', change.now.source).neq('moderation_status', 'rejected').select('id');
+      if (updateError) harvest.failures.push(`${change.now.title}: data non aggiornata`);
+      else if (rows?.length) updated.push(change);
+    }
+    harvest.updated = updated;
 
     const saved: SavedEvent[] = [];
     for (const event of harvest.fresh) {
@@ -69,7 +79,7 @@ export async function GET(req: NextRequest) {
     if (digest) await sendEventsDigest(digest);
 
     return NextResponse.json({
-      ok: true, saved: saved.length, moved: harvest.moved.length, news: harvest.news.length,
+      ok: true, saved: saved.length, updated: updated.length, moved: harvest.moved.length, news: harvest.news.length,
       postponed: harvest.postponed, failures: harvest.failures, sources: harvest.counts,
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

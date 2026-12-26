@@ -47,6 +47,10 @@ export async function POST(req: Request) {
 
   if (body.id) {
     // UPDATE
+    // Data corretta a mano: da qui in poi lo scraper non la tocca piu'.
+    const { data: before, error: readError } = await supabase.from('events').select('event_date, source_aggregator').eq('id', body.id).maybeSingle();
+    if (readError) return NextResponse.json({ ok: false, error: 'Lettura non riuscita. Riprova.' }, { status: 500 });
+    if (before?.source_aggregator && before.event_date?.slice(0, 10) !== String(body.event_date).slice(0, 10)) fields.source_aggregator = 'manual';
     const { error } = await supabase.from('events').update(fields).eq('id', body.id);
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   } else {

@@ -3,11 +3,14 @@ import { mergeEvents, movedEvent, sameEvent, type Comparable } from './merge';
 import { findPlace, type Place, type Search } from './place';
 import { ITALIAN_FEEDS, italianFeedUrl, parseItalianNews, SOURCES, type ItalianNews, type ScrapedEvent } from './sources';
 
-export interface KnownEvent extends Comparable { rejected: boolean }
+export interface KnownEvent extends Comparable { id: string; source: string | null; rejected: boolean }
 export interface FoundEvent extends ScrapedEvent { place: Place | null }
 export interface MovedEvent { known: KnownEvent; now: ScrapedEvent }
 export interface Harvest {
   fresh: FoundEvent[];
+  /** Data cambiata dalla stessa fonte da cui l'evento arriva: si aggiorna. */
+  updated: MovedEvent[];
+  /** Data diversa da un'altra fonte, o evento inserito a mano: si segnala e basta. */
   moved: MovedEvent[];
   news: ItalianNews[];
   failures: string[];
@@ -51,18 +54,24 @@ export async function collectEvents(options: {
 
   const upcoming = perSource.flat().filter((e) => (e.end ?? e.start) >= today && e.start <= addDays(today, HORIZON_DAYS));
   const fresh: FoundEvent[] = [];
+  const updated: MovedEvent[] = [];
   const moved: MovedEvent[] = [];
   let postponed = 0;
   for (const event of mergeEvents(upcoming)) {
-    if (known.some((k) => sameEvent(k, event))) continue;
-    const before = known.find((k) => movedEvent(k, event));
+    const same = known.find((k) => sameEvent(k, event));
+    // Un evento gia' finito non si sposta: quella nuova e' un'altra edizione.
+    const before = same ?? known.find((k) => (k.end ?? k.start) >= today && movedEvent(k, event));
     if (before) {
-      if (!before.rejected) moved.push({ known: before, now: event });
+      const changed = before.start !== event.start || before.end !== event.end;
+      if (changed && !before.rejected) {
+        if (before.source === event.source) updated.push({ known: before, now: event });
+        else if (!same) moved.push({ known: before, now: event });
+      }
       continue;
     }
     if (!hasTime()) { postponed += 1; continue; }
     // Senza coordinate l'evento entra lo stesso, segnalato nell'email.
     fresh.push({ ...event, place: await findPlace(event, search).catch(() => null) });
   }
-  return { fresh, moved, news, failures, postponed, counts };
+  return { fresh, updated, moved, news, failures, postponed, counts };
 }

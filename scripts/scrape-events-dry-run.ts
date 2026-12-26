@@ -10,8 +10,8 @@ import { downloadSource, searchPlace } from '../lib/event-scraper/http';
 import { discipline, level } from '../lib/event-scraper/merge';
 
 async function main() {
-  const published = JSON.parse(await downloadSource(`${APP_CONFIG.url}/api/events`)) as { data: { title: string; event_date: string; date_end: string | null; city: string | null; country_code: string | null }[] };
-  const known: KnownEvent[] = published.data.map((e) => ({ title: e.title, start: eventDay(e), end: e.date_end?.slice(0, 10) ?? null, city: e.city, countryCode: e.country_code, rejected: false }));
+  const published = JSON.parse(await downloadSource(`${APP_CONFIG.url}/api/events`)) as { data: { id: string; title: string; event_date: string; date_end: string | null; city: string | null; country_code: string | null }[] };
+  const known: KnownEvent[] = published.data.map((e) => ({ id: e.id, source: null, title: e.title, start: eventDay(e), end: e.date_end?.slice(0, 10) ?? null, city: e.city, countryCode: e.country_code, rejected: false }));
   const h = await collectEvents({ today: todayInRome(), known, download: downloadSource, search: searchPlace(true) });
   console.log('Letti per fonte:', h.counts);
   for (const e of h.fresh) {

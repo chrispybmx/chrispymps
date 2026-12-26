@@ -119,13 +119,31 @@ describe('scraper eventi: giro completo', () => {
   });
   it('un evento rifiutato non torna, uno spostato viene segnalato', async () => {
     const known: KnownEvent[] = [
-      { title: 'Protect Ya Flow Jam', start: '2027-01-09', end: null, city: 'Heerlen', countryCode: 'NL', rejected: true },
-      { title: 'Ride The Dragon', start: '2027-04-02', end: null, city: 'Vilnius', countryCode: 'LT', rejected: false },
+      { id: '1', source: 'freedombmx', title: 'Protect Ya Flow Jam', start: '2027-01-09', end: null, city: 'Heerlen', countryCode: 'NL', rejected: true },
+      { id: '2', source: 'manual', title: 'Ride The Dragon', start: '2027-04-02', end: null, city: 'Vilnius', countryCode: 'LT', rejected: false },
     ];
-    const { fresh, moved } = await run({ known });
+    const { fresh, moved, updated } = await run({ known });
+    expect(updated).toEqual([]);
     expect(fresh.map((e) => e.title)).not.toContain('Protect Ya Flow Jam');
     expect(fresh.map((e) => e.title)).not.toContain('Ride The Dragon');
     expect(moved.map((m) => m.now.start)).toEqual(['2027-03-19']);
+  });
+  it('aggiorna la data solo se cambia sulla fonte da cui arriva', async () => {
+    const dragon: KnownEvent = { id: '2', source: 'uci', title: 'Ride The Dragon', start: '2027-04-02', end: null, city: 'Vilnius', countryCode: 'LT', rejected: false };
+    const { updated, moved } = await run({ known: [dragon] });
+    expect(updated.map((u) => [u.known.id, u.now.start, u.now.end])).toEqual([['2', '2027-03-19', '2027-03-21']]);
+    expect(moved).toEqual([]);
+    // Anche solo la fine, di un evento che si sovrappone.
+    expect((await run({ known: [{ ...dragon, start: '2027-03-19' }] })).updated).toHaveLength(1);
+    // Niente da fare: date uguali, evento rifiutato.
+    expect((await run({ known: [{ ...dragon, start: '2027-03-19', end: '2027-03-21' }] })).updated).toEqual([]);
+    expect((await run({ known: [{ ...dragon, rejected: true }] })).updated).toEqual([]);
+  });
+  it("un'edizione gia' finita non blocca quella nuova", async () => {
+    const past: KnownEvent = { id: '3', source: 'uci', title: 'Ride The Dragon', start: '2026-12-01', end: null, city: 'Vilnius', countryCode: 'LT', rejected: false };
+    const { fresh, updated } = await run({ known: [past] });
+    expect(fresh.map((e) => e.title)).toContain('Ride The Dragon');
+    expect(updated).toEqual([]);
   });
   it('una fonte rotta o vuota viene segnalata e le altre continuano', async () => {
     const { fresh, failures } = await run({ download: async (url) => {
@@ -142,7 +160,7 @@ describe('scraper eventi: giro completo', () => {
   });
   it("l'email neutralizza HTML e link pericolosi, e tace se non c'e niente", () => {
     const links = { dashboard: 'https://x.it', approve: () => 'https://x.it/a', reject: () => 'https://x.it/r' };
-    const empty = { fresh: [], moved: [], news: [], failures: [], postponed: 0, counts: {} };
+    const empty = { fresh: [], updated: [], moved: [], news: [], failures: [], postponed: 0, counts: {} };
     expect(buildDigest(empty, [], links)).toBeNull();
     const event = { ...ev({ title: '<img src=x>', sourceUrl: 'javascript:alert(1)' }), place: null };
     const digest = buildDigest(empty, [{ id: '1', event }], links)!;
