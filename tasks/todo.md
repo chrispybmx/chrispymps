@@ -484,3 +484,10 @@ e' stata scattata vicino al pin. Mai bloccare l'invio, mai visibile al pubblico.
 4. [x] `/api/activity-feed` non dice più chi sta girando dove adesso → verify: vitest
 5. [x] Pagine aperte con un token nell'indirizzo mai salvate offline, cache v11 → verify: vitest
 - [ ] `spot_likes`, `spot_ratings`, `event_rsvps` ancora leggibili da chiunque: serve `20261225_private_votes_and_presence.sql`
+
+## Modulo Aggiungi spot in vetro, 26/12/2026
+
+1. [x] Testata, avanzamento e azione fermi, vetro chiaro, pillole da 44 px → verify: 320, 390, 1280 px, contrasto e misure nel browser
+2. [x] Con spot vicini l'azione sta nella barra in fondo → verify: browser
+3. [x] 7 percorsi completi con invio finto, bozza, registrazione, pagina spot, tastiera, orizzontale → verify: browser
+- [ ] Provare con iPhone e Android veri

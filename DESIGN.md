@@ -40,6 +40,18 @@ Prevale sulle indicazioni precedenti, compreso il comando circolare qui sopra.
   solo sul proprio profilo e nelle impostazioni.
 - Ogni mappa mostra il credito OpenStreetMap: indirizzo e testo in `lib/map-tiles.ts`.
 
+## Modulo Aggiungi spot in vetro, 26 dicembre 2026
+
+- Stesso vetro chiaro di ricerca e filtri, piu' pieno (.9) perche' si legge e si
+  apre anche sopra le pagine nere. Testo nero, raggio 27 px in alto; su computer
+  e' una finestra centrata da 520 px.
+- Testata, tre segmenti di avanzamento e azione in fondo restano fermi: scorre
+  solo il centro. Indietro e' un tondo da 52 px, l'azione occupa il resto.
+- Un solo arancione pieno per schermata: l'azione. Dopo la prima foto
+  "Scatta un'altra foto" diventa secondaria. Scelte a pillola da 44 px,
+  arancioni solo se selezionate. Testi arancioni su chiaro: #a84300.
+- `.cm-add-*` in `app/globals.css`. Trasparenza ridotta: fondo bianco pieno.
+
 ## Cosa abbiamo osservato
 
 La mappa è già il centro del prodotto. Il sito usa nero/arancione e fotografie pubblicate dai rider. Ricerca, categorie, ostacoli, difficoltà, regioni, raggio e posizione sono già disponibili. Le schede collegano fotografie, autore, accesso, indicazioni, contributi, commenti e valutazioni. L'interfaccia precedente sovrapponeva effetti VHS e testi piccoli a questi contenuti; su desktop la lista occupava il fondo della mappa.

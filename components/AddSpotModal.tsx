@@ -47,6 +47,8 @@ const STEP_LABEL: Record<Step, string> = {
 };
 const STEP_LABEL_EN: Record<Step, string> = { foto: '1 · Photos', posizione: '2 · Location', dettagli: '3 · Details', successo: '' };
 
+const BACK = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5m6-6-6 6 6 6" /></svg>;
+
 const inp: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box',
   background: 'var(--gray-700)', border: '1px solid var(--gray-600)',
@@ -153,16 +155,8 @@ function LocationMapPicker({
   }, [lat, lon]);
 
   return (
-    <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--gray-600)' }}>
+    <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', border: '1px solid var(--gray-600)' }}>
       <div ref={containerRef} style={{ width: '100%', height }} />
-      <div style={{
-        position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
-        background: 'rgba(10,10,10,0.82)', borderRadius: 4, padding: '3px 10px',
-        fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)',
-        pointerEvents: 'none', whiteSpace: 'nowrap',
-      }}>
-        {lat != null ? `${lat.toFixed(5)}, ${lon!.toFixed(5)}` : text("Clicca sulla mappa per posizionare il pin", "Tap the map to place the pin")}
-      </div>
     </div>
   );
 }
@@ -499,6 +493,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
     setDiscardOpen(false); setNeedsAuth(false); submitAfterAuth.current = false; onClose();
   };
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Ogni passo parte dall'alto, anche se il precedente era stato fatto scorrere.
+  useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [step, needsAuth]);
   useDialogFocus(open, dialogRef, handleClose);
 
   /* Parse input (URL o coordinate) — supporta anche link corti maps.app.goo.gl */
@@ -747,50 +744,38 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
   const photoPlace = placeFromPhotos(metas);
   const freshPhoto = justTaken(metas);
   const stepIndex  = STEPS.indexOf(step as Step);
-  const progressPct = step === 'successo' ? 100 : ((stepIndex + 1) / STEPS.length) * 100;
+  const showSteps  = !isLoading && !needsAuth && step !== 'successo';
+  const draft = showSteps && (photos.length > 0 || draftStatus === 'error') && (
+    <div className="cm-add-draft">
+      <p role="status">{draftStatus === 'saving' ? text('Salvataggio bozza…', 'Saving draft…') : draftStatus === 'error' ? text('Bozza conservata solo finché resti nella pagina: il dispositivo non permette il salvataggio.', 'Draft kept only while this page stays open: device storage is unavailable.') : text('Bozza salvata qui per 7 giorni, foto comprese.', 'Draft saved here for 7 days, photos included.')}</p>
+      {discardOpen
+        ? <div><span>{text('Eliminare foto e dati della bozza?', 'Delete this draft and its photos?')}</span> <button type="button" className="cm-text-button" onClick={discardDraft}>{text('Elimina bozza', 'Delete draft')}</button><button type="button" className="cm-text-button" onClick={() => setDiscardOpen(false)}>{text('Continua a modificare', 'Keep editing')}</button></div>
+        : <button type="button" className="cm-text-button" onClick={() => setDiscardOpen(true)}>{text('Elimina bozza', 'Delete draft')}</button>}
+    </div>
+  );
 
   return (
     <>
       <div onClick={handleClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 69, }}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(20,18,15,0.28)', zIndex: 69 }}
         aria-hidden />
 
-      <div ref={dialogRef} role="dialog" aria-modal aria-label={text("Aggiungi spot BMX", "Add a BMX spot")} style={{
-        position: 'fixed', bottom: 0, left: 0, right: 0,
-        background: 'var(--gray-800)', borderTop: '2px solid var(--orange)',
-        borderRadius: '8px 8px 0 0', zIndex: 70,
-        maxHeight: '92dvh', overflowY: 'auto', overscrollBehavior: 'contain',
-        animation: 'slideUp 0.3s ease-out',
-        paddingBottom: 'calc(20px + env(safe-area-inset-bottom))',
-      }}>
+      <div ref={dialogRef} role="dialog" aria-modal aria-label={text("Aggiungi spot BMX", "Add a BMX spot")} className="cm-add-sheet">
         <div className="bottom-sheet-handle" />
 
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
-          <div>
-            <h2 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', margin: 0 }}>{text("Aggiungi spot", "Add spot")}</h2>
-            {!isLoading && !needsAuth && step !== 'successo' && (
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginTop: 2 }}>
-                {text(STEP_LABEL[step], STEP_LABEL_EN[step])}
-              </div>
-            )}
-          </div>
-          <button onClick={handleClose} className="btn-ghost" aria-label={text("Chiudi", "Close")} style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
+        <div className="cm-add-head">
+          <h2>{text("Aggiungi spot", "Add spot")}</h2>
+          {showSteps && <span>{text(STEP_LABEL[step], STEP_LABEL_EN[step])}</span>}
+          <button type="button" onClick={handleClose} className="cm-add-close" aria-label={text("Chiudi", "Close")}><MapIcon name="close" size={20} /></button>
         </div>
 
-        {!isLoading && !needsAuth && step !== 'successo' && <div style={{ padding: '8px 20px', fontSize: 14 }}>
-          <p role="status">{draftStatus === 'saving' ? text('Salvataggio bozza…', 'Saving draft…') : draftStatus === 'error' ? text('Bozza conservata solo finché resti nella pagina: il dispositivo non permette il salvataggio.', 'Draft kept only while this page stays open: device storage is unavailable.') : draftStatus === 'saved' ? text('Bozza salvata su questo dispositivo per 7 giorni, comprese le foto.', 'Draft saved on this device for 7 days, including photos.') : text('Puoi chiudere e riprendere il contributo.', 'You can close and resume your contribution.')}</p>
-          {discardOpen ? <div><span>{text('Eliminare foto e dati della bozza?', 'Delete this draft and its photos?')}</span> <button type="button" className="btn-ghost" onClick={discardDraft}>{text('Elimina bozza', 'Delete draft')}</button><button type="button" className="btn-ghost" onClick={() => setDiscardOpen(false)}>{text('Continua a modificare', 'Keep editing')}</button></div> : <button type="button" className="cm-text-button" onClick={() => setDiscardOpen(true)}>{text('Elimina bozza', 'Delete draft')}</button>}
-        </div>}
-
-        {/* Progress */}
-        {!isLoading && !needsAuth && step !== 'successo' && (
-          <div style={{ height: 3, background: 'var(--gray-700)' }}>
-            <div style={{ height: '100%', width: `${progressPct}%`, background: 'var(--orange)', transition: 'width 0.3s ease-out' }} />
+        {showSteps && (
+          <div className="cm-add-progress" aria-hidden>
+            {STEPS.filter(s => s !== 'successo').map((s, i) => <i key={s} data-done={i <= stepIndex} />)}
           </div>
         )}
 
-        <div style={{ padding: '20px' }}>
+        <div ref={bodyRef} className="cm-add-body">
 
           {newsletterMessage && <p role="status">{newsletterMessage}</p>}
           {/* Loading */}
@@ -804,9 +789,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
           {!isLoading && needsAuth && (
             authDone === 'confirm_email' ? (
               <div style={{ textAlign: 'center', padding: '32px 0 40px' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)', marginBottom: 10 }}>{text("Controlla la tua email", "Check your email")}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--add-accent)', marginBottom: 10 }}>{text("Controlla la tua email", "Check your email")}</div>
                 <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 24 }}>
-                  {text("Link inviato a", "Link sent to")} <strong style={{ color: 'var(--orange)' }}>{regEmail}</strong>.<br />
+                  {text("Link inviato a", "Link sent to")} <strong style={{ color: 'var(--add-accent)' }}>{regEmail}</strong>.<br />
                   {text("Aprilo da questo dispositivo: ritrovi lo spot già compilato, pronto da inviare.", "Open it on this device: your spot will be waiting, ready to send.")}
                 </p>
                 <button onClick={() => { setAuthDone(null); setAuthTab('accedi'); }} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
@@ -821,15 +806,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                 </p>
                 <button type="button" className="cm-text-button" style={{ marginBottom: 12 }} onClick={() => { submitAfterAuth.current = false; setNeedsAuth(false); }}>{text('← Torna allo spot', '← Back to your spot')}</button>
 
-                <div style={{ display: 'flex', marginBottom: 20, borderBottom: '1px solid var(--gray-700)' }}>
+                <div className="cm-add-tabs">
                   {(['accedi', 'registrati'] as AuthTab[]).map(t => (
-                    <button key={t} aria-pressed={authTab === t} onClick={() => { setAuthTab(t); setAuthError(null); }} style={{
-                      flex: 1, fontFamily: 'var(--font-mono)', fontSize: 14, padding: '12px 0',
-                      border: 'none', background: 'transparent',
-                      color: authTab === t ? 'var(--orange)' : 'var(--gray-400)',
-                      borderBottom: `2px solid ${authTab === t ? 'var(--orange)' : 'transparent'}`,
-                      cursor: 'pointer', 
-                    }}>
+                    <button key={t} type="button" aria-pressed={authTab === t} onClick={() => { setAuthTab(t); setAuthError(null); }}>
                       {t === 'accedi' ? text("Accedi", "Sign in") : text("Registrati", "Sign up")}
                     </button>
                   ))}
@@ -841,18 +820,17 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                     <div><label htmlFor="add-field-2" style={lbl}>Password</label><input id="add-field-2" type="password" style={inp} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && handleSignIn()} /></div>
                     {authError && <ErrBox msg={authError} />}
                     {resetSent && (
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', background: 'rgba(0,200,81,0.08)', border: '1px solid rgba(0,200,81,0.2)', borderRadius: 6, padding: '10px 14px' }}>
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-ok)', background: 'rgba(0,200,81,0.08)', border: '1px solid rgba(0,200,81,0.2)', borderRadius: 6, padding: '10px 14px' }}>
                         {text("Email inviata! Controlla la casella e clicca il link per reimpostare la password. Scade in 1 ora.", "Email sent! Check your inbox and follow the password reset link. It expires in 1 hour.")}
                       </div>
                     )}
                     <button onClick={handleSignIn} disabled={authLoading} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: authLoading ? 0.6 : 1 }}>
                       {authLoading ? text("Accesso...", "Signing in...") : text("Accedi", "Sign in")}
                     </button>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', margin: 0 }}>
+                    <div className="cm-add-links">
+                      <p>
                         {text("Non hai un account?", "No account yet?")}{' '}
-                        <button onClick={() => { setAuthTab('registrati'); setAuthError(null); }}
-                          style={{ background: 'none', border: 'none', color: 'var(--orange)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 14 }}>
+                        <button onClick={() => { setAuthTab('registrati'); setAuthError(null); }} type="button" className="cm-text-button">
                           {text("Registrati →", "Sign up →")}
                         </button>
                       </p>
@@ -864,8 +842,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                           try { await resetPassword(loginEmail); setResetSent(true); }
                           catch (e: any) { setAuthError(e.message); }
                           finally { setResetLoading(false); }
-                        }}
-                        style={{ background: 'none', border: 'none', color: 'var(--orange)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 14, textDecoration: 'underline', opacity: resetLoading ? 0.5 : 1 }}>
+                        }} type="button" className="cm-text-button">
                         {resetLoading ? '…' : text("Password dimenticata?", "Forgot password?")}
                       </button>
                     </div>
@@ -878,15 +855,15 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                       <label htmlFor="add-username" style={lbl}>Username *</label>
                       <div style={{ position: 'relative' }}>
                         <input id="add-username" type="text"
-                          style={{ ...inp, paddingLeft: 28, borderColor: usernameOk === false ? '#ff4444' : usernameOk === true ? '#00c851' : 'var(--gray-600)' }}
+                          style={{ ...inp, paddingLeft: 28, borderColor: usernameOk === false ? 'var(--add-bad)' : usernameOk === true ? 'var(--add-ok)' : 'var(--gray-600)' }}
                           value={regUsername} onChange={e => onUsernameChange(e.target.value)}
                           placeholder={text("es. chrispy_bmx", "e.g. chrispy_bmx")} maxLength={30} />
                         <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', fontFamily: 'var(--font-mono)', fontSize: 14 }}>@</span>
                         {checkingUn && <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', fontSize: 14 }}>...</span>}
-                        {!checkingUn && usernameOk === true  && <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: '#00c851' }}>✓</span>}
-                        {!checkingUn && usernameOk === false && <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: '#ff4444' }}>✗</span>}
+                        {!checkingUn && usernameOk === true  && <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--add-ok)' }}>✓</span>}
+                        {!checkingUn && usernameOk === false && <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--add-bad)' }}>✗</span>}
                       </div>
-                      {usernameOk === false && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff4444', marginTop: 2 }}>{text("Username già in uso", "Username already taken")}</div>}
+                      {usernameOk === false && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-bad)', marginTop: 2 }}>{text("Username già in uso", "Username already taken")}</div>}
                     </div>
                     <div><label htmlFor="add-field-3" style={lbl}>Email *</label><input id="add-field-3" type="email" style={inp} value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder={text("la-tua@email.com", "you@email.com")} /></div>
                     <div><label htmlFor="add-field-4" style={lbl}>{text("Password * (min 6 caratteri)", "Password * (at least 6 characters)")}</label><input id="add-field-4" type="password" style={inp} value={regPassword} onChange={e => setRegPassword(e.target.value)} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && handleSignUp()} /></div>
@@ -895,7 +872,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                       <DateWheels value={birthDate} onChange={setBirthDate} annoMin={1920} />
                       <small style={{ color: 'var(--gray-400)' }}>{text('Privata. Non viene mostrata nel profilo.', 'Private. Not shown on your profile.')}</small>
                     </div>
-                    {(!birthDate || puoRicevereMarketing(birthDate)) && <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--gray-700)', borderRadius: 6 }}>
+                    {(!birthDate || puoRicevereMarketing(birthDate)) && <div style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.6)', border: '1px solid var(--gray-700)', borderRadius: 14 }}>
                       <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
                         <input type="checkbox" checked={newsletterOptIn2} onChange={e => setNewsletterOptIn2(e.target.checked)}
                           style={{ marginTop: 1, accentColor: 'var(--orange)', width: 18, height: 18, flexShrink: 0 }} />
@@ -909,12 +886,12 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                       style={{ width: '100%', justifyContent: 'center', opacity: (authLoading || usernameOk === false) ? 0.6 : 1 }}>
                       {authLoading ? text("Registrazione...", "Creating account...") : text("Crea account", "Create account")}
                     </button>
-                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', textAlign: 'center', lineHeight: 1.6, margin: 0 }}>
+                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', textAlign: 'center', lineHeight: 1.6, margin: 0 }}>
                       {text('Creando l’account accetti le', 'By creating an account you accept the')}{' '}
-                      <a href="/regole" target="_blank" rel="noopener" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>{text('regole', 'rules')}</a>{' '}{text('e i', 'and the')}{' '}
-                      <a href="/termini" target="_blank" rel="noopener" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>{text('Termini d’uso', 'Terms of use')}</a>.{' '}
+                      <a href="/regole" target="_blank" rel="noopener" style={{ color: 'var(--add-accent)', textDecoration: 'underline' }}>{text('regole', 'rules')}</a>{' '}{text('e i', 'and the')}{' '}
+                      <a href="/termini" target="_blank" rel="noopener" style={{ color: 'var(--add-accent)', textDecoration: 'underline' }}>{text('Termini d’uso', 'Terms of use')}</a>.{' '}
                       {text('Leggi l’', 'Read the ')}
-                      <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>{text('informativa privacy', 'privacy notice')}</a>.
+                      <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--add-accent)', textDecoration: 'underline' }}>{text('informativa privacy', 'privacy notice')}</a>.
                     </p>
                   </div>
                 )}
@@ -938,7 +915,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                       <>
                         <div style={{
                           background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.25)',
-                          borderRadius: 8, padding: '16px 14px', textAlign: 'center',
+                          borderRadius: 16, padding: '16px 14px', textAlign: 'center',
                         }}>
                           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)', marginBottom: 6 }}>
                             {freshPhoto
@@ -948,7 +925,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                           </div>
                           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.6 }}>
                             {freshPhoto
-                              ? <>{text("Tocca", "Tap")} <strong style={{ color: 'var(--orange)' }}>{text("\"Consenti\"", "\"Allow\"")}</strong> {text("quando appare la richiesta: serve solo per piazzare il pin, non ti tracciamo.", "when prompted. This only places the spot pin. We do not track you.")}</>
+                              ? <>{text("Tocca", "Tap")} <strong style={{ color: 'var(--add-accent)' }}>{text("\"Consenti\"", "\"Allow\"")}</strong> {text("quando appare la richiesta: serve solo per piazzare il pin, non ti tracciamo.", "when prompted. This only places the spot pin. We do not track you.")}</>
                               : text("Se sei lì adesso usa il telefono, altrimenti cerca l'indirizzo e sposta il pin.", "If you are there now, use your phone. Otherwise find the address and move the pin.")}
                           </div>
                         </div>
@@ -969,7 +946,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                     )
                   )}
                   {gpsState === 'loading' && (
-                    <div style={{ textAlign: 'center', padding: '24px 0', fontFamily: 'var(--font-mono)', color: 'var(--orange)', fontSize: 14 }}>
+                    <div style={{ textAlign: 'center', padding: '24px 0', fontFamily: 'var(--font-mono)', color: 'var(--add-accent)', fontSize: 14 }}>
                       {text("Rilevamento GPS in corso...", "Finding your location...")}
                     </div>
                   )}
@@ -977,8 +954,8 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                     <>
                       <div style={{
                         background: 'rgba(255,80,50,0.08)', border: '1px solid rgba(255,80,50,0.25)',
-                        borderRadius: 8, padding: '12px 14px',
-                        fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff6b6b', lineHeight: 1.7,
+                        borderRadius: 14, padding: '12px 14px',
+                        fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-bad)', lineHeight: 1.7,
                       }}>
                         <div style={{ marginBottom: 6 }}>{text("Permesso posizione bloccato.", "Location permission is blocked.")}</div>
                         <div style={{ color: 'var(--gray-300)', fontSize: 14 }}>
@@ -1039,7 +1016,7 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                       placeholder={text("Piazza Bra, Verona\noppure\nhttps://maps.google.com/?q=...\noppure\n45.4384, 10.9916", "Piazza Bra, Verona\nor\nhttps://maps.google.com/?q=...\nor\n45.4384, 10.9916")}
                       autoFocus
                     />
-                    {coordError && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff6a00', marginTop: 4 }}>{coordError}</div>}
+                    {coordError && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-bad)', marginTop: 4 }}>{coordError}</div>}
                   </div>
                   <button
                     onClick={handleConfirmCoords}
@@ -1067,54 +1044,38 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                   <LocationMapPicker
                     lat={lat}
                     lon={lon}
-                    height={200}
+                    height={220}
                     onPick={(pLat, pLon) => {
                       if (Math.abs(pLat - (lat ?? 0)) < 1e-7 && Math.abs(pLon - (lon ?? 0)) < 1e-7) return;
                       setPlace({ lat: pLat, lon: pLon, source: 'manual' }); fetchCity(pLat, pLon);
                     }}
                   />
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+                  <div role="status" className="cm-add-place" data-ok={placeSource !== 'address'}>
+                    <strong>
+                      {placeSource === 'photo' ? text("Posizione presa dalla foto", "Location from the photo")
+                        : placeSource === 'gps' ? text("Posizione presa dal telefono", "Location from your phone")
+                        : placeSource === 'address' ? text("Indirizzo trovato", "Address found")
+                        : text("Posizione scelta da te", "Location chosen by you")}
+                    </strong>
+                    <span>{lat!.toFixed(5)}, {lon!.toFixed(5)}</span>
+                    <p>
                       {placeSource === 'address'
                         ? text("Siamo in zona. Ora trascina il pin sullo spot, o tocca il punto giusto.", "You are in the area. Now drag the pin onto the spot, or tap the right place.")
                         : text("Il pin è sullo spot? Se no, trascinalo o tocca il punto giusto.", "Is the pin on the spot? If not, drag it or tap the right place.")}
-                    </span>
-                    <a href={streetViewUrl(lat!, lon!)} target="_blank" rel="noopener noreferrer"
-                      style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', whiteSpace: 'nowrap' }}>
-                      {text("Controlla in Street View ↗", "Check in Street View ↗")}
-                    </a>
-                  </div>
-                  <div style={{ background: 'var(--gray-700)', border: `1px solid ${placeSource === 'address' ? 'var(--gray-600)' : 'rgba(0,200,81,0.4)'}`, borderRadius: 6, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: placeSource === 'address' ? 'var(--bone)' : '#00c851', marginBottom: 2 }}>
-                        {placeSource === 'photo' ? text("Posizione presa dalla foto", "Location from the photo")
-                          : placeSource === 'gps' ? text("Posizione presa dal telefono", "Location from your phone")
-                          : placeSource === 'address' ? text("Indirizzo trovato", "Address found")
-                          : text("Posizione scelta da te", "Location chosen by you")}
-                      </div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)' }}>{lat!.toFixed(5)}, {lon!.toFixed(5)}</div>
-                    </div>
-                    <button
-                      onClick={() => { setPlace(null); setCoordInput(''); setCoordError(null); setLocMode('gps'); getGPS(); }}
-                      style={{ background: 'none', border: 'none', color: 'var(--orange)', fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer' }}
-                    >
-                      {placeSource === 'gps' ? text("Rileva di nuovo →", "Locate again →") : text("Usa il GPS →", "Use GPS →")}
-                    </button>
+                    </p>
                   </div>
 
-                  {/* Via di fuga, anche a posizione già presa.
-                     Prendendo il GPS da soli si salta la schermata dove stava
-                     questo link, quindi chi NON è sullo spot restava senza uscita. */}
-                  <button
-                    onClick={() => {
-                      setPlace(null);
-                      setCoordInput(''); setCoordError(null);
-                      chooseCoords();
-                    }}
-                    style={backLink}
-                  >
-                    {placeSource === 'address' ? text("Cerca un altro indirizzo →", "Find another address →") : text("Non è qui: cerca l'indirizzo →", "Not here: find the address →")}
-                  </button>
+                  {/* Vie di fuga, anche a posizione già presa: chi non è sullo spot
+                     deve poter cambiare punto senza tornare indietro. */}
+                  <div className="cm-add-chips cm-add-chips-place">
+                    <button type="button" onClick={() => { setPlace(null); setCoordInput(''); setCoordError(null); setLocMode('gps'); getGPS(); }}>
+                      {placeSource === 'gps' ? text("Rileva di nuovo", "Locate again") : text("Usa il GPS", "Use GPS")}
+                    </button>
+                    <button type="button" onClick={() => { setPlace(null); setCoordInput(''); setCoordError(null); chooseCoords(); }}>
+                      {placeSource === 'address' ? text("Altro indirizzo", "Other address") : text("Cerca l'indirizzo", "Find the address")}
+                    </button>
+                    <a href={streetViewUrl(lat!, lon!)} target="_blank" rel="noopener noreferrer">Street View ↗</a>
+                  </div>
 
                   {/* ── NEARBY SPOTS — duplicate detection ── */}
                   {nearbyError && <p role="status">{text("Verifica spot vicini non disponibile. Controlla la mappa prima di inviare.", "Nearby spot check is unavailable. Check the map before submitting.")}</p>}
@@ -1128,10 +1089,10 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                     <div style={{
                       background: 'rgba(255,106,0,0.06)',
                       border: '1px solid rgba(255,106,0,0.3)',
-                      borderRadius: 8, overflow: 'hidden',
+                      borderRadius: 16, overflow: 'hidden',
                     }}>
                       <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255,106,0,0.15)' }}>
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', marginBottom: 4 }}>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-accent)', marginBottom: 4 }}>
                           {text(`Spot vicini trovati (${nearbySpots.length})`, `Nearby spots found (${nearbySpots.length})`)}
                         </div>
                         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.5 }}>
@@ -1146,12 +1107,12 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                           return (
                             <div key={ns.id} style={{
                               display: 'flex', gap: 10, padding: '10px 14px',
-                              borderBottom: '1px solid rgba(255,255,255,0.04)',
+                              borderBottom: '1px solid rgba(20,18,15,0.1)',
                               alignItems: 'center',
                             }}>
                               {/* Thumbnail */}
                               <div style={{
-                                width: 48, height: 48, borderRadius: 6, overflow: 'hidden',
+                                width: 48, height: 48, borderRadius: 10, overflow: 'hidden',
                                 background: 'var(--gray-800)', flexShrink: 0,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                               }}>
@@ -1175,9 +1136,9 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                                 onClick={e => e.stopPropagation()}
                                 style={{
                                   fontFamily: 'var(--font-mono)', fontSize: 14,
-                                  color: 'var(--orange)', textDecoration: 'none',
-                                  border: '1px solid rgba(255,106,0,0.4)',
-                                  borderRadius: 4, padding: '4px 8px',
+                                  color: 'var(--add-accent)', textDecoration: 'none',
+                                  border: '1px solid rgba(20,18,15,0.18)', background: 'rgba(255,255,255,0.7)',
+                                  borderRadius: 22, minHeight: 44, padding: '0 14px', display: 'inline-flex', alignItems: 'center',
                                   whiteSpace: 'nowrap', flexShrink: 0,
                                 }}
                               >
@@ -1187,29 +1148,23 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                           );
                         })}
                       </div>
-
-                      {/* Actions */}
-                      <div style={{ padding: '10px 14px', display: 'flex', gap: 8 }}>
-                        <button
-                          onClick={() => setNearbyDismissed(true)}
-                          className="btn-primary"
-                          style={{ flex: 1, justifyContent: 'center', fontSize: 14, padding: '10px' }}
-                        >
-                          {text("È un altro spot, continua", "It is a different spot, continue")}
-                        </button>
-                      </div>
                     </div>
                   )}
 
-                  {/* Avanti button — shown when no nearby or dismissed */}
-                  {(nearbySpots.length === 0 || nearbyDismissed || placeSource === 'address') && !nearbyLoading && (
-                    <button onClick={() => setStep('dettagli')} disabled={placeSource === 'address'} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: placeSource === 'address' ? 0.4 : 1 }}>
-                      {placeSource === 'address' ? text("Prima sposta il pin", "Move the pin first") : text("Giusto, avanti →", "That's right, next →")}
-                    </button>
-                  )}
                 </div>
               )}
-              <button onClick={() => setStep('foto')} className="btn-secondary" style={{ width: '100%', justifyContent: 'center' }}>{text("← Indietro: foto", "← Back: photos")}</button>
+              <div className="cm-add-actions">
+                <button type="button" onClick={() => setStep('foto')} className="btn-secondary cm-add-back" aria-label={text("Indietro: foto", "Back: photos")}>{BACK}</button>
+                {hasCoords && !nearbyLoading && (nearbySpots.length > 0 && !nearbyDismissed && placeSource !== 'address' ? (
+                  <button type="button" onClick={() => { setNearbyDismissed(true); setStep('dettagli'); }} className="btn-primary">
+                    {text("È un altro spot, avanti", "It is a different spot, next")}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setStep('dettagli')} disabled={placeSource === 'address'} className="btn-primary">
+                    {placeSource === 'address' ? text("Prima sposta il pin", "Move the pin first") : text("Giusto, avanti", "That's right, next")}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -1218,36 +1173,24 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
             <div style={{ display: 'grid', gap: 20 }}>
               {/* Badge utente */}
               {user && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.2)', borderRadius: 6 }}>
-                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontSize: 14, color: '#000', flexShrink: 0 }}>
-                  {user.username[0].toUpperCase()}
-                </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--bone)' }}>@{user.username}</span>
-              </div>
+              <p className="cm-add-user">{text('Lo aggiungi come', 'Adding as')} <strong>@{user.username}</strong></p>
               )}
-              <p style={{ color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                {text("Scatta o scegli una foto dello spot. Se contiene la posizione, mettiamo noi il pin e tu lo confermi. La prima foto è la copertina.", "Take or choose a photo of the spot. If it contains a location, we place the pin and you confirm it. The first photo is the cover.")}
-                {photos.length === 0 && (
-                  <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)' }}>
-                    {text("* Almeno una foto è obbligatoria", "* At least one photo is required")}
-                  </span>
-                )}
-              </p>
+              {photos.length === 0 && <p className="cm-add-lead">
+                {text("Basta una foto dello spot. Se contiene la posizione, il pin lo mettiamo noi e tu lo confermi.", "One photo of the spot is enough. If it contains a location, we place the pin and you confirm it.")}
+              </p>}
               <PhotoUpload photos={photos} onChange={handlePhotosChange} />
               {uploadError && <div role="status"><ErrBox msg={uploadError} /><button type="button" className="btn-secondary" onClick={() => handlePhotosChange(photos)}>{text("Riprova caricamento foto", "Retry photo upload")}</button></div>}
               {preUploadedUrls.length > 0 && !uploading && (
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#00c851', textAlign: 'center' }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-ok)', textAlign: 'center' }}>
                   {text(`${preUploadedUrls.length} foto pronte`, `${preUploadedUrls.length} photos ready`)}
                 </div>
               )}
-              <button
-                onClick={() => setStep('posizione')}
-                disabled={photos.length === 0}
-                className="btn-primary"
-                style={{ width: '100%', justifyContent: 'center', opacity: photos.length === 0 ? 0.4 : 1 }}
-              >
-                {text("Avanti: posizione →", "Next: location →")}
-              </button>
+              {draft}
+              {photos.length > 0 && <div className="cm-add-actions">
+                <button type="button" onClick={() => setStep('posizione')} className="btn-primary">
+                  {text("Avanti: posizione", "Next: location")}
+                </button>
+              </div>}
             </div>
           )}
 
@@ -1261,48 +1204,28 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
               </div>
               <div>
                 <label style={lbl}>{text("Tipo *", "Type *")}</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                <div className="cm-add-chips">
                   {TIPI_SPOT_SELEZIONABILI.map(([t, info]) => (
-                    <button key={t} aria-pressed={type === t} onClick={() => setType(t)} style={{
-                      minHeight: 44, padding: '6px 12px',
-                      border: `1px solid ${type === t ? info.color : 'var(--gray-600)'}`,
-                      borderRadius: 2,
-                      background: type === t ? info.color : 'transparent',
-                      color: type === t ? 'var(--black)' : 'var(--bone)',
-                      fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
-                    }}>
-                      {info.label}
-                    </button>
+                    <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)}><MapIcon name={t} size={18} />{info.label}</button>
                   ))}
                 </div>
               </div>
               <div>
                 <label style={lbl}>{text("Cosa c'è (opzionale)", "Obstacles (optional)")}</label>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-500)', marginTop: 2 }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', marginBottom: 10 }}>
                   {text("Scegline quanti vuoi. Serve a chi cerca un rail o un bank.", "Select all that apply. This helps riders looking for a rail or a bank.")}
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                  {(Object.entries(OSTACOLI) as [Ostacolo, typeof OSTACOLI[Ostacolo]][]).map(([o, info]) => {
-                    const scelto = ostacoli.includes(o);
-                    return (
-                      <button
-                        key={o} aria-pressed={ostacoli.includes(o)}
-                        onClick={() => setOstacoli(prev =>
-                          prev.includes(o) ? prev.filter(x => x !== o) : prev.length >= 8 ? prev : [...prev, o]
-                        )}
-                        style={{
-                          padding: '6px 11px',
-                          border: `1px solid ${scelto ? 'var(--orange)' : 'var(--gray-600)'}`,
-                          borderRadius: 2,
-                          background: scelto ? 'var(--orange)' : 'transparent',
-                          color: scelto ? 'var(--black)' : 'var(--bone)',
-                          fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
-                        }}
-                      >
-                        {text(info.label, o === 'stairs' ? 'Stairs' : o === 'curb' ? 'Curb' : info.label)}
-                      </button>
-                    );
-                  })}
+                <div className="cm-add-chips">
+                  {(Object.entries(OSTACOLI) as [Ostacolo, typeof OSTACOLI[Ostacolo]][]).map(([o, info]) => (
+                    <button
+                      key={o} type="button" aria-pressed={ostacoli.includes(o)}
+                      onClick={() => setOstacoli(prev =>
+                        prev.includes(o) ? prev.filter(x => x !== o) : prev.length >= 8 ? prev : [...prev, o]
+                      )}
+                    >
+                      {text(info.label, o === 'stairs' ? 'Stairs' : o === 'curb' ? 'Curb' : info.label)}
+                    </button>
+                  ))}
                 </div>
               </div>
               <div>
@@ -1320,24 +1243,10 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
 
               <div>
                 <label style={lbl}>{text("Livello difficoltà (opzionale)", "Difficulty (optional)")}</label>
-                <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <div className="cm-add-chips cm-add-chips-fill">
                   {DIFFICOLTA.map(d => (
-                    <button
-                      key={d.value} aria-pressed={difficulty === d.value}
-                      type="button"
-                      onClick={() => setDifficulty(difficulty === d.value ? '' : d.value)}
-                      style={{
-                        flex: 1, padding: '8px 4px',
-                        border: `1px solid ${difficulty === d.value ? 'var(--orange)' : 'var(--gray-600)'}`,
-                        borderRadius: 2,
-                        background: difficulty === d.value ? 'rgba(255,106,0,0.15)' : 'transparent',
-                        color: difficulty === d.value ? 'var(--orange)' : 'var(--bone)',
-                        fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer',
-                        
-                      }}
-                    >
-                      {d.label}
-                    </button>
+                    <button key={d.value} type="button" aria-pressed={difficulty === d.value}
+                      onClick={() => setDifficulty(difficulty === d.value ? '' : d.value)}>{d.label}</button>
                   ))}
                 </div>
               </div>
@@ -1351,20 +1260,15 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
                 </div>
               )}
 
-              <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--gray-700)', borderRadius: 6 }}>
-                <p style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.6, margin: 0 }}>
+              <div>
+                <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.5, margin: 0 }}>
                   {text("Inviando, il tuo @username, le foto e le coordinate GPS saranno visibili sulla mappa dopo approvazione. La tua email resta privata. Le foto non devono contenere volti o targhe.", "After approval, your @username, photos and GPS coordinates will appear on the map. Your email stays private. Photos must not contain faces or licence plates.")}
                 </p>
               </div>
 
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => { setStep('posizione'); setError(null); }} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>{text("← Indietro", "← Back")}</button>
-                <button
-                  onClick={handleSubmit}
-                  disabled={!name.trim() || !type || submitting}
-                  className="btn-primary"
-                  style={{ flex: 2, justifyContent: 'center', opacity: (!name.trim() || !type || submitting) ? 0.5 : 1 }}
-                >
+              <div className="cm-add-actions">
+                <button type="button" onClick={() => { setStep('posizione'); setError(null); }} className="btn-secondary cm-add-back" aria-label={text("Indietro: posizione", "Back: location")}>{BACK}</button>
+                <button type="button" onClick={handleSubmit} disabled={!name.trim() || !type || submitting} className="btn-primary">
                   {submitting ? text("Invio...", "Sending...") : text("Invia spot", "Submit spot")}
                 </button>
               </div>
@@ -1376,10 +1280,10 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
             <div style={{ textAlign: 'center', padding: '20px 0 30px' }}>
               <h3 style={{ font: 'var(--type-sheet)', color: 'var(--bone)', marginBottom: 10 }}>{text("Spot inviato", "Spot submitted")}</h3>
               <p style={{ color: 'var(--bone)', lineHeight: 1.6, marginBottom: 12 }}>
-                {text("Grazie", "Thanks")} <strong style={{ color: 'var(--orange)' }}>@{user?.username}</strong>!
+                {text("Grazie", "Thanks")} <strong style={{ color: 'var(--add-accent)' }}>@{user?.username}</strong>!
               </p>
-              <div style={{ background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.25)', borderRadius: 8, padding: '14px 16px', marginBottom: 24, textAlign: 'left' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--orange)', marginBottom: 6 }}>{text("In revisione", "Awaiting review")}</div>
+              <div style={{ background: 'rgba(255,106,0,0.08)', border: '1px solid rgba(255,106,0,0.25)', borderRadius: 16, padding: '14px 16px', marginBottom: 24, textAlign: 'left' }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-accent)', marginBottom: 6 }}>{text("In revisione", "Awaiting review")}</div>
                 <p style={{ color: 'var(--bone)', fontSize: 14, lineHeight: 1.5, margin: 0 }}>
                   {text("Lo spot apparirà sulla mappa entro 24-48 ore, dopo la mia revisione manuale.", "The spot will appear on the map within 24–48 hours, after my manual review.")}
                 </p>
@@ -1400,12 +1304,12 @@ export default function AddSpotModal({ open, onClose, initialLat, initialLon }: 
 const backLink: React.CSSProperties = {
   background: 'none', border: 'none', color: 'var(--gray-400)',
   fontFamily: 'var(--font-mono)', fontSize: 14, cursor: 'pointer',
-  padding: '4px 0', textAlign: 'left' as const,
+  minHeight: 44, padding: 0, textAlign: 'left' as const,
 };
 
 function ErrBox({ msg }: { msg: string }) {
   return (
-    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: '#ff4444', background: 'rgba(255,50,50,0.08)', border: '1px solid rgba(255,50,50,0.2)', borderRadius: 4, padding: '10px 12px' }}>
+    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--add-bad)', background: 'rgba(255,50,50,0.08)', border: '1px solid rgba(255,50,50,0.2)', borderRadius: 14, padding: '10px 14px' }}>
       {msg}
     </div>
   );

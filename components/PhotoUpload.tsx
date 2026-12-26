@@ -103,7 +103,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           {photos.map((file, idx) => (
             <div key={idx} style={{
-              position: 'relative', width: 80, height: 80, borderRadius: 4, overflow: 'hidden',
+              position: 'relative', width: 96, height: 96, borderRadius: 14, overflow: 'hidden',
               border: idx === 0 ? '2px solid var(--orange)' : '1px solid var(--gray-600)',
             }}>
               <img src={getObjectUrl(file)} alt={text(`Foto ${idx + 1}`, `Photo ${idx + 1}`)}
@@ -113,13 +113,13 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
                   position: 'absolute', bottom: 0, left: 0, right: 0,
                   background: 'rgba(255,106,0,0.85)', fontFamily: 'var(--font-mono)',
                   fontSize: 12, textAlign: 'center', color: '#000', padding: '2px 0',
-                }}>Copertina</div>
+                }}>{text('Copertina', 'Cover')}</div>
               )}
-              <button onClick={() => removePhoto(idx)} style={{
-                position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.7)',
-                border: 'none', color: '#fff', width: 20, height: 20, borderRadius: '50%',
-                cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }} aria-label={text(`Rimuovi foto ${idx + 1}`, `Remove photo ${idx + 1}`)}><MapIcon name="close" size={20} /></button>
+              <button type="button" onClick={() => removePhoto(idx)} style={{
+                position: 'absolute', top: 0, right: 0, width: 44, height: 44, padding: 6,
+                background: 'none', border: 'none', cursor: 'pointer',
+                display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end',
+              }} aria-label={text(`Rimuovi foto ${idx + 1}`, `Remove photo ${idx + 1}`)}><span style={{ display: 'grid', placeItems: 'center', width: 26, height: 26, borderRadius: '50%', background: 'rgba(0,0,0,0.7)', color: '#fff' }}><MapIcon name="close" size={16} /></span></button>
             </div>
           ))}
         </div>
@@ -135,6 +135,8 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
              screenshot di Google Maps arrivati dalla galleria. */
           <div style={{ display: 'grid', gap: 10 }}>
             <button
+              type="button"
+              className="cm-photo-shoot" data-again={photos.length > 0}
               onClick={() => cameraRef.current?.click()}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -150,7 +152,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
             >
               <span style={{ display: 'flex', color: '#000' }}><MapIcon name="photo" size={24} /></span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, color: '#000' }}>
-                {text("Scatta la foto", "Take a photo")}
+                {photos.length > 0 ? text("Scatta un'altra foto", "Take another photo") : text("Scatta la foto", "Take a photo")}
               </span>
             </button>
 
@@ -166,6 +168,7 @@ export default function PhotoUpload({ photos, onChange, maxPhotos = APP_CONFIG.m
         ) : (
           /* ── DESKTOP: drag & drop zone ── */
           <div
+            className="cm-photo-drop"
             onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}
             onClick={() => galleryRef.current?.click()}
             style={{
