@@ -84,6 +84,8 @@ function NewsRow({ item }: { item: NewsItem }) {
   const date = item.published_at
     ? new Date(item.published_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' })
     : '';
+  // Le newsletter le pubblica ChrispyBot: la firma si mostra solo per i rider veri.
+  const author = item.submitted_by_username !== 'ChrispyBot' && item.submitted_by_username;
   const tags = item.tags?.split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 2).map(tag => `#${tag}`) ?? [];
 
   return (
@@ -93,7 +95,7 @@ function NewsRow({ item }: { item: NewsItem }) {
       </span>
       <span className={styles.rowBody}>
         <span className={styles.rowTitle}>{item.title}</span>
-        <span className={styles.rowMeta}>{[item.submitted_by_username && `@${item.submitted_by_username}`, date, ...tags].filter(Boolean).join(' · ')}</span>
+        <span className={styles.rowMeta}>{[author && `@${author}`, date, ...tags].filter(Boolean).join(' · ')}</span>
       </span>
     </Link>
   );
