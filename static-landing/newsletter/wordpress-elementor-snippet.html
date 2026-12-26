@@ -203,7 +203,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
         if (d && d.ok) { sent = true; btn.textContent = 'Controlla la mail'; btn.className = 'cb-done'; input.disabled = true;
-          window.location.href = 'https://chrispybmx.com/newsletter-grazie/'; }
+          setMsg('Ti ho mandato una mail: premi il bottone dentro e sei iscritto. Se non la vedi, guarda nello spam.', 'cb-ok'); }
         else { btn.disabled = false; consent.disabled = false; btn.textContent = 'Iscriviti'; setMsg((d && d.error) || 'Qualcosa non ha funzionato. Riprova.', 'cb-err'); }
       })
       .catch(function () { btn.disabled = false; consent.disabled = false; btn.textContent = 'Iscriviti'; setMsg('Errore di rete. Riprova.', 'cb-err'); });
