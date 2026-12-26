@@ -1,4 +1,5 @@
 'use client';
+import { APP_CONFIG } from '@/lib/constants';
 
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -48,7 +49,7 @@ const icsText = (value: string) => value.replace(/\\/g, '\\\\').replace(/([,;])/
 /** Scarica l'evento come file .ics (Apple e Google Calendar). */
 function downloadICS(e: CalendarEvent) {
   const { start, end } = icsRange(e);
-  const url = 'https://maps.chrispybmx.com/events';
+  const url = `${APP_CONFIG.url}/events`;
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

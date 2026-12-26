@@ -6,6 +6,34 @@ export const PRIVATE_ROBOTS: Metadata['robots'] = {
   index: false, follow: false, googleBot: { index: false, follow: false },
 };
 
+const MAX_TITLE = 60;
+const MAX_DESCRIPTION = 160;
+
+/** Oltre i 60 caratteri Google taglia: meglio perdere la firma che il luogo. */
+export function pageTitle(title: string): Metadata['title'] {
+  return `${title} | ${APP_CONFIG.siteName}`.length > MAX_TITLE ? { absolute: title } : title;
+}
+
+/** Descrizione del rider se basta da sola, altrimenti completata con quella
+ *  generica: "Spot a Silandro" ripetuto su tre schede non distingue niente. */
+export function pageDescription(own: string | null | undefined, fallback: string): string {
+  const text = (own ?? '').replace(/\s+/g, ' ').trim();
+  const full = !text ? fallback : text.length >= 70 ? text : `${/[.!?]$/.test(text) ? text : `${text}.`} ${fallback}`;
+  if (full.length <= MAX_DESCRIPTION) return full;
+  return `${full.slice(0, MAX_DESCRIPTION - 1).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '')}…`;
+}
+
+/** "a Milano", "ad Aosta". */
+export function inCity(city: string): string {
+  return `${/^[aàáâä]/i.test(city) ? 'ad' : 'a'} ${city}`;
+}
+
+/** "Skatepark" solo dove un park c'e' davvero. */
+export function cityHeading(city: string, spots: Pick<Spot, 'type'>[]): string {
+  const hasPark = spots.some(spot => spot.type === 'park' || spot.type === 'bowl');
+  return `${hasPark ? 'Skatepark e spot BMX' : 'Spot BMX e skate'} ${inCity(city)}`;
+}
+
 /** Omit unknown dates; never claim an update happened at crawl time. */
 export function seoDate(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
@@ -45,8 +73,8 @@ export function spotStructuredData(spot: Spot) {
 export function cityCollectionData(city: string, url: string, spots: Pick<Spot, 'slug' | 'name'>[]) {
   return {
     '@context': 'https://schema.org', '@type': 'CollectionPage', '@id': `${url}#webpage`,
-    name: `Spot BMX e skate a ${city}`, url,
-    description: `${spots.length} spot a ${city} pubblicati dalla community.`,
+    name: `Spot BMX e skate ${inCity(city)}`, url,
+    description: `${spots.length} spot ${inCity(city)} ${spots.length === 1 ? 'pubblicato' : 'pubblicati'} dalla community.`,
     isPartOf: { '@id': `${APP_CONFIG.url}/#website` },
     mainEntity: {
       '@type': 'ItemList', numberOfItems: spots.length,

@@ -11,12 +11,12 @@ import { supabaseServer } from '@/lib/supabase';
 export const metadata: Metadata = {
   title: 'News BMX Italia: spot e community',
   description: 'Ultime notizie, aggiornamenti spot, nuovi skatepark e contenuti dalla community BMX italiana su RideLokals.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/news' },
+  alternates: { canonical: `${APP_CONFIG.url}/news` },
   keywords: ['news BMX Italia', 'aggiornamenti skatepark', 'community BMX', 'nuovi spot BMX'],
   openGraph: {
     title: 'News BMX | RideLokals',
     description: 'Ultime notizie dalla community BMX italiana.',
-    url: 'https://maps.chrispybmx.com/news',
+    url: `${APP_CONFIG.url}/news`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

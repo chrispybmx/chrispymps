@@ -3,16 +3,16 @@ import page from '@/components/SecondaryPage.module.css';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import { LINKS } from '@/lib/constants';
+import { LINKS, APP_CONFIG } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title:       'Supporta RideLokals',
   description: 'Vuoi supportare la mappa BMX italiana? Il modo migliore è aggiungere uno spot. Oppure dona via Revolut o Bitcoin.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/map/support' },
+  alternates: { canonical: `${APP_CONFIG.url}/map/support` },
   openGraph: {
     title: 'Supporta RideLokals',
     description: 'Vuoi supportare la mappa BMX italiana? Il modo migliore è aggiungere uno spot. Oppure dona via Revolut o Bitcoin.',
-    url: 'https://maps.chrispybmx.com/map/support',
+    url: `${APP_CONFIG.url}/map/support`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

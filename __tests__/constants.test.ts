@@ -1,3 +1,4 @@
+import site from '@/lib/site.json';
 import { describe, it, expect } from 'vitest';
 import {
   TIPI_SPOT,
@@ -53,7 +54,7 @@ describe('PALETTE', () => {
 
 describe('APP_CONFIG', () => {
   it('url è il dominio di produzione', () => {
-    expect(APP_CONFIG.url).toBe('https://maps.chrispybmx.com');
+    expect(APP_CONFIG.url).toBe(site.url);
   });
 
   it('mapCenter è Italia (circa)', () => {

@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, supabasePublic } from '@/lib/supabase';
 import { hasEmailProof } from '@/lib/email-verification';
@@ -16,7 +17,7 @@ async function handle(req:NextRequest,send:boolean) {
   if(!enabled)return reply({ok:false,error:'Verifica email in preparazione.'},503);
   const limit=await checkRateLimit(`verify-email:${user.id}`,1,60000);
   if(!limit.allowed)return reply({ok:false,error:'Attendi un minuto prima di richiedere un altro link.'},429);
-  const origin=new URL(process.env.NEXT_PUBLIC_SITE_URL||'https://maps.chrispybmx.com');
+  const origin=new URL(process.env.NEXT_PUBLIC_SITE_URL||APP_CONFIG.url);
   const redirect=new URL('/auth/callback?flow=email&next=%2Fmap',origin);
   // Use only the verified token's address. A request cannot send to another user
   // or create an account, nor set verification from the browser.

@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -20,11 +21,11 @@ export const metadata: Metadata = {
   title: 'Le regole della mappa',
   description:
     'Come funziona RideLokals: cosa entra in mappa, cosa no, e cosa succede quando uno spot viene rifiutato.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/regole' },
+  alternates: { canonical: `${APP_CONFIG.url}/regole` },
   openGraph: {
     title: 'Le regole della mappa',
     description: 'Cosa entra in mappa, cosa no, e perché.',
-    url: 'https://maps.chrispybmx.com/regole',
+    url: `${APP_CONFIG.url}/regole`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

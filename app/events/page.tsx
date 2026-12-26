@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import type { Metadata } from 'next';
 import EventsCalendar, { type CalendarEvent } from './EventsCalendar';
 import { ProponiEventoBtn } from '@/components/CommunityActions';
@@ -9,12 +10,12 @@ import { supabaseServer } from '@/lib/supabase';
 export const metadata: Metadata = {
   title: 'Eventi BMX Italia: gare, jam e contest',
   description: 'Gare, jam, contest e raduni BMX, skate e scooter in Italia. Calendario eventi della community su RideLokals.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/events' },
+  alternates: { canonical: `${APP_CONFIG.url}/events` },
   keywords: ['eventi BMX Italia', 'gare BMX', 'jam BMX', 'contest skate Italia', 'raduni scooter'],
   openGraph: {
     title: 'Eventi BMX | RideLokals',
     description: 'Calendario eventi BMX, skate e scooter in Italia.',
-    url: 'https://maps.chrispybmx.com/events',
+    url: `${APP_CONFIG.url}/events`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

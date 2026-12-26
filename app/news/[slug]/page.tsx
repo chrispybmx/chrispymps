@@ -4,6 +4,7 @@ import styles from '@/components/SecondaryPage.module.css';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { APP_CONFIG } from '@/lib/constants';
+import { pageDescription, pageTitle } from '@/lib/seo';
 import NewsComments from '@/components/NewsComments';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { supabaseServer } from '@/lib/supabase';
@@ -27,6 +28,7 @@ interface NewsArticle {
   tags?: string;
   published_at?: string;
   created_at: string;
+  updated_at?: string | null;
   news_photos?: NewsPhoto[];
   post_type?: string;
   request_city?: string;
@@ -39,7 +41,7 @@ const getArticle = cache(async (slug: string): Promise<NewsArticle | null> => {
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from('news')
-    .select('id, slug, title, excerpt, body, cover_url, tags, published_at, created_at, post_type, request_city, request_resolved, news_photos(id, url, position, caption)')
+    .select('id, slug, title, excerpt, body, cover_url, tags, published_at, created_at, updated_at, post_type, request_city, request_resolved, news_photos(id, url, position, caption)')
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle();
@@ -68,13 +70,13 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   const url         = `${APP_CONFIG.url}/news/${article.slug}`;
   const title       = article.title;
-  const description = article.excerpt ?? `Leggi "${article.title}" su RideLokals: news BMX, skate e scooter dall'Italia.`;
+  const description = pageDescription(article.excerpt, `Leggi "${article.title}" su RideLokals: news BMX, skate e scooter dall'Italia.`);
   const tags        = article.tags ? article.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
   const coverImg    = article.cover_url ?? '/opengraph-image';
   const publishedAt = article.published_at ?? article.created_at;
 
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: url },
     keywords: [
@@ -91,7 +93,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       siteName:      'RideLokals',
       locale:        'it_IT',
       publishedTime: publishedAt,
-      modifiedTime:  article.created_at,
+      modifiedTime:  article.updated_at ?? publishedAt,
       authors:       ['Chrispy BMX'],
       tags,
       images: [{
@@ -129,7 +131,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
     description:       article.excerpt ?? '',
     url:               `${APP_CONFIG.url}/news/${article.slug}`,
     datePublished:     article.published_at ?? article.created_at,
-    dateModified:      article.created_at,
+    dateModified:      article.updated_at ?? article.published_at ?? article.created_at,
     inLanguage:        'it-IT',
     image:             article.cover_url ? [article.cover_url] : [`${APP_CONFIG.url}/opengraph-image`],
     author: [{
@@ -144,7 +146,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
       url:     APP_CONFIG.url,
       logo: {
         '@type': 'ImageObject',
-        url:     `${APP_CONFIG.url}/opengraph-image`,
+        url:     `${APP_CONFIG.url}/icons/icon-512.png`,
       },
     },
     mainEntityOfPage: {

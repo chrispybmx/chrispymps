@@ -2,16 +2,16 @@ import SecondaryPage from '@/components/SecondaryPage';
 import page from '@/components/SecondaryPage.module.css';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LINKS } from '@/lib/constants';
+import { LINKS, APP_CONFIG } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title:       'Chi siamo',
   description: 'RideLokals è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/map/about' },
+  alternates: { canonical: `${APP_CONFIG.url}/map/about` },
   openGraph: {
     title: 'Chi siamo | RideLokals',
     description: 'RideLokals è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
-    url: 'https://maps.chrispybmx.com/map/about',
+    url: `${APP_CONFIG.url}/map/about`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

@@ -10,7 +10,7 @@ import { PUBLIC_SPOT_COLUMNS, toPublicSpot } from '@/lib/public-spot';
 import { youtubeEmbedUrl } from '@/lib/youtube';
 import { streetViewUrl } from '@/lib/street-view';
 import { TIPI_SPOT, CONDIZIONI, APP_CONFIG } from '@/lib/constants';
-import { spotStructuredData } from '@/lib/seo';
+import { inCity, pageDescription, pageTitle, spotStructuredData } from '@/lib/seo';
 import { safeJsonLd } from '@/lib/json-ld';
 import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
 import type { Spot, SpotCondition } from '@/lib/types';
@@ -114,15 +114,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const tipo  = TIPI_SPOT[spot.type];
   const cover = spot.spot_photos?.[0]?.url;
   const place = spot.city || spot.country || spot.country_code || '';
-  const location = place ? text(` a ${place}`, ` in ${place}`) : '';
+  const location = place ? text(` ${inCity(place)}`, ` in ${place}`) : '';
   const title = text(`${spot.name} · Spot ${tipo.label}${location}`, `${spot.name} · ${tipo.label} spot${location}`);
-  const desc = spot.description || text(
+  const desc = pageDescription(spot.description, text(
     `${spot.name}, spot ${tipo.label}${location}. Foto, segnalazioni dei rider e indicazioni su RideLokals.`,
     `${spot.name}, a ${tipo.label} spot${location}. Photos, rider reports and directions on RideLokals.`,
-  );
+  ));
   const url   = `${APP_CONFIG.url}/map/spot/${spot.slug}`;
   return {
-    title, description: desc,
+    title: pageTitle(title), description: desc,
     alternates: { canonical: url },
     keywords: [`BMX spot ${place}`.trim(), `${tipo.label} ${place}`.trim(), spot.name],
     openGraph: { title, description: desc, url, images: cover ? [{ url: cover, alt: spot.name }] : [{ url: '/opengraph-image', width: 1200, height: 630 }], type: 'article' },

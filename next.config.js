@@ -1,3 +1,5 @@
+const site = require('./lib/site.json');
+
 /** @type {import('next').NextConfig} */
 
 // Security headers STATICI — non includono CSP perché il CSP è generato
@@ -59,9 +61,19 @@ const nextConfig = {
     ];
   },
   async redirects() {
+    // Cambio dominio: gli indirizzi in previousUrls (lib/site.json) portano al
+    // nuovo, stesso percorso. Restano sul vecchio: API e moduli WordPress, foto
+    // delle email gia' inviate, link di conferma e login, service worker, file
+    // di verifica di Google e IndexNow.
+    const vecchi = site.previousUrls.map(url => ({
+      source: '/:path((?!api/|newsletter/|auth/|sw\\.js|register-sw\\.js|google[0-9a-f]+\\.html|[0-9a-f]{32}\\.txt).*)',
+      has: [{ type: 'host', value: new URL(url).host }],
+      destination: `${site.url}/:path`,
+      permanent: true,
+    }));
     // Redirect /map rimosso — il rewrite / → /map è sufficiente.
     // Mantenere entrambi creava una redirect chain inutile.
-    return [];
+    return vecchi;
   },
 };
 

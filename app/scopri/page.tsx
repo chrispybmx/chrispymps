@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getDiscoverPage } from '@/lib/discover-server';
@@ -8,11 +9,11 @@ import ScopriLoading from './loading';
 const baseMetadata: Metadata = {
   title: 'Scopri spot BMX, skate e scooter',
   description: 'Trova spot della community con fotografie, località e caratteristiche. Cerca un posto o un rider e salva gli spot per la prossima uscita.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/scopri' },
+  alternates: { canonical: `${APP_CONFIG.url}/scopri` },
   openGraph: {
     title: 'Scopri spot | RideLokals',
     description: 'Fotografie e informazioni condivise dai rider. Cerca spot per luogo, categoria e ostacoli.',
-    url: 'https://maps.chrispybmx.com/scopri', siteName: 'RideLokals', locale: 'it_IT', type: 'website',
+    url: `${APP_CONFIG.url}/scopri`, siteName: 'RideLokals', locale: 'it_IT', type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Scopri spot | RideLokals' },

@@ -3,12 +3,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TIPI_SPOT, CITTA_ITALIANE, APP_CONFIG } from '@/lib/constants';
 import { safeJsonLd } from '@/lib/json-ld';
+import { getApprovedCityNames } from '@/lib/spot-cities';
+import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
 
 const url = `${APP_CONFIG.url}/skate-maps`;
 
 export const metadata: Metadata = {
-  title: 'Skate Maps Italia: skatepark, bowl e street spot',
-  description: 'La mappa italiana di skatepark, bowl, street spot, pumptrack e park scooter. Community-driven, aggiornata e gratuita. Trova lo spot perfetto vicino a te.',
+  title: { absolute: 'Skatepark in Italia: mappa di park, bowl e street spot' },
+  description: 'Skatepark, bowl, pumptrack e street spot città per città, con foto e posizione. Mappa gratuita, aggiornata dai rider. Trova dove girare vicino a te.',
   alternates: { canonical: url },
   keywords: [
     'skate maps Italia', 'skatepark Italia', 'mappa skatepark', 'bowl skate Italia',
@@ -57,9 +59,27 @@ const faqJsonLd = {
 
 const SPOT_TYPES = Object.entries(TIPI_SPOT).map(([key, info]) => ({ key, ...info }));
 
-const TOP_CITIES = CITTA_ITALIANE.slice(0, 16);
+/** Solo citta' con spot pubblicati: le altre pagine sono vuote e in noindex. */
+async function getCities() {
+  const cities = new Map<string, string>();
+  try {
+    for (const name of await getApprovedCityNames()) {
+      const slug = citySlug(name);
+      if (CITY_SLUG_RE.test(slug) && !['spot', 'about', 'support'].includes(slug) && !cities.has(slug)) {
+        cities.set(slug, CITTA_ITALIANE.find(city => city.value === slug)?.label ?? name);
+      }
+    }
+  } catch { return []; }
+  return [...cities].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'it'));
+}
 
-export default function SkateMapPage() {
+const EXPLORE = [
+  ['/scopri', 'Tutti gli spot'], ['/events', 'Eventi BMX'], ['/classifica', 'Classifica'],
+  ['/cerca-spot', 'Chiedi uno spot'], ['/news', 'News'], ['/newsletter', 'Newsletter'],
+] as const;
+
+export default async function SkateMapPage() {
+  const cities = await getCities();
   return (
     <div style={{ background: 'var(--black)', minHeight: '100dvh' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }} />
@@ -77,7 +97,7 @@ export default function SkateMapPage() {
 
         {/* Hero */}
         <h1 style={{ font: 'var(--type-page)', letterSpacing: '-.01em', color: 'var(--bone)', margin: '0 0 12px' }}>
-          Skate Maps Italia
+          Skatepark e street spot in Italia
         </h1>
         <p style={{ color: 'var(--gray-400)', fontSize: 16, lineHeight: 1.7, margin: '0 0 32px', maxWidth: 560 }}>
           La mappa community italiana di skatepark, bowl, street spot, pumptrack e park scooter.
@@ -116,12 +136,12 @@ export default function SkateMapPage() {
         </section>
 
         {/* Cities grid */}
-        <section style={{ marginBottom: 40 }}>
+        {cities.length > 0 && <section style={{ marginBottom: 40 }}>
           <h2 style={{ font: 'var(--type-section)', color: 'var(--bone)', margin: '0 0 16px' }}>
             Spot per città
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
-            {TOP_CITIES.map(c => (
+            {cities.map(c => (
               <Link key={c.value} href={`/map/${c.value}`} style={{
                 padding: '10px 12px',
                 background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 6,
@@ -132,7 +152,13 @@ export default function SkateMapPage() {
               </Link>
             ))}
           </div>
-        </section>
+        </section>}
+
+        <nav aria-label="Esplora" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', marginBottom: 40 }}>
+          {EXPLORE.map(([href, label]) => (
+            <Link key={href} href={href} style={{ color: 'var(--orange)', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{label}</Link>
+          ))}
+        </nav>
 
         {/* FAQ */}
         <section style={{ marginBottom: 40 }}>

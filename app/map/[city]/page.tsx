@@ -7,7 +7,7 @@ import { CITTA_ITALIANE, APP_CONFIG } from '@/lib/constants';
 import type { Spot } from '@/lib/types';
 import CityMapList from './CityMapList';
 import page from '@/components/SecondaryPage.module.css';
-import { cityCollectionData } from '@/lib/seo';
+import { cityCollectionData, cityHeading, inCity, pageTitle } from '@/lib/seo';
 import { safeJsonLd } from '@/lib/json-ld';
 import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
 import { getApprovedCityNames } from '@/lib/spot-cities';
@@ -50,14 +50,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   const cityLabel = getCityLabel(params.city, spots[0]?.city);
   const hasSpots = spots.length > 0;
-  const title = hasSpots ? `Spot BMX e skate a ${cityLabel}` : `Segnala il primo spot a ${cityLabel}`;
+  const title = hasSpots ? cityHeading(cityLabel, spots) : `Segnala il primo spot ${inCity(cityLabel)}`;
   const description = hasSpots
-    ? `${spots.length} spot pubblicati a ${cityLabel}. Consulta foto, posizione e stato segnalato dalla community di BMX, skate e scooter.`
-    : `Nessuno spot pubblicato a ${cityLabel}. Conosci un posto dove girare? Segnala il primo spot alla community.`;
+    ? `${spots.length} spot ${inCity(cityLabel)} per BMX, skate e scooter. Guarda foto, posizione sulla mappa e stato segnalato dai rider della zona.`
+    : `Nessuno spot pubblicato ${inCity(cityLabel)}. Conosci un posto dove girare? Segnala il primo spot alla community.`;
   const url = `${APP_CONFIG.url}/map/${params.city}`;
 
   return {
-    title,
+    title: pageTitle(title),
     description,
     robots: { index: hasSpots, follow: true, googleBot: { index: hasSpots, follow: true } },
     alternates: { canonical: url },
@@ -132,7 +132,7 @@ export default async function CityPage(props: Props) {
   };
 
   const faqs = spots.length > 0 ? [
-    [`Dove sono gli spot a ${cityLabel}?`, `La mappa mostra ${spots.length} spot pubblicati dalla community a ${cityLabel}. Apri una scheda per consultare foto, coordinate e ultimo stato segnalato.`],
+    [`Dove sono gli spot ${inCity(cityLabel)}?`, `La mappa mostra ${spots.length} spot ${spots.length === 1 ? 'pubblicato' : 'pubblicati'} dalla community ${inCity(cityLabel)}. Apri una scheda per consultare foto, coordinate e ultimo stato segnalato.`],
     ['Come raggiungo uno spot?', 'Nella scheda dello spot trovi il collegamento alle indicazioni stradali. Controlla anche le note di accesso e la data dell’ultima conferma.'],
   ] : [];
   const faqJsonLd = {
@@ -159,7 +159,7 @@ export default async function CityPage(props: Props) {
         <Link href="/" className={page.back}>← Mappa</Link>
         <div className={page.heading} style={{ margin: '12px 0 0' }}>
           <div>
-            <h1>Spot BMX a {cityLabel}</h1>
+            <h1>{spots.length > 0 ? cityHeading(cityLabel, spots) : `Spot BMX ${inCity(cityLabel)}`}</h1>
             {spots.length > 0 && <p className={page.intro}>
               {spots.length} spot per BMX, skate e scooter, con foto, posizione e stato segnalati dalla community.
             </p>}
@@ -171,7 +171,7 @@ export default async function CityPage(props: Props) {
       {spots.length === 0 ? (
         <div className={page.empty} style={{ padding: '40px 20px' }}>
           <h2>Nessuno spot pubblicato</h2>
-          <p>Ne conosci uno a {cityLabel}? Aggiungilo: lo controlliamo prima di pubblicarlo.</p>
+          <p>Ne conosci uno {inCity(cityLabel)}? Aggiungilo: lo controlliamo prima di pubblicarlo.</p>
           <Link href="/?add=1" className="btn-primary" style={{ textDecoration: 'none' }}>Aggiungi uno spot</Link>
         </div>
       ) : <CityMapList spots={spots} />}
@@ -188,6 +188,12 @@ export default async function CityPage(props: Props) {
           ))}
         </dl>
       </section>}
+
+      <nav aria-label="Altri spot" style={{ display: 'flex', flexWrap: 'wrap', gap: 20, padding: '32px 20px 0' }}>
+        <Link href="/skate-maps" className={page.back}>Tutte le città</Link>
+        <Link href="/scopri" className={page.back}>Scopri gli spot</Link>
+        <Link href="/events" className={page.back}>Eventi BMX</Link>
+      </nav>
     </main>
   );
 }

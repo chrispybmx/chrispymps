@@ -1,3 +1,4 @@
+import site from '@/lib/site.json';
 import { describe, expect, it } from 'vitest';
 import { spotStructuredData, cityCollectionData, seoDate, PRIVATE_ROBOTS } from '@/lib/seo';
 import { safeJsonLd } from '@/lib/json-ld';
@@ -7,7 +8,7 @@ describe('public spot structured data', () => {
   it('connects a page, its real location and its public author', () => {
     const [page, place] = spotStructuredData(spot)['@graph'];
     expect(page.mainEntity).toEqual({ '@id': place['@id'] });
-    expect(page.author).toMatchObject({ name: '@rider', url: 'https://maps.chrispybmx.com/u/rider' });
+    expect(page.author).toMatchObject({ name: '@rider', url: `${site.url}/u/rider` });
     expect(page.dateModified).toBe('2026-02-03T00:00:00.000Z');
     expect(place.geo).toEqual({ '@type': 'GeoCoordinates', latitude: 46, longitude: 11 });
   });
@@ -25,9 +26,9 @@ describe('public spot structured data', () => {
     expect(safeJsonLd(spotStructuredData({ ...spot, name: '</script><script>alert(1)</script>' }))).not.toContain('<');
   });
   it('uses an ItemList for city results with actual spot destinations', () => {
-    const result = cityCollectionData('Egna', 'https://maps.chrispybmx.com/map/egna', [spot]);
+    const result = cityCollectionData('Egna', `${site.url}/map/egna`, [spot]);
     expect(result.mainEntity.numberOfItems).toBe(1);
-    expect(result.mainEntity.itemListElement[0]).toMatchObject({ position: 1, name: 'Rail', url: 'https://maps.chrispybmx.com/map/spot/rail-egna' });
+    expect(result.mainEntity.itemListElement[0]).toMatchObject({ position: 1, name: 'Rail', url: `${site.url}/map/spot/rail-egna` });
     expect(result).not.toHaveProperty('numberOfItems');
   });
   it.each([undefined, null, '', 'not-a-date'])('omits invalid lastmod %s', value => expect(seoDate(value)).toBeUndefined());

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase';
-import { tipoSpot } from '@/lib/constants';
+import { tipoSpot, APP_CONFIG } from '@/lib/constants';
 import { publicSpotPhotos } from '@/lib/public-spot-photos';
 import type { SpotType, SpotCondition } from '@/lib/types';
 import BottomNav from '@/components/BottomNav';
@@ -14,12 +14,12 @@ import { miniatura } from '@/lib/immagini';
 export const metadata: Metadata = {
   title: 'Classifica Spot BMX e Rider',
   description: 'I migliori spot BMX, skatepark e park scooter in Italia per qualità e documentazione. Top rider e spot più fotografati.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/classifica' },
+  alternates: { canonical: `${APP_CONFIG.url}/classifica` },
   keywords: ['classifica spot BMX', 'migliori skatepark Italia', 'top rider BMX', 'spot più fotografati'],
   openGraph: {
     title: 'Classifica | RideLokals',
     description: 'Top spot e rider BMX in Italia.',
-    url: 'https://maps.chrispybmx.com/classifica',
+    url: `${APP_CONFIG.url}/classifica`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

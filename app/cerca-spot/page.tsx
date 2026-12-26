@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase';
@@ -8,11 +9,11 @@ import { CercaSpotBtn } from '@/components/CommunityActions';
 export const metadata: Metadata = {
   title: 'Cerca Spot BMX, Skatepark e Street Spot',
   description: 'Chiedi alla community BMX italiana di aiutarti a trovare lo spot perfetto nella tua zona. Ledge, rail, park, bowl: qualcuno lo conosce.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/cerca-spot' },
+  alternates: { canonical: `${APP_CONFIG.url}/cerca-spot` },
   openGraph: {
     title: 'Cerca spot | RideLokals',
     description: 'La community ti aiuta a trovare spot BMX nella tua zona.',
-    url: 'https://maps.chrispybmx.com/cerca-spot',
+    url: `${APP_CONFIG.url}/cerca-spot`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',

@@ -1,6 +1,7 @@
 // Read-only checks against the production build, not a search ranking prediction.
+import { readFileSync } from 'node:fs';
 const base = process.argv[2] ?? 'http://127.0.0.1:3100';
-const site = 'https://maps.chrispybmx.com';
+const site = JSON.parse(readFileSync(new URL('../lib/site.json', import.meta.url), 'utf8')).url;
 let failures = 0;
 function check(condition, description) { console.log(`${condition ? 'PASS' : 'FAIL'} ${description}`); if (!condition) failures++; }
 async function read(path) { const response = await fetch(base + path, { signal: AbortSignal.timeout(25000) }); return { response, html: await response.text() }; }

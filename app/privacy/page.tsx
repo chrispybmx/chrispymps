@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AnalyticsPreferences from '@/components/AnalyticsPreferences';
@@ -5,13 +6,13 @@ import AnalyticsPreferences from '@/components/AnalyticsPreferences';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'Informativa sulla privacy ai sensi dell\'Art. 13 GDPR per RideLokals (maps.chrispybmx.com). Titolare: Christian Ceresato.',
-  alternates: { canonical: 'https://maps.chrispybmx.com/privacy' },
+    `Informativa sulla privacy ai sensi dell'Art. 13 GDPR per RideLokals (${APP_CONFIG.host}). Titolare: Christian Ceresato.`,
+  alternates: { canonical: `${APP_CONFIG.url}/privacy` },
   openGraph: {
     title: 'Privacy Policy | RideLokals',
     description:
       'Informativa sulla privacy ai sensi dell\'Art. 13 Regolamento UE 2016/679 (GDPR).',
-    url: 'https://maps.chrispybmx.com/privacy',
+    url: `${APP_CONFIG.url}/privacy`,
     siteName: 'RideLokals',
     locale: 'it_IT',
     type: 'website',
@@ -299,8 +300,8 @@ export default function PrivacyPage() {
           </p>
           <p style={styles.p}>
             Sito:{' '}
-            <a href="https://maps.chrispybmx.com" style={styles.link}>
-              maps.chrispybmx.com
+            <a href={APP_CONFIG.url} style={styles.link}>
+              {APP_CONFIG.host}
             </a>{' '}
             (di seguito &quot;RideLokals&quot; o &quot;il Servizio&quot;)
           </p>

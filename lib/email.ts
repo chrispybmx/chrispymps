@@ -132,7 +132,7 @@ export async function sendContributorConfirmation(
   <div class="sig">
     <p>Chrispy<br>
     <a href="https://www.instagram.com/chriceresato" style="color:#ff6a00;">@chriceresato</a> |
-    <a href="${APP_CONFIG.mapUrl}" style="color:#ff6a00;">maps.chrispybmx.com</a></p>
+    <a href="${APP_CONFIG.mapUrl}" style="color:#ff6a00;">${APP_CONFIG.host}</a></p>
   </div>
 </div></body></html>
     `.trim(),

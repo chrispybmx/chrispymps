@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import type { Metadata } from 'next';
 import { JAM_ROMA } from '@/lib/jamroma';
 import { safeJsonLd } from '@/lib/json-ld';
@@ -6,13 +7,13 @@ import JamRomaClient from './JamRomaClient';
 export const metadata: Metadata = {
   title: `${JAM_ROMA.title}: ${JAM_ROMA.subtitle}`,
   description: `${JAM_ROMA.title}: ${JAM_ROMA.subtitle}. ${JAM_ROMA.dateLabel}, ${JAM_ROMA.locationLabel}. Mappa live, spot e partecipanti.`,
-  alternates: { canonical: 'https://maps.chrispybmx.com/jamroma' },
+  alternates: { canonical: `${APP_CONFIG.url}/jamroma` },
   openGraph: {
     title: `${JAM_ROMA.title}: ${JAM_ROMA.subtitle}`,
     description: `${JAM_ROMA.dateLabel} · ${JAM_ROMA.locationLabel}`,
     images: [{ url: JAM_ROMA.posterUrl, width: 800, height: 1000 }],
     type: 'website',
-    url: 'https://maps.chrispybmx.com/jamroma',
+    url: `${APP_CONFIG.url}/jamroma`,
   },
   twitter: {
     card: 'summary_large_image',
@@ -37,14 +38,14 @@ const eventJsonLd = {
     address: { '@type': 'PostalAddress', addressLocality: 'Roma', addressCountry: 'IT' },
     geo: { '@type': 'GeoCoordinates', latitude: JAM_ROMA.center.lat, longitude: JAM_ROMA.center.lon },
   },
-  image: `https://maps.chrispybmx.com${JAM_ROMA.posterUrl}`,
+  image: `${APP_CONFIG.url}${JAM_ROMA.posterUrl}`,
   organizer: {
     '@type': 'Person',
     name: 'Chrispy BMX',
-    url: 'https://maps.chrispybmx.com',
+    url: APP_CONFIG.url,
   },
   sport: 'BMX Freestyle',
-  url: 'https://maps.chrispybmx.com/jamroma',
+  url: `${APP_CONFIG.url}/jamroma`,
   isAccessibleForFree: true,
 };
 

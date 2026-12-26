@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Resend } from 'resend';
@@ -30,13 +31,13 @@ const WELCOME_HTML = `<table width="100%" cellpadding="0" cellspacing="0" border
         <p style="margin:0 0 24px 0;color:#a3a3a3;font-size:14px;">Tre minuti di lettura. Niente spam, mai.</p>
       </td></tr>
       <tr><td style="padding:0 32px 24px;" align="center">
-        <a href="https://maps.chrispybmx.com" style="display:inline-block;background:#ff6a00;color:#000;font-family:ui-monospace,SF Mono,Menlo,monospace;font-size:14px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:8px;letter-spacing:0.04em;">🗺️ APRI LA MAPPA SPOT</a>
+        <a href="${APP_CONFIG.url}" style="display:inline-block;background:#ff6a00;color:#000;font-family:ui-monospace,SF Mono,Menlo,monospace;font-size:14px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:8px;letter-spacing:0.04em;">🗺️ APRI LA MAPPA SPOT</a>
       </td></tr>
       <tr><td style="padding:0 32px;"><div style="height:1px;background:#2a2a2a;"></div></td></tr>
       <tr><td style="padding:24px 32px 8px;color:#d4d4d4;font-size:15px;line-height:1.6;">
         <div style="font-family:ui-monospace,SF Mono,Menlo,monospace;font-size:11px;color:#ff6a00;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:12px;">DENTRO IL MONDO CHRISPY</div>
         <ul style="margin:0;padding:0 0 0 18px;color:#d4d4d4;">
-          <li style="margin-bottom:8px;"><strong>Mappa spot Italia</strong> — <a href="https://maps.chrispybmx.com" style="color:#ff6a00;text-decoration:underline;">maps.chrispybmx.com</a></li>
+          <li style="margin-bottom:8px;"><strong>Mappa spot Italia</strong> — <a href="${APP_CONFIG.url}" style="color:#ff6a00;text-decoration:underline;">${APP_CONFIG.host}</a></li>
           <li style="margin-bottom:8px;"><strong>Canale YouTube</strong> — <a href="https://youtube.com/@chrispy_bmx" style="color:#ff6a00;text-decoration:underline;">@chrispy_bmx</a></li>
           <li style="margin-bottom:8px;"><strong>Instagram</strong> — <a href="https://instagram.com/chriceresato" style="color:#ff6a00;text-decoration:underline;">@chriceresato</a></li>
         </ul>
@@ -48,7 +49,7 @@ const WELCOME_HTML = `<table width="100%" cellpadding="0" cellspacing="0" border
     </table>
     <table width="560" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;">
       <tr><td style="padding:0 32px;text-align:center;color:#737373;font-size:12px;line-height:1.6;">
-        Ricevi questa email perché ti sei iscritto su <a href="https://maps.chrispybmx.com" style="color:#a3a3a3;text-decoration:underline;">maps.chrispybmx.com</a>.
+        Ricevi questa email perché ti sei iscritto su <a href="${APP_CONFIG.url}" style="color:#a3a3a3;text-decoration:underline;">${APP_CONFIG.host}</a>.
       </td></tr>
     </table>
   </td></tr>

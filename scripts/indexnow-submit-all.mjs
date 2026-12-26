@@ -4,8 +4,9 @@
 // Search Console.
 //
 // Uso: node scripts/indexnow-submit-all.mjs [--apply]
+import { readFileSync } from 'node:fs';
 const KEY  = 'd2707434d81d4231f08b2a5813182e7a';
-const SITE = 'https://maps.chrispybmx.com';
+const SITE = JSON.parse(readFileSync(new URL('../lib/site.json', import.meta.url), 'utf8')).url;
 const APPLY = process.argv.includes('--apply');
 
 const res = await fetch(`${SITE}/sitemap.xml`);

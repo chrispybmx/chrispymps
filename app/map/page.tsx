@@ -63,6 +63,7 @@ export default async function MapPage(
           <h1>RideLokals</h1>
           <p>La mappa interattiva richiede JavaScript. Puoi consultare fotografie, località e schede degli spot nell’elenco.</p>
           <p><Link href="/scopri">Scopri spot BMX, skate e scooter</Link></p>
+          <p><Link href="/skate-maps">Skatepark e spot per città</Link></p>
           <p><Link href="/map/about">Il progetto e la community</Link></p>
         </aside>
       </noscript>

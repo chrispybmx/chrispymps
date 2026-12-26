@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { notifyModeration, readReason, REASON_REQUIRED } from '@/lib/moderation-notice';
 import { supabaseAdmin } from '@/lib/supabase';
@@ -17,7 +18,7 @@ function page(title: string, body: string, ok: boolean): NextResponse {
 <div style="background:#1a1a1a;border:1px solid ${ok ? '#00c851' : '#ff4444'};border-radius:6px;padding:32px;max-width:480px;text-align:center;">
 <h1 style="color:${ok ? '#00c851' : '#ff4444'};font-size:22px;margin:0 0 12px;">${title}</h1>
 <p style="color:#ccc;font-size:15px;line-height:1.6;margin:0 0 20px;">${body}</p>
-<a href="https://maps.chrispybmx.com/admin" style="color:#ff6a00;">→ Apri la dashboard admin</a>
+<a href="${APP_CONFIG.url}/admin" style="color:#ff6a00;">→ Apri la dashboard admin</a>
 </div></body></html>`,
     { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );

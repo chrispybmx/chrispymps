@@ -171,6 +171,7 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
           <div>{text('RideLokals, un progetto di Chrispy', 'RideLokals, a Chrispy project')}</div>
           <div>{text('Community BMX, skate e scooter', 'BMX, skate and scooter community')}</div>
           <div style={{ marginTop: 8, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <a href="/skate-maps" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Skatepark per città', 'Skateparks by city')}</a>
             <a href="/regole" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Regole', 'Community rules')}</a>
             <a href="/termini" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Termini d’uso', 'Terms of use')}</a>
             <a href="/privacy" style={{ color: 'var(--orange)', textDecoration: 'none' }}>Privacy Policy</a>
