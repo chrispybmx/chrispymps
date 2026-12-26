@@ -191,6 +191,7 @@ export default async function CityPage(props: Props) {
 
       <nav aria-label="Altri spot" style={{ display: 'flex', flexWrap: 'wrap', gap: 20, padding: '32px 20px 0' }}>
         <Link href="/skate-maps" className={page.back}>Tutte le città</Link>
+        <Link href="/spot/skatepark" className={page.back}>Skatepark e park BMX</Link>
         <Link href="/scopri" className={page.back}>Scopri gli spot</Link>
         <Link href="/events" className={page.back}>Eventi BMX</Link>
       </nav>

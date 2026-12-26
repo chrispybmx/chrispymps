@@ -8,6 +8,8 @@ Si può consultare la mappa senza un account. Le schede pubbliche mostrano i dat
 
 - [Mappa](https://lokalsmaps.com/): cerca una città o uno spot e consulta i marker.
 - [Scopri spot](https://lokalsmaps.com/scopri): elenco fotografico, ricerca per nome, città o rider, filtri per categoria e paese.
+- [Skatepark e park BMX](https://lokalsmaps.com/spot/skatepark), [pump track](https://lokalsmaps.com/spot/pumptrack), [dirt jump](https://lokalsmaps.com/spot/dirt-jump), [street spot](https://lokalsmaps.com/spot/street): elenchi per tipo, divisi per città.
+- [Spot per città](https://lokalsmaps.com/skate-maps)
 - [Sitemap](https://lokalsmaps.com/sitemap.xml): URL pubblici delle schede spot, delle città presenti e delle notizie pubblicate.
 
 ## Leggere una scheda

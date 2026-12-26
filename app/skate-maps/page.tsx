@@ -1,7 +1,8 @@
 import MapIcon from '@/components/MapIcon';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { TIPI_SPOT, CITTA_ITALIANE, APP_CONFIG } from '@/lib/constants';
+import { CITTA_ITALIANE, APP_CONFIG } from '@/lib/constants';
+import { SPOT_PAGES } from '@/lib/spot-pages';
 import { safeJsonLd } from '@/lib/json-ld';
 import { getApprovedCityNames } from '@/lib/spot-cities';
 import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
@@ -9,7 +10,7 @@ import { citySlug, CITY_SLUG_RE } from '@/lib/slugify';
 const url = `${APP_CONFIG.url}/skate-maps`;
 
 export const metadata: Metadata = {
-  title: { absolute: 'Skatepark in Italia: mappa di park, bowl e street spot' },
+  title: { absolute: 'Mappa skatepark e spot BMX in Italia, città per città' },
   description: 'Skatepark, bowl, pumptrack e street spot città per città, con foto e posizione. Mappa gratuita, aggiornata dai rider. Trova dove girare vicino a te.',
   alternates: { canonical: url },
   keywords: [
@@ -57,7 +58,7 @@ const faqJsonLd = {
   })),
 };
 
-const SPOT_TYPES = Object.entries(TIPI_SPOT).map(([key, info]) => ({ key, ...info }));
+const SPOT_TYPES = SPOT_PAGES.map(item => ({ key: item.types[0], ...item }));
 
 /** Solo citta' con spot pubblicati: le altre pagine sono vuote e in noindex. */
 async function getCities() {
@@ -97,7 +98,7 @@ export default async function SkateMapPage() {
 
         {/* Hero */}
         <h1 style={{ font: 'var(--type-page)', letterSpacing: '-.01em', color: 'var(--bone)', margin: '0 0 12px' }}>
-          Skatepark e street spot in Italia
+          Mappa di skatepark e spot in Italia
         </h1>
         <p style={{ color: 'var(--gray-400)', fontSize: 16, lineHeight: 1.7, margin: '0 0 32px', maxWidth: 560 }}>
           La mappa community italiana di skatepark, bowl, street spot, pumptrack e park scooter.
@@ -119,9 +120,9 @@ export default async function SkateMapPage() {
           <h2 style={{ font: 'var(--type-section)', color: 'var(--bone)', margin: '0 0 16px' }}>
             Tipi di spot
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
             {SPOT_TYPES.map(t => (
-              <Link key={t.key} href={`/scopri?type=${t.key}`} style={{
+              <Link key={t.key} href={`/spot/${t.slug}`} style={{
                 display: 'flex', alignItems: 'center', gap: 8,
                 padding: '12px 14px',
                 background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 8,

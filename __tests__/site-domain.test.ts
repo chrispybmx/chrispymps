@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { TIPI_SPOT } from '@/lib/constants';
+import { SPOT_PAGES, spotPageFor } from '@/lib/spot-pages';
 import site from '@/lib/site.json';
 import nextConfig from '@/next.config.js';
-import { cityHeading, inCity, pageDescription, pageTitle } from '@/lib/seo';
+import { cityHeading, inCity, pageDescription, pageTitle, spotTitle } from '@/lib/seo';
 
 describe('un solo dominio', () => {
   it('llms.txt usa il dominio di lib/site.json', () => {
@@ -39,5 +41,15 @@ describe('titoli e descrizioni per la ricerca', () => {
     expect(cityHeading('Roma', [{ type: 'street' }])).toBe('Spot BMX e skate a Roma');
     expect(cityHeading('Aosta', [{ type: 'park' }])).toBe('Skatepark e spot BMX ad Aosta');
     expect(inCity('Napoli')).toBe('a Napoli');
+  });
+  it('usa le parole cercate senza ripeterle', () => {
+    expect(spotTitle('Moruzzi skatepark', 'park', 'Pavia')).toBe('Moruzzi skatepark a Pavia');
+    expect(spotTitle('Gulliver', 'park', 'Aosta')).toBe('Gulliver · Skatepark ad Aosta');
+    expect(spotTitle('Scalinata', 'street', '')).toBe('Scalinata · Spot Street');
+  });
+  it('ogni tipo di spot sta in una sola pagina elenco', () => {
+    const types = SPOT_PAGES.flatMap(item => [...item.types]);
+    expect([...types].sort()).toEqual(Object.keys(TIPI_SPOT).sort());
+    expect(spotPageFor('bowl')?.slug).toBe('skatepark');
   });
 });

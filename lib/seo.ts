@@ -28,6 +28,18 @@ export function inCity(city: string): string {
   return `${/^[aàáâä]/i.test(city) ? 'ad' : 'a'} ${city}`;
 }
 
+const SEARCH_LABELS: Partial<Record<Spot['type'], string>> = {
+  park: 'Skatepark', bowl: 'Bowl', pumptrack: 'Pump track', trail: 'Dirt jump',
+};
+
+/** Titolo con le parole che si cercano: "Moruzzi skatepark a Pavia", non "Spot Park". */
+export function spotTitle(name: string, type: Spot['type'], place: string): string {
+  const where = place ? ` ${inCity(place)}` : '';
+  const label = SEARCH_LABELS[type] ?? `Spot ${TIPI_SPOT[type].label}`;
+  const plain = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '');
+  return plain(name).includes(plain(label)) ? `${name}${where}` : `${name} · ${label}${where}`;
+}
+
 /** "Skatepark" solo dove un park c'e' davvero. */
 export function cityHeading(city: string, spots: Pick<Spot, 'type'>[]): string {
   const hasPark = spots.some(spot => spot.type === 'park' || spot.type === 'bowl');
