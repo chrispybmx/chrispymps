@@ -31,10 +31,12 @@ Prevale sulle indicazioni precedenti, compreso il comando circolare qui sopra.
   (Condensed 700, 24 px: finestre, pannelli, nome del profilo), `--type-section`
   (Barlow 600, 20 px), `--type-item` (Barlow 600, 17 px). Titoli sempre bianchi.
   I nomi degli spot nelle liste restano in Condensed.
-- Barra in basso: 60 px, in vetro, staccata 12 px dai lati e 10 px dal fondo. Solo
-  icone da 26 px, senza scritte: il nome sta nell'etichetta accessibile. Vetro chiaro
+- Barra in basso: 286×54 px, in vetro, centrata a 10 px dal fondo. Cinque caselle
+  uguali da 52×44 px, con 4 px intorno e tra loro. Raggi concentrici: 22 dentro,
+  27 fuori (22 + 4 di spazio + 1 di bordo). Solo icone da 24 px, senza scritte: il
+  nome sta nell'etichetta accessibile. Vetro chiaro
   sulla mappa, scuro sulle altre pagine. La voce attiva ha icona piena su un fondo
-  appena segnato. Il tassello arancione 56×44 px è solo Aggiungi. Profilo è attivo
+  appena segnato. La casella arancione è solo Aggiungi. Profilo è attivo
   solo sul proprio profilo e nelle impostazioni.
 - Ogni mappa mostra il credito OpenStreetMap: indirizzo e testo in `lib/map-tiles.ts`.
 
@@ -54,7 +56,7 @@ Testata da 64 px con marchio e Aggiungi spot; la mappa occupa tutto il resto. Ri
 
 ## Mappa mobile
 
-Testata da 60 px col marchio grande (42 px). Ricerca, filtri e posizione galleggiano sulla mappa in vetro chiaro trasparente con testo nero; Filtri diventa arancione pieno quando attivo. Toccando la ricerca si scrive nello stesso punto e i risultati escono sotto, nello stesso vetro: mai una schermata nera sopra la mappa. Anche il pannello Filtri è in vetro: scorre solo la parte centrale, titolo e «Mostra N spot» restano fermi. Il vetro vive sulla mappa e nella barra in basso. Posizione è una sola icona da 44 px sulla stessa riga, a destra di Filtri, niente tasti + e − (due dita o due tocchi). La mappa arriva fino in fondo, sotto la barra in vetro: nessun pannello né elenco sotto (l'elenco esiste solo da computer). Lo spot scelto, dalla mappa o dalla ricerca, si apre in una scheda bassa. Caricamento, errore con Riprova, zona vuota e filtri senza risultati compaiono in una riga sotto la ricerca. I filtri di distanza restano nel pannello Filtri. «Vicino a me» centra la posizione senza applicare un raggio implicito. La navigazione inferiore conserva le destinazioni esistenti e mette al centro Aggiungi: tasto arancione rettangolare da 56×44 px col solo +, due voci uguali per lato, mai rotondo né sporgente. Il tocco apre subito il modulo spot, senza pannelli intermedi. L'avvio delle sessioni e la vista Live sono stati tolti dal sito. Altezza e posizione tengono conto delle aree sicure del telefono.
+Testata da 60 px col marchio grande (42 px). Ricerca, filtri e posizione galleggiano sulla mappa in vetro chiaro trasparente con testo nero; Filtri diventa arancione pieno quando attivo. Toccando la ricerca si scrive nello stesso punto e i risultati escono sotto, nello stesso vetro: mai una schermata nera sopra la mappa. Anche il pannello Filtri è in vetro: scorre solo la parte centrale, titolo e «Mostra N spot» restano fermi. Il vetro vive sulla mappa e nella barra in basso. Posizione è una sola icona da 44 px sulla stessa riga, a destra di Filtri, niente tasti + e − (due dita o due tocchi). La mappa arriva fino in fondo, sotto la barra in vetro: nessun pannello né elenco sotto (l'elenco esiste solo da computer). Lo spot scelto, dalla mappa o dalla ricerca, si apre in una scheda bassa. Caricamento, errore con Riprova, zona vuota e filtri senza risultati compaiono in una riga sotto la ricerca. I filtri di distanza restano nel pannello Filtri. «Vicino a me» centra la posizione senza applicare un raggio implicito. La navigazione inferiore conserva le destinazioni esistenti e mette al centro Aggiungi: casella arancione col solo +, grande come le altre, due voci per lato, mai sporgente. Il tocco apre subito il modulo spot, senza pannelli intermedi. L'avvio delle sessioni e la vista Live sono stati tolti dal sito. Altezza e posizione tengono conto delle aree sicure del telefono.
 
 ## Dettaglio spot
 

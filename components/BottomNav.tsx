@@ -20,7 +20,7 @@ interface BottomNavProps {
 function NavIcon({ name, active }: { name: 'map' | 'saved' | 'discover' | 'profile'; active: boolean }) {
   const cut = active ? 'var(--nav-cut)' : 'currentColor';
   return (
-    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       {name === 'map' && <><path d="M3 6.5v13l6-3 6 3 6-3v-13l-6 3-6-3-6 3Z" /><path d="M9 3.5v13M15 6.5v13" stroke={cut} /></>}
       {name === 'saved' && <path d="M20.5 4.9a5.3 5.3 0 0 0-7.5 0l-1 1-1-1a5.3 5.3 0 0 0-7.5 7.5L12 20.8l8.5-8.4a5.3 5.3 0 0 0 0-7.5Z" />}
       {name === 'discover' && <><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z" stroke={cut} fill={active ? cut : 'none'} /></>}
@@ -70,21 +70,26 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
   return (
     <>
       <style>{`
-        /* Vetro staccato dai bordi: chiaro sulla mappa, scuro sulle pagine nere. */
+        /* Vetro staccato dai bordi: chiaro sulla mappa, scuro sulle pagine nere.
+           Cinque caselle uguali da 52x44, 4px intorno e tra loro. Raggi concentrici:
+           casella 22 (mezza altezza) + 4 di spazio + 1 di bordo = 27 fuori. */
         .mobile-bnav {
           --nav-ink: var(--bone); --nav-rest: var(--gray-300); --nav-cut: #2b2825; --nav-on: rgba(255,255,255,.14);
           position: fixed;
-          left: 12px; right: 12px;
+          left: 50%;
+          transform: translateX(-50%);
           bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px));
-          height: 60px;
+          box-sizing: border-box;
+          height: 54px;
+          padding: 4px;
+          gap: 4px;
           border: 1px solid rgba(255,255,255,.16);
-          border-radius: 22px;
+          border-radius: 27px;
           background: rgba(38,35,32,.72);
           -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
           box-shadow: 0 4px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12);
           display: flex;
           align-items: center;
-          justify-content: space-around;
           z-index: 45;
         }
         .cm-map-app .mobile-bnav {
@@ -106,10 +111,10 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           align-items: center;
           justify-content: center;
           height: 100%;
-          min-width: 0;
+          width: 52px;
           text-decoration: none;
           color: var(--nav-rest);
-          flex: 1;
+          flex: none;
           padding: 0;
           transition: color .15s ease;
           -webkit-tap-highlight-color: transparent;
@@ -127,17 +132,16 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
           justify-content: center;
           width: 52px;
           height: 44px;
-          border-radius: 14px;
+          border-radius: 22px;
           transition: transform .12s cubic-bezier(.22, 1, .36, 1);
         }
-        /* Solo il +, a mezza altezza: due voci uguali per lato. */
-        .mbn-add .mbn-icon { width: 56px; height: 44px; border-radius: 12px; background: var(--orange); color: var(--black); }
+        .mbn-add .mbn-icon { background: var(--orange); color: var(--black); }
         .mbn-link:active .mbn-icon { transform: scale(.94); }
         @media (prefers-reduced-motion: reduce) {
           .mobile-bnav .mbn-link, .mbn-icon { transition: none; }
           .mbn-link:active .mbn-icon { transform: none; }
         }
-        .mobile-bnav .mbn-link:focus-visible { outline: 2px solid var(--nav-ink); outline-offset: -6px; border-radius: 16px; }
+        .mobile-bnav .mbn-link:focus-visible { outline: 2px solid var(--nav-ink); outline-offset: -3px; border-radius: 22px; }
       `}</style>
 
       <nav className="mobile-bnav" aria-label={text('Navigazione principale', 'Main navigation')}>
@@ -154,7 +158,7 @@ export default function BottomNav({ onAddSpot, onOpenAuth }: BottomNavProps) {
 
         {/* AGGIUNGI: tassello arancione al centro, il nome sta nell'etichetta accessibile */}
         <button type="button" className="mbn-link mbn-add" disabled={!interactive} onClick={handleAdd} aria-haspopup="dialog" aria-label={text('Aggiungi spot', 'Add spot')}>
-          <span className="mbn-icon"><MapIcon name="plus" size={26} /></span>
+          <span className="mbn-icon"><MapIcon name="plus" size={24} /></span>
         </button>
 
         {/* SCOPRI */}

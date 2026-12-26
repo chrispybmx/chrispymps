@@ -202,7 +202,7 @@ select.input-vhs {
 .cm-map-notice button:focus-visible { outline:2px solid var(--orange); outline-offset:-3px; }
 /* La scheda dello spot scelto prende il posto dell'avviso di un evento vicino. */
 .cm-map-app:has(.cm-map-card) .cm-event-banner { display:none; }
-.cm-map-card { position:fixed; left:12px; right:12px; bottom:calc(94px + env(safe-area-inset-bottom,0px)); z-index:16; display:flex; overflow:hidden; border:1px solid var(--gray-600); border-radius:8px; background:var(--black); color:var(--bone); animation:cm-card-in .2s cubic-bezier(.25,1,.5,1); }
+.cm-map-card { position:fixed; left:12px; right:12px; bottom:calc(88px + env(safe-area-inset-bottom,0px)); z-index:16; display:flex; overflow:hidden; border:1px solid var(--gray-600); border-radius:8px; background:var(--black); color:var(--bone); animation:cm-card-in .2s cubic-bezier(.25,1,.5,1); }
 @keyframes cm-card-in { from { opacity:0; transform:translateY(12px); } }
 @media(prefers-reduced-motion:reduce) { .cm-map-card { animation:none; } }
 .cm-map-card-link { display:flex; flex:1; min-width:0; min-height:132px; color:inherit; text-decoration:none; }
@@ -784,7 +784,7 @@ body:has([role=dialog][aria-modal=true]) .cm-cookie { display:none !important; }
   .cm-filter-trigger { grid-column:3; grid-row:2; margin-right:52px; padding:0 12px; border-width:1px; border-radius:22px; }
   /* Si ingrandisce con due dita o due tocchi. */
   .cm-map-app .leaflet-control-zoom { display:none; }
-  .cm-map-app .leaflet-bottom { bottom:calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 22px)); }
+  .cm-map-app .leaflet-bottom { bottom:calc(68px + max(0px, env(safe-area-inset-bottom, 0px) - 22px)); }
 }
 /* Computer: mappa piena sotto la testata; ricerca, categorie ed elenco ci galleggiano sopra. */
 :root { --list-w:min(380px,42vw); }

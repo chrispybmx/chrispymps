@@ -95,7 +95,7 @@ function bindPreview(marker: import('leaflet').Marker, spots: SpotMapPin[], titl
 /** Su telefono ricerca e filtri galleggiano sulla mappa: gli spot restano sotto. */
 const searchRow = () => 56;
 /** Su telefono la barra in vetro copre il fondo della mappa. */
-const navRow = () => window.innerWidth < 768 ? 72 : 0;
+const navRow = () => window.innerWidth < 768 ? 66 : 0;
 /* Da computer l'elenco galleggia sulla mappa: quanti px copre da sinistra. Zero se chiuso o su telefono. */
 const coveredLeft = () => {
   const panel = document.querySelector<HTMLElement>('.map-panel-wrap');
