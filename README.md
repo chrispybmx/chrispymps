@@ -4,7 +4,7 @@ type: note
 permalink: ai/antigravity/readme
 ---
 
-# RideLokals — Find Your Spot 🏴
+# Lokals Maps — Find Your Spot 🏴
 
 La mappa community per trovare, salvare e aggiornare spot BMX, skate e scooter.
 
@@ -13,7 +13,7 @@ La mappa community per trovare, salvare e aggiornare spot BMX, skate e scooter.
 
 ## Stato prodotto
 
-RideLokals non è più solo una mappa Day 1. Oggi include:
+Lokals Maps non è più solo una mappa Day 1. Oggi include:
 - mappa spot con filtri, ricerca, geolocalizzazione, radius search e preferiti
 - contributi community: nuovi spot, foto, commenti, like, rating e conferme stato
 - profili rider, XP, livelli e classifica

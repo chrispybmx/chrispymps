@@ -11,12 +11,12 @@ const baseMetadata: Metadata = {
   description: 'Trova spot della community con fotografie, località e caratteristiche. Cerca un posto o un rider e salva gli spot per la prossima uscita.',
   alternates: { canonical: `${APP_CONFIG.url}/scopri` },
   openGraph: {
-    title: 'Scopri spot | RideLokals',
+    title: 'Scopri spot | Lokals Maps',
     description: 'Fotografie e informazioni condivise dai rider. Cerca spot per luogo, categoria e ostacoli.',
-    url: `${APP_CONFIG.url}/scopri`, siteName: 'RideLokals', locale: 'it_IT', type: 'website',
+    url: `${APP_CONFIG.url}/scopri`, siteName: 'Lokals Maps', locale: 'it_IT', type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Scopri spot | RideLokals' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Scopri spot | Lokals Maps' },
 };
 
 export async function generateMetadata(

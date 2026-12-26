@@ -5,7 +5,7 @@ import { APP_CONFIG } from '@/lib/constants';
 import { safeJsonLd } from '@/lib/json-ld';
 
 export const metadata: Metadata = {
-  title:       'Spot BMX, skate e scooter: mappa della community',
+  title: { absolute: 'Lokals Maps: mappa spot BMX, skate e scooter' },
   description: 'Trova spot BMX, skatepark e street spot in Italia e in altri paesi. Foto e informazioni condivise dai rider. Cerca per città, tipo e distanza.',
   alternates: { canonical: APP_CONFIG.url },
   keywords: [
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title:       APP_CONFIG.shareTagline,
     description: 'La mappa community per trovare spot BMX, skatepark e park scooter. Foto e informazioni aggiornate dai rider.',
     url:         APP_CONFIG.url,
-    images:      [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'RideLokals — la mappa freestyle' }],
+    images:      [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Lokals Maps, la mappa freestyle' }],
   },
   twitter: {
     card:        'summary_large_image',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 const mapJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: 'RideLokals',
+  name: 'Lokals Maps',
   url: APP_CONFIG.url,
   description: 'Mappa interattiva di spot BMX, skate e scooter condivisi dai rider.',
   applicationCategory: 'SportsApplication',
@@ -60,7 +60,7 @@ export default async function MapPage(
       />
       <noscript>
         <aside style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'var(--black)', color: 'var(--bone)', padding: '40px 24px', overflowY: 'auto' }}>
-          <h1>RideLokals</h1>
+          <h1>Lokals Maps</h1>
           <p>La mappa interattiva richiede JavaScript. Puoi consultare fotografie, località e schede degli spot nell’elenco.</p>
           <p><Link href="/scopri">Scopri spot BMX, skate e scooter</Link></p>
           <p><Link href="/skate-maps">Skatepark e spot per città</Link></p>

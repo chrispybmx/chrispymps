@@ -53,7 +53,7 @@ invio() {
 
 FOTO_FINTA="https://aoiuzmidvbfukemkhajk.supabase.co/storage/v1/object/public/spot-photos/x.jpg"
 
-printf '\n%sVerifica RideLokals%s   %s\n' "$VERDE" "$FINE" "$BASE"
+printf '\n%sVerifica Lokals Maps%s   %s\n' "$VERDE" "$FINE" "$BASE"
 
 # ═══════════════════════════════════════════════════════════════
 titolo "1. Il sito risponde"

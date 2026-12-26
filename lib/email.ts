@@ -24,7 +24,7 @@ function resend(): Resend {
   return _resend;
 }
 
-const FROM_EMAIL = 'RideLokals <noreply@chrispybmx.com>';
+const FROM_EMAIL = 'Lokals Maps <noreply@chrispybmx.com>';
 
 // ===== EMAIL ALL'ADMIN: nuovo spot da moderare =====
 export async function sendAdminNotification(spot: Spot, contributor: Contributor): Promise<void> {

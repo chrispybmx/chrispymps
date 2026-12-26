@@ -4,7 +4,7 @@ type: note
 permalink: ai/antigravity/product
 ---
 
-# RideLokals Product Notes
+# Lokals Maps Product Notes
 
 ## Register
 
@@ -12,7 +12,7 @@ product
 
 ## Purpose
 
-RideLokals aiuta rider BMX, skate e scooter a trovare spot reali, capire se sono ancora buoni e contribuire posti nuovi alla scena. La mappa deve sembrare fatta da chi gira davvero, non da un catalogo turistico o da una directory SEO.
+Lokals Maps aiuta rider BMX, skate e scooter a trovare spot reali, capire se sono ancora buoni e contribuire posti nuovi alla scena. La mappa deve sembrare fatta da chi gira davvero, non da un catalogo turistico o da una directory SEO.
 
 ## Core User
 

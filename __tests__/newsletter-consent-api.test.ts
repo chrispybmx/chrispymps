@@ -11,14 +11,15 @@ import {GET as preferences,POST as choose} from '@/app/api/newsletter/preference
 import {POST as confirm} from '@/app/api/newsletter/confirm/route';
 import {POST as webhook} from '@/app/api/newsletter/mailerlite-webhook/route';
 import {POST as profile} from '@/app/api/rider/details/route';
-import {NEWSLETTER_CONSENT_VERSION} from '@/lib/newsletter-consent';
+import {NEWSLETTER_CONSENT_TEXTS,NEWSLETTER_CONSENT_VERSION} from '@/lib/newsletter-consent';
 const form={email:'rider@example.com',source:'newsletter',consent:true,over16:true,consentVersion:NEWSLETTER_CONSENT_VERSION};
 function req(body:unknown,extra:Record<string,string>={}){return new NextRequest('https://maps.chrispybmx.com/api/newsletter/subscribe',{method:'POST',headers:{origin:'https://maps.chrispybmx.com','content-type':'application/json',...extra},body:JSON.stringify(body)});}
 beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('NEWSLETTER_CONSENT_ENABLED','true');m.user.mockResolvedValue({data:{user:{id:'user',email:'owner@example.com',email_confirmed_at:'2026-01-01',user_metadata:{username:'rider'}}},error:null});m.request.mockResolvedValue(undefined);m.welcome.mockResolvedValue({ok:true});m.choose.mockResolvedValue(true);m.limit.mockResolvedValue({allowed:true});m.rpc.mockResolvedValue({error:null});const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null}),upsert:vi.fn().mockResolvedValue({error:null})};m.from.mockReturnValue(q);});
 afterEach(()=>vi.unstubAllEnvs());
 describe('public newsletter form',()=>{
- it('requests confirmation instead of enrolling immediately',async()=>{const r=await subscribe(req(form));expect(r.status).toBe(202);expect(m.request).toHaveBeenCalledWith('rider@example.com');expect(m.welcome).not.toHaveBeenCalled();expect(m.choose).not.toHaveBeenCalled();});
+ it('requests confirmation instead of enrolling immediately',async()=>{const r=await subscribe(req(form));expect(r.status).toBe(202);expect(m.request).toHaveBeenCalledWith('rider@example.com',NEWSLETTER_CONSENT_VERSION);expect(m.welcome).not.toHaveBeenCalled();expect(m.choose).not.toHaveBeenCalled();});
  it.each([{consent:false},{over16:false},{consentVersion:'old'},{consent:undefined},{alsoNewsletter:true}])('rejects missing or outdated proof %j',async changes=>{expect((await subscribe(req({...form,...changes}))).status).toBe(422);expect(m.request).not.toHaveBeenCalled();});
+ it('records the version actually shown by the WordPress form',async()=>{expect((await subscribe(req({...form,consentVersion:'2026-12-25-v2'}))).status).toBe(202);expect(m.request).toHaveBeenCalledWith('rider@example.com','2026-12-25-v2');expect(NEWSLETTER_CONSENT_TEXTS['2026-12-25-v2']).toContain('RideLokals');expect(NEWSLETTER_CONSENT_TEXTS[NEWSLETTER_CONSENT_VERSION]).toContain('Lokals Maps');});
  it('accepts the browser target Host when Next uses an internal URL',async()=>{expect((await subscribe(new NextRequest('http://localhost:3100/api/newsletter/subscribe',{method:'POST',headers:{origin:'http://127.0.0.1:3100',host:'127.0.0.1:3100'},body:JSON.stringify(form)}))).status).toBe(202);});
  it('blocks foreign origins before any processing',async()=>{expect((await subscribe(req(form,{origin:'https://evil.example'}))).status).toBe(403);expect(m.request).not.toHaveBeenCalled();});
  it('keeps landing-origin support without permitting arbitrary origins',async()=>{const r=await subscribe(req(form,{origin:'https://chrispybmx.com'}));expect(r.headers.get('access-control-allow-origin')).toBe('https://chrispybmx.com');});

@@ -117,8 +117,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const location = place ? text(` ${inCity(place)}`, ` in ${place}`) : '';
   const title = text(spotTitle(spot.name, spot.type, place), `${spot.name} · ${tipo.label} spot${location}`);
   const desc = pageDescription(spot.description, text(
-    `${spot.name}, spot ${tipo.label}${location}. Foto, segnalazioni dei rider e indicazioni su RideLokals.`,
-    `${spot.name}, a ${tipo.label} spot${location}. Photos, rider reports and directions on RideLokals.`,
+    `${spot.name}, spot ${tipo.label}${location}. Foto, segnalazioni dei rider e indicazioni su Lokals Maps.`,
+    `${spot.name}, a ${tipo.label} spot${location}. Photos, rider reports and directions on Lokals Maps.`,
   ));
   const url   = `${APP_CONFIG.url}/map/spot/${spot.slug}`;
   return {

@@ -98,7 +98,7 @@ export default function OnboardingHints({ totalSpots, nearbyCount, nearest, onGo
         }}
       />
 
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Benvenuto su RideLokals" style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Benvenuto su Lokals Maps" style={{
         position: 'fixed',
         bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))',
         left: '50%',

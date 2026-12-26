@@ -6,21 +6,21 @@ import AnalyticsPreferences from '@/components/AnalyticsPreferences';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    `Informativa sulla privacy ai sensi dell'Art. 13 GDPR per RideLokals (${APP_CONFIG.host}). Titolare: Christian Ceresato.`,
+    `Informativa sulla privacy ai sensi dell'Art. 13 GDPR per Lokals Maps (${APP_CONFIG.host}). Titolare: Christian Ceresato.`,
   alternates: { canonical: `${APP_CONFIG.url}/privacy` },
   openGraph: {
-    title: 'Privacy Policy | RideLokals',
+    title: 'Privacy Policy | Lokals Maps',
     description:
       'Informativa sulla privacy ai sensi dell\'Art. 13 Regolamento UE 2016/679 (GDPR).',
     url: `${APP_CONFIG.url}/privacy`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Privacy Policy | RideLokals',
+    title: 'Privacy Policy | Lokals Maps',
     description:
       'Informativa sulla privacy ai sensi dell\'Art. 13 Regolamento UE 2016/679 (GDPR).',
   },
@@ -303,7 +303,7 @@ export default function PrivacyPage() {
             <a href={APP_CONFIG.url} style={styles.link}>
               {APP_CONFIG.host}
             </a>{' '}
-            (di seguito &quot;RideLokals&quot; o &quot;il Servizio&quot;)
+            (di seguito &quot;Lokals Maps&quot; o &quot;il Servizio&quot;)
           </p>
         </section>
 
@@ -313,7 +313,7 @@ export default function PrivacyPage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>2. Dati raccolti e finalità</h2>
           <p style={styles.p}>
-            RideLokals raccoglie e tratta i seguenti dati personali per le
+            Lokals Maps raccoglie e tratta i seguenti dati personali per le
             finalità indicate, con le relative basi giuridiche e periodi di
             conservazione:
           </p>
@@ -567,7 +567,7 @@ export default function PrivacyPage() {
         <section id="cookie" style={styles.section}>
           <h2 style={styles.h2}>8. Cookie e tecnologie locali</h2>
           <p style={styles.p}>
-            RideLokals utilizza esclusivamente{' '}
+            Lokals Maps utilizza esclusivamente{' '}
             <strong>cookie tecnici e necessari</strong> per il funzionamento del
             servizio. Non vengono utilizzati cookie di profilazione, tracciamento
             o di terze parti a fini pubblicitari. Le statistiche delle visite
@@ -614,7 +614,7 @@ export default function PrivacyPage() {
 
           <h3 style={styles.h3}>Archiviazione sul dispositivo</h3>
           <p style={styles.p}>
-            RideLokals utilizza il localStorage del browser per salvare
+            Lokals Maps utilizza il localStorage del browser per salvare
             preferenze dell&apos;interfaccia e l’avvenuta chiusura dell’avviso cookie.
             I preferiti salvati senza account restano nel browser e possono essere
             sincronizzati con l’account quando accedi. Lo stato di esplorazione

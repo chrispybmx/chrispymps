@@ -17,15 +17,15 @@ export const metadata: Metadata = {
   alternates: { canonical: `${APP_CONFIG.url}/classifica` },
   keywords: ['classifica spot BMX', 'migliori skatepark Italia', 'top rider BMX', 'spot più fotografati'],
   openGraph: {
-    title: 'Classifica | RideLokals',
+    title: 'Classifica | Lokals Maps',
     description: 'Top spot e rider BMX in Italia.',
     url: `${APP_CONFIG.url}/classifica`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Classifica | RideLokals' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Classifica | Lokals Maps' },
 };
 
 export const revalidate = 600;

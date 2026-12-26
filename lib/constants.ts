@@ -427,12 +427,12 @@ export const LINKS = {
 
 // ===== CONFIG =====
 export const APP_CONFIG = {
-  siteName:    'RideLokals',
+  siteName:    'Lokals Maps',
   tagline:     'Mappa Spot BMX, Skate & Scooter',
   // Firma usata OVUNQUE si condivide: testo del messaggio (share nativo,
   // WhatsApp) e anteprima del link (OG/Twitter card). Serve a far riconoscere
   // il progetto quando il link gira nelle chat, dove il dominio da solo non dice nulla.
-  shareTagline: 'RideLokals, la mappa freestyle',
+  shareTagline: 'Lokals Maps, la mappa freestyle',
   description: 'La mappa community-driven per trovare spot BMX, skatepark, spot scooter e street spot. Nata in Italia, aperta al mondo, aggiornata dalla community.',
   url:         site.url, // si cambia SOLO in lib/site.json
   host:        new URL(site.url).host,

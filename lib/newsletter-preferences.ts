@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import { supabaseAdmin } from '@/lib/supabase';
 import { APP_CONFIG } from '@/lib/constants';
-import { NEWSLETTER_CONSENT_TEXT, NEWSLETTER_CONSENT_VERSION, NEWSLETTER_WITHDRAWAL_TEXT } from './newsletter-consent';
+import { NEWSLETTER_CONSENT_TEXT, NEWSLETTER_CONSENT_TEXTS, NEWSLETTER_CONSENT_VERSION, NEWSLETTER_WITHDRAWAL_TEXT, type NewsletterConsentVersion } from './newsletter-consent';
 import { newsletterMembership, setNewsletterMembership } from './mailerlite-preferences';
 import { newsletterConfirmationEmail } from './newsletter-confirmation-email';
 
@@ -54,12 +54,12 @@ export async function newsletterStatus(email: string) {
     pending: result.data?.sync_pending ?? false, suppressed: provider.suppressed };
 }
 
-export async function requestNewsletterConfirmation(email: string) {
+export async function requestNewsletterConfirmation(email: string, version: NewsletterConsentVersion = NEWSLETTER_CONSENT_VERSION) {
   email = normalizeNewsletterEmail(email);
   const token = randomBytes(32).toString('hex');
   const hash = confirmationHash(token);
   const sb = supabaseAdmin();
-  const { data, error } = await sb.rpc('cm_newsletter_request', { p_email: email, p_hash: hash, p_version: NEWSLETTER_CONSENT_VERSION, p_text: NEWSLETTER_CONSENT_TEXT });
+  const { data, error } = await sb.rpc('cm_newsletter_request', { p_email: email, p_hash: hash, p_version: version, p_text: NEWSLETTER_CONSENT_TEXTS[version] });
   if (error) throw new Error('Iscrizione non disponibile. Riprova.');
   if (!data) return; // Generic response, per-address cooldown without enumeration.
   const base = new URL(process.env.NEWSLETTER_SITE_URL || APP_CONFIG.url);
@@ -69,7 +69,7 @@ export async function requestNewsletterConfirmation(email: string) {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const message = newsletterConfirmationEmail(link, `${base.origin}/privacy#newsletter`);
     const result = await resend.emails.send({
-      from: 'RideLokals <noreply@chrispybmx.com>', to: email, ...message,
+      from: 'Lokals Maps <noreply@chrispybmx.com>', to: email, ...message,
     });
     if (result.error) throw new Error('email_failed');
   } catch {

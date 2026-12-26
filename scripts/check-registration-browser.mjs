@@ -28,7 +28,7 @@ try {
   });
   await page.goto(`${origin}/map`,{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'Profilo',exact:true}).click();
-  const dialog=page.getByRole('dialog',{name:'Accedi a RideLokals'});
+  const dialog=page.getByRole('dialog',{name:'Accedi a Lokals Maps'});
   await dialog.waitFor({timeout:60000});
   await dialog.getByRole('button',{name:'Registrati',exact:true}).click();
   await page.locator('#signup-username').fill('synthetic_rider');

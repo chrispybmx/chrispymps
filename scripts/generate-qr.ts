@@ -1,5 +1,5 @@
 /**
- * RideLokals — Genera QR sticker per spot fisici
+ * Lokals Maps — Genera QR sticker per spot fisici
  *
  * Uso: npx tsx scripts/generate-qr.ts [--city=verona] [--all]
  *
@@ -76,7 +76,7 @@ async function main() {
 
     stickersHtml.push(`
       <div class="sticker">
-        <div class="logo">RIDELOKALS</div>
+        <div class="logo">LOKALS MAPS</div>
         ${qrDataUrl
           ? `<img src="${qrDataUrl}" alt="QR ${spot.name}" width="150" height="150">`
           : `<div class="qr-placeholder">${url}</div>`
@@ -95,7 +95,7 @@ async function main() {
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<title>QR Stickers RideLokals</title>
+<title>QR Stickers Lokals Maps</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Courier New', monospace; background: #fff; }

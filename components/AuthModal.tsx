@@ -187,7 +187,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
       <div onClick={handleClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 99, }} />
 
       {/* Modal */}
-      <div ref={dialogRef} className="cm-auth-dialog" role="dialog" aria-modal="true" aria-label={text("Accedi a RideLokals", "Sign in to RideLokals")} style={{
+      <div ref={dialogRef} className="cm-auth-dialog" role="dialog" aria-modal="true" aria-label={text("Accedi a Lokals Maps", "Sign in to Lokals Maps")} style={{
         position: 'fixed', bottom: 0, left: 0, right: 0,
         background: 'var(--gray-800)', borderTop: '2px solid var(--orange)',
         borderRadius: '8px 8px 0 0', zIndex: 100,
@@ -200,7 +200,7 @@ export default function AuthModal({ open, onClose, defaultTab = 'accedi', onSucc
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px 14px', borderBottom: '1px solid var(--gray-700)' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
-            RideLokals
+            Lokals Maps
           </div>
           <button onClick={handleClose} aria-label={text("Chiudi accesso", "Close sign-in")} className="btn-ghost" style={{ fontSize: 20 }}><MapIcon name="close" size={20} /></button>
         </div>

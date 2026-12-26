@@ -2,7 +2,7 @@
   "name": "chrispymps",
   "version": "0.1.0",
   "private": true,
-  "description": "RideLokals, la mappa degli spot BMX, skate e scooter.",
+  "description": "Lokals Maps, la mappa degli spot BMX, skate e scooter.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

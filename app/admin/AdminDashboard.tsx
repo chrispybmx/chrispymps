@@ -486,7 +486,7 @@ export default function AdminDashboard({ initialSpots, photoChecks = {} }: Admin
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--orange)' }}>
-            RideLokals, admin
+            Lokals Maps, admin
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {/* Strumento contenuti: descrizioni + video sugli spot (peso SEO) */}

@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   const report = parsed.data;
 
   const path = reportedPath(report.url, req.nextUrl.host);
-  if (!path) return NextResponse.json({ ok: false, error: 'Il link deve essere di una pagina di RideLokals.' }, { status: 422 });
+  if (!path) return NextResponse.json({ ok: false, error: 'Il link deve essere di una pagina di Lokals Maps.' }, { status: 422 });
 
   const supabase = supabaseAdmin();
   let spotId: string | null = null;

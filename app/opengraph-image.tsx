@@ -1,5 +1,5 @@
 export const runtime     = 'edge';
-export const alt         = 'RideLokals: la mappa degli spot BMX, skate e scooter fatta da chi gira';
+export const alt         = 'Lokals Maps: la mappa degli spot BMX, skate e scooter fatta da chi gira';
 export const size        = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 

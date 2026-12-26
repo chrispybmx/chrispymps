@@ -16,7 +16,7 @@ export function newsletterConfirmationEmail(link: string, privacyUrl: string) {
   const href = escapeAttr(link);
   const privacy = escapeAttr(privacyUrl);
 
-  const subject = 'Un clic e sei dentro: newsletter RideLokals';
+  const subject = 'Un clic e sei dentro: newsletter Lokals Maps';
 
   const html = `<!DOCTYPE html>
 <html lang="it">
@@ -26,7 +26,7 @@ export function newsletterConfirmationEmail(link: string, privacyUrl: string) {
 <tr><td align="center" style="padding:32px 16px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#1a1a1a;border:1px solid #ff6a00;border-radius:4px;">
   <tr><td style="padding:32px 28px;font-family:'Courier New',monospace;color:#f3ead8;">
-    <p style="margin:0 0 8px;font-size:12px;letter-spacing:2px;color:#ff6a00;">RIDELOKALS · NEWSLETTER BMX</p>
+    <p style="margin:0 0 8px;font-size:12px;letter-spacing:2px;color:#ff6a00;">LOKALS MAPS · NEWSLETTER BMX</p>
     <h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#f3ead8;">Manca solo un clic.</h1>
     <p style="margin:0 0 24px;font-size:16px;line-height:1.6;">Ogni settimana cinque cose dal mondo BMX: spot nuovi, eventi, video da non perdere. Premi il bottone e sei iscritto.</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">

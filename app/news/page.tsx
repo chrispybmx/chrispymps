@@ -10,19 +10,19 @@ import { supabaseServer } from '@/lib/supabase';
 
 export const metadata: Metadata = {
   title: 'News BMX Italia: spot e community',
-  description: 'Ultime notizie, aggiornamenti spot, nuovi skatepark e contenuti dalla community BMX italiana su RideLokals.',
+  description: 'Ultime notizie, aggiornamenti spot, nuovi skatepark e contenuti dalla community BMX italiana su Lokals Maps.',
   alternates: { canonical: `${APP_CONFIG.url}/news` },
   keywords: ['news BMX Italia', 'aggiornamenti skatepark', 'community BMX', 'nuovi spot BMX'],
   openGraph: {
-    title: 'News BMX | RideLokals',
+    title: 'News BMX | Lokals Maps',
     description: 'Ultime notizie dalla community BMX italiana.',
     url: `${APP_CONFIG.url}/news`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'News BMX | RideLokals' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'News BMX | Lokals Maps' },
 };
 
 export const dynamic = 'force-dynamic';

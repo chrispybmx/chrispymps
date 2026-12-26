@@ -11,7 +11,7 @@ import styles from './termini.module.css';
 
 export const metadata: Metadata = {
   title: 'Termini d’uso',
-  description: 'Account, sicurezza negli spot, foto, moderazione e chiusura dell’account su RideLokals.',
+  description: 'Account, sicurezza negli spot, foto, moderazione e chiusura dell’account su Lokals Maps.',
   alternates: { canonical: `${APP_CONFIG.url}/termini` },
 };
 
@@ -21,9 +21,9 @@ function Section({ title, id, children }: { title: string; id?: string; children
 
 export default function TerminiPage() {
   return (
-    <SecondaryPage title="Termini d’uso" intro="Le condizioni per usare RideLokals. Creando un account le accetti. Ultimo aggiornamento: 25 dicembre 2026.">
+    <SecondaryPage title="Termini d’uso" intro="Le condizioni per usare Lokals Maps. Creando un account le accetti. Ultimo aggiornamento: 25 dicembre 2026.">
       <Section title="1. Chi gestisce il sito">
-        <p>RideLokals è un progetto di Christian Ceresato. Per qualsiasi cosa scrivi a <a href={LINKS.mailContact}>{APP_CONFIG.adminEmail}</a>, in italiano o in inglese. È anche il punto di contatto per le autorità.</p>
+        <p>Lokals Maps è un progetto di Christian Ceresato. Per qualsiasi cosa scrivi a <a href={LINKS.mailContact}>{APP_CONFIG.adminEmail}</a>, in italiano o in inglese. È anche il punto di contatto per le autorità.</p>
         <p>Il sito è gratuito. Può cambiare, fermarsi per un po’ o chiudere. Se chiude, lo scrivo qui con anticipo quando è possibile.</p>
       </Section>
 
@@ -39,7 +39,7 @@ export default function TerminiPage() {
       </Section>
 
       <Section title="4. Quello che pubblichi" id="contenuti">
-        <p>Foto e testi restano tuoi. Mi dai il permesso gratuito e non esclusivo di salvarli, ridimensionarli e mostrarli su RideLokals e nelle anteprime dei suoi link. Per qualsiasi altro uso ti chiedo prima.</p>
+        <p>Foto e testi restano tuoi. Mi dai il permesso gratuito e non esclusivo di salvarli, ridimensionarli e mostrarli su Lokals Maps e nelle anteprime dei suoi link. Per qualsiasi altro uso ti chiedo prima.</p>
         <p>Il permesso finisce quando il contenuto viene tolto. Se cancelli l’account, gli spot approvati e le loro foto restano sulla mappa in forma anonima. Se vuoi togliere anche quelli, scrivimi.</p>
         <p>Pubblica solo cose tue o che hai il permesso di usare. Sono vietati:</p>
         <ul>

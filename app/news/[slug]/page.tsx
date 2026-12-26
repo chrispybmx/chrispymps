@@ -70,7 +70,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   const url         = `${APP_CONFIG.url}/news/${article.slug}`;
   const title       = article.title;
-  const description = pageDescription(article.excerpt, `Leggi "${article.title}" su RideLokals: news BMX, skate e scooter dall'Italia.`);
+  const description = pageDescription(article.excerpt, `Leggi "${article.title}" su Lokals Maps: news BMX, skate e scooter dall'Italia.`);
   const tags        = article.tags ? article.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
   const coverImg    = article.cover_url ?? '/opengraph-image';
   const publishedAt = article.published_at ?? article.created_at;
@@ -90,7 +90,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       url,
       title,
       description,
-      siteName:      'RideLokals',
+      siteName:      'Lokals Maps',
       locale:        'it_IT',
       publishedTime: publishedAt,
       modifiedTime:  article.updated_at ?? publishedAt,
@@ -142,7 +142,7 @@ export default async function ArticlePage(props: { params: Promise<{ slug: strin
     }],
     publisher: {
       '@type': 'Organization',
-      name:    'RideLokals',
+      name:    'Lokals Maps',
       url:     APP_CONFIG.url,
       logo: {
         '@type': 'ImageObject',

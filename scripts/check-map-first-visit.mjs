@@ -19,14 +19,14 @@ try {
   const box=await notice.boundingBox(),nav=await page.getByRole('navigation',{name:'Navigazione principale'}).boundingBox();
   assert.ok(box&&nav&&box.y+box.height<=nav.y,'Cookie notice must leave navigation visible');
   await notice.getByRole('button',{name:'Ho capito',exact:true}).tap();
-  const welcome=page.getByRole('dialog',{name:'Benvenuto su RideLokals'});
+  const welcome=page.getByRole('dialog',{name:'Benvenuto su Lokals Maps'});
   await welcome.waitFor();await welcome.getByRole('button',{name:'Esploro',exact:true}).tap();
   await page.getByRole('button',{name:'Aggiungi spot',exact:true}).tap();
   const form=page.getByRole('dialog',{name:'Aggiungi spot BMX'});await form.waitFor();
   assert.equal(await form.locator('input[type=password]').count(),0,'A guest must reach the form without signing in');
   await form.getByRole('button',{name:'Chiudi',exact:true}).first().tap();
   await page.getByRole('button',{name:'Profilo',exact:true}).tap();
-  const login=page.getByRole('dialog',{name:'Accedi a RideLokals'});await login.waitFor();
+  const login=page.getByRole('dialog',{name:'Accedi a Lokals Maps'});await login.waitFor();
   await login.locator('input[type=email]').fill('rider@example.invalid');
   await login.locator('input[type=password]').fill('not-submitted-test-only');
   const submit=login.getByRole('button',{name:'Accedi',exact:true}).last();

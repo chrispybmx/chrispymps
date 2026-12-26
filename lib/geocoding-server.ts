@@ -29,7 +29,7 @@ export async function requestGeocoding(path: 'search' | 'reverse', params: URLSe
   }
   const base = process.env.GEOCODING_BASE_URL || 'https://nominatim.openstreetmap.org';
   const response = await fetch(`${base.replace(/\/$/, '')}/${key}`, {
-    headers: { 'User-Agent': `RideLokals/1.0 (+${APP_CONFIG.url})`, Accept: 'application/json' },
+    headers: { 'User-Agent': `LokalsMaps/1.0 (+${APP_CONFIG.url})`, Accept: 'application/json' },
     signal: AbortSignal.timeout(8000), cache: 'no-store',
   });
   if (!response.ok) throw new Error('unavailable');

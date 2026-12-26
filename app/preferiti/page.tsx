@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'I miei spot preferiti',
-  description: 'I tuoi spot BMX, skate e scooter salvati su RideLokals.',
+  description: 'I tuoi spot BMX, skate e scooter salvati su Lokals Maps.',
   robots: { index: false, follow: false },
 };
 

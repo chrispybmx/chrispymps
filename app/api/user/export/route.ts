@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
       account:{id:user.id, email:user.email, createdAt:user.created_at},
       ...data,
       contact:'christian.ceresato@gmail.com',
-    }, {headers:{...headers, 'Content-Disposition':'attachment; filename="ridelokals-profilo-sessioni.json"'}});
+    }, {headers:{...headers, 'Content-Disposition':'attachment; filename="lokals-maps-profilo-sessioni.json"'}});
   } catch (error) {
     const large = error instanceof Error && error.message === 'EXPORT_TOO_LARGE';
     return NextResponse.json({ok:false, error:large

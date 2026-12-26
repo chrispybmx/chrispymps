@@ -30,7 +30,7 @@ export default async function AdminLoginPage({
           marginBottom: 32,
         }}>
           Admin<br />
-          <span style={{ fontSize: 14, color: 'var(--gray-400)' }}>RideLokals</span>
+          <span style={{ fontSize: 14, color: 'var(--gray-400)' }}>Lokals Maps</span>
         </h1>
 
         <form action="/api/admin/login" method="POST" className="vhs-card" style={{ padding: 24 }}>

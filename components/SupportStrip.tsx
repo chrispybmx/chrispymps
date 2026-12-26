@@ -14,7 +14,7 @@ export default function SupportStrip() {
       <span>{text('Questo progetto è gratuito.', 'This project is free to use.')}</span>
       <Link
         href="/map/support"
-        aria-label={text('Supporta RideLokals', 'Support RideLokals')}
+        aria-label={text('Supporta Lokals Maps', 'Support Lokals Maps')}
        prefetch={false}>
         {text('Supportalo', 'Support it')} →
       </Link>

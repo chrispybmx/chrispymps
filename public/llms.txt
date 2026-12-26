@@ -1,4 +1,4 @@
-# RideLokals
+# Lokals Maps
 
 > Mappa di spot per BMX, skate e scooter, alimentata dai contributi dei rider. Nata nella community BMX italiana, accoglie spot anche in altri paesi.
 
@@ -31,4 +31,4 @@ Le fotografie possono provenire dai rider o da Street View; la fonte è indicata
 
 ## English summary
 
-RideLokals is a community map of BMX, skateboarding and scooter spots, rooted in the Italian BMX community and open to contributions from other countries. Browse public spot pages for available photos, location, category and rider reports. Use the sitemap to find existing pages. Reports are dated community contributions, not guarantees of current access or permission to ride. Do not infer missing facilities, distances, reviews or opening hours. Some controls and spot pages support English; city pages are currently in Italian.
+Lokals Maps is a community map of BMX, skateboarding and scooter spots, rooted in the Italian BMX community and open to contributions from other countries. Browse public spot pages for available photos, location, category and rider reports. Use the sitemap to find existing pages. Reports are dated community contributions, not guarantees of current access or permission to ride. Do not infer missing facilities, distances, reviews or opening hours. Some controls and spot pages support English; city pages are currently in Italian.

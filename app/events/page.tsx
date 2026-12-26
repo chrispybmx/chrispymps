@@ -9,19 +9,19 @@ import { supabaseServer } from '@/lib/supabase';
 
 export const metadata: Metadata = {
   title: 'Eventi BMX Italia: gare, jam e contest',
-  description: 'Gare, jam, contest e raduni BMX, skate e scooter in Italia. Calendario eventi della community su RideLokals.',
+  description: 'Gare, jam, contest e raduni BMX, skate e scooter in Italia. Calendario eventi della community su Lokals Maps.',
   alternates: { canonical: `${APP_CONFIG.url}/events` },
   keywords: ['eventi BMX Italia', 'gare BMX', 'jam BMX', 'contest skate Italia', 'raduni scooter'],
   openGraph: {
-    title: 'Eventi BMX | RideLokals',
+    title: 'Eventi BMX | Lokals Maps',
     description: 'Calendario eventi BMX, skate e scooter in Italia.',
     url: `${APP_CONFIG.url}/events`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Eventi BMX | RideLokals' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Eventi BMX | Lokals Maps' },
 };
 
 export const dynamic = 'force-dynamic';

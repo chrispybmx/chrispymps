@@ -40,10 +40,10 @@ export async function deliverSessionInviteEmail({ id }: { id: string; recipientI
     const inbox = site.origin + '/messaggi';
     const link = inbox + '?invite=' + encodeURIComponent(id);
     const result = await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: 'RideLokals <noreply@chrispybmx.com>',
+      from: 'Lokals Maps <noreply@chrispybmx.com>',
       to: data.user.email,
-      subject: 'Hai un invito a una session su RideLokals',
-      text: 'Un rider ti ha invitato a girare insieme. Apri RideLokals per vedere la proposta e decidere se accettare.\n\n' +
+      subject: 'Hai un invito a una session su Lokals Maps',
+      text: 'Un rider ti ha invitato a girare insieme. Apri Lokals Maps per vedere la proposta e decidere se accettare.\n\n' +
         link + '\n\nRicevi questa email perché hai attivato gli avvisi per gli inviti. Puoi disattivarli nelle preferenze della pagina Messaggi: ' + inbox,
     }, { idempotencyKey: 'session-invite/' + id });
     if (result.error) throw new Error('Email provider unavailable');

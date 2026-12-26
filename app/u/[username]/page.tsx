@@ -88,7 +88,7 @@ export async function generateMetadata(props: { params: Promise<{ username: stri
   const title       = `@${profile.username}, profilo rider`;
   const spotsStr    = spotsCount ? `${spotsCount} spot pubblicati` : '';
   const bioStr      = profile.bio ? ` · ${profile.bio}` : '';
-  const description = `Profilo di @${profile.username} su RideLokals.${spotsStr ? ` ${spotsStr}.` : ''}${bioStr} Spot BMX, skate e scooter in Italia.`;
+  const description = `Profilo di @${profile.username} su Lokals Maps.${spotsStr ? ` ${spotsStr}.` : ''}${bioStr} Spot BMX, skate e scooter in Italia.`;
 
   return {
     title,
@@ -97,20 +97,20 @@ export async function generateMetadata(props: { params: Promise<{ username: stri
     alternates: { canonical: url },
     keywords: [
       `@${profile.username}`, `${profile.username} BMX`,
-      `rider BMX Italia`, `spot BMX`, `RideLokals rider`,
+      `rider BMX Italia`, `spot BMX`, `Lokals Maps rider`,
     ],
     openGraph: {
       type:        'profile',
       url,
       title,
       description,
-      siteName:    'RideLokals',
+      siteName:    'Lokals Maps',
       locale:      'it_IT',
       images: [{
         url:    '/opengraph-image',
         width:  1200,
         height: 630,
-        alt:    `Profilo di @${profile.username} su RideLokals`,
+        alt:    `Profilo di @${profile.username} su Lokals Maps`,
       }],
     },
     twitter: {

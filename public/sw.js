@@ -1,4 +1,4 @@
-// RideLokals Service Worker
+// Lokals Maps Service Worker
 //
 // Strategie: cache-first per gli asset, rete con ripiego offline per pagine e
 // dati della mappa, network-only per tutto il resto delle API.
@@ -171,7 +171,7 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data.json(); } catch { return; }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'RideLokals', {
+    self.registration.showNotification(data.title || 'Lokals Maps', {
       body:  data.body || 'Nuovo spot approvato vicino a te',
       icon:  '/icons/icon-192.png',
       badge: '/icons/icon-72.png',
@@ -327,7 +327,7 @@ function paginaOffline() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RideLokals, offline</title>
+<title>Lokals Maps, offline</title>
 <style>
   body { background:#0a0a0a; color:#f3ead8; font-family:monospace; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; text-align:center; padding:20px; }
   h1 { color:#ff6a00; font-size:2.5rem; margin-bottom:0.5rem; }

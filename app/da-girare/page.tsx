@@ -6,7 +6,7 @@ import { discoverCover, type DiscoverPhoto } from '@/app/scopri/discover';
 import { miniatura } from '@/lib/immagini';
 import MapIcon from '@/components/MapIcon';
 import styles from '@/app/preferiti/favorites.module.css';
-export const metadata: Metadata = { title: 'Spot da girare', description: 'Una selezione di spot condivisa su RideLokals.', robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: 'Spot da girare', description: 'Una selezione di spot condivisa su Lokals Maps.', robots: { index: false, follow: true } };
 export default async function SharedSpots(props: { searchParams: Promise<{ spots?: string }> }) {
   const searchParams = await props.searchParams;
   const ids = sharedSpotIds(typeof searchParams.spots === 'string' ? searchParams.spots : null);

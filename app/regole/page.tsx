@@ -20,13 +20,13 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'Le regole della mappa',
   description:
-    'Come funziona RideLokals: cosa entra in mappa, cosa no, e cosa succede quando uno spot viene rifiutato.',
+    'Come funziona Lokals Maps: cosa entra in mappa, cosa no, e cosa succede quando uno spot viene rifiutato.',
   alternates: { canonical: `${APP_CONFIG.url}/regole` },
   openGraph: {
     title: 'Le regole della mappa',
     description: 'Cosa entra in mappa, cosa no, e perché.',
     url: `${APP_CONFIG.url}/regole`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
@@ -183,7 +183,7 @@ export default function RegolePage() {
 
         <h1 style={styles.h1}>Le regole</h1>
         <p style={styles.subtitle}>
-          RideLokals la costruiscono i rider. Sei regole, tutte per lo stesso
+          Lokals Maps la costruiscono i rider. Sei regole, tutte per lo stesso
           motivo: che chi arriva dopo di te trovi quello che ha letto.
         </p>
 
@@ -225,7 +225,7 @@ export default function RegolePage() {
         <section style={styles.section}>
           <h2 style={styles.h2}>Le tue foto restano tue</h2>
           <p style={styles.p}>
-            Caricando una foto mi dai il permesso di mostrarla su RideLokals,
+            Caricando una foto mi dai il permesso di mostrarla su Lokals Maps,
             niente di più: resta tua, puoi usarla dove vuoi e puoi chiedermi di
             toglierla quando vuoi.
           </p>

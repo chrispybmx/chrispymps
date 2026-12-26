@@ -168,7 +168,7 @@ export default function SideMenu({ open, onClose, onOpenAuth }: SideMenuProps) {
 
         {/* Footer */}
         <div style={{ padding: '16px 20px', borderTop: '1px solid var(--gray-700)', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.6 }}>
-          <div>{text('RideLokals, un progetto di Chrispy', 'RideLokals, a Chrispy project')}</div>
+          <div>{text('Lokals Maps, un progetto di Chrispy', 'Lokals Maps, a Chrispy project')}</div>
           <div>{text('Community BMX, skate e scooter', 'BMX, skate and scooter community')}</div>
           <div style={{ marginTop: 8, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <a href="/skate-maps" style={{ color: 'var(--orange)', textDecoration: 'none' }}>{text('Skatepark per città', 'Skateparks by city')}</a>

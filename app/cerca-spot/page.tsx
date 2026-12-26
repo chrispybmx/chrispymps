@@ -11,15 +11,15 @@ export const metadata: Metadata = {
   description: 'Chiedi alla community BMX italiana di aiutarti a trovare lo spot perfetto nella tua zona. Ledge, rail, park, bowl: qualcuno lo conosce.',
   alternates: { canonical: `${APP_CONFIG.url}/cerca-spot` },
   openGraph: {
-    title: 'Cerca spot | RideLokals',
+    title: 'Cerca spot | Lokals Maps',
     description: 'La community ti aiuta a trovare spot BMX nella tua zona.',
     url: `${APP_CONFIG.url}/cerca-spot`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Cerca spot | RideLokals' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Cerca spot | Lokals Maps' },
 };
 
 export const dynamic = 'force-dynamic';

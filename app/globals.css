@@ -170,7 +170,7 @@ select.input-vhs {
 }
 
 /* ===== LEAFLET CUSTOM ===== */
-/* Cartografia e controlli Leaflet coerenti con RideLokals. */
+/* Cartografia e controlli Leaflet coerenti con Lokals Maps. */
 .leaflet-container {
   background: var(--gray-800) !important;
   font-family: var(--font-display) !important;
@@ -510,7 +510,7 @@ select.input-vhs {
     border-radius: 16px 16px 0 0;
   }
 }
-/* RideLokals: product system. Existing token names remain compatible with secondary pages. */
+/* Lokals Maps: product system. Existing token names remain compatible with secondary pages. */
 :root {
   --orange: #ff6a00;
   --black: oklch(0.17 0.006 65);

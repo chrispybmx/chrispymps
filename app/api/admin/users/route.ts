@@ -93,7 +93,7 @@ export async function DELETE(req: NextRequest) {
 
   const { data: owner } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
   const warning = owner ? await notifyModeration(sb, {
-    userId: owner.id, item: 'Il tuo account RideLokals',
+    userId: owner.id, item: 'Il tuo account Lokals Maps',
     decision: action === 'suspend' ? 'commenti rimossi e spot rimessi in revisione' : 'commenti rimossi', reason,
   }) : null;
   return NextResponse.json({ ok: true, ...(warning ? { warning } : {}) });

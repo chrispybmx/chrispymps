@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
         res = await fetch(currentUrl, {
           method: 'GET',
           redirect: 'manual',
-          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RideLokals/1.0)' },
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LokalsMaps/1.0)' },
           signal: controller.signal,
         });
 

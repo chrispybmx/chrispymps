@@ -18,21 +18,21 @@ export const metadata: Metadata = {
     'pumptrack Italia', 'street spot skate', 'park scooter Italia', 'skatepark vicino a me',
   ],
   openGraph: {
-    title: 'Skate Maps Italia | RideLokals',
+    title: 'Skate Maps Italia | Lokals Maps',
     description: 'Trova skatepark, bowl, street spot e pumptrack in tutta Italia.',
     url,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Skate Maps Italia | RideLokals' },
+  twitter: { card: 'summary_large_image', site: '@chrispy_bmx', title: 'Skate Maps Italia | Lokals Maps' },
 };
 
 const FAQ = [
   {
     q: 'Come trovo uno skatepark vicino a me?',
-    a: 'Apri la mappa su RideLokals, attiva la geolocalizzazione e filtra per tipo "Park". Vedrai tutti gli skatepark verificati nella tua zona.',
+    a: 'Apri la mappa su Lokals Maps, attiva la geolocalizzazione e filtra per tipo "Park". Vedrai tutti gli skatepark verificati nella tua zona.',
   },
   {
     q: 'Posso aggiungere uno spot alla mappa?',
@@ -40,10 +40,10 @@ const FAQ = [
   },
   {
     q: 'La mappa include anche bowl e pumptrack?',
-    a: 'S\u00ec, RideLokals include bowl, pumptrack, street spot, rail, ledge, gap, plaza, trail e DIY oltre ai classici skatepark.',
+    a: 'S\u00ec, Lokals Maps include bowl, pumptrack, street spot, rail, ledge, gap, plaza, trail e DIY oltre ai classici skatepark.',
   },
   {
-    q: 'RideLokals \u00e8 gratuito?',
+    q: 'Lokals Maps \u00e8 gratuito?',
     a: 'Completamente gratuito, senza pubblicit\u00e0. \u00c8 un progetto indipendente della community BMX italiana.',
   },
 ];

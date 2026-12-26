@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
       <div style={{ width: '100%', maxWidth: 400, background: 'var(--gray-900)', border: '1px solid var(--gray-700)', borderRadius: 8, padding: 32 }}>
 
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--orange)', marginBottom: 8 }}>
-          RideLokals
+          Lokals Maps
         </div>
         <h1 style={{ font: 'var(--type-page)', letterSpacing: '-.01em', color: 'var(--bone)', marginBottom: 6 }}>
           Nuova password

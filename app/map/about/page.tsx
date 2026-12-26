@@ -6,18 +6,18 @@ import { LINKS, APP_CONFIG } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title:       'Chi siamo',
-  description: 'RideLokals è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
+  description: 'Lokals Maps è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
   alternates: { canonical: `${APP_CONFIG.url}/map/about` },
   openGraph: {
-    title: 'Chi siamo | RideLokals',
-    description: 'RideLokals è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
+    title: 'Chi siamo | Lokals Maps',
+    description: 'Lokals Maps è la mappa BMX street italiana, community-driven. Creata da Chrispy per la scene italiana.',
     url: `${APP_CONFIG.url}/map/about`,
-    siteName: 'RideLokals',
+    siteName: 'Lokals Maps',
     locale: 'it_IT',
     type: 'website',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', title: 'Chi siamo | RideLokals', description: 'RideLokals è la mappa BMX street italiana, community-driven.' },
+  twitter: { card: 'summary_large_image', title: 'Chi siamo | Lokals Maps', description: 'Lokals Maps è la mappa BMX street italiana, community-driven.' },
 };
 
 export default function AboutPage() {
@@ -25,7 +25,7 @@ export default function AboutPage() {
     <SecondaryPage title="Chi siamo">
       <div style={{ display: 'grid', gap: 16, maxWidth: 640, lineHeight: 1.7 }}>
         <p style={{ margin: 0 }}>
-          RideLokals è un progetto indipendente di{' '}
+          Lokals Maps è un progetto indipendente di{' '}
           <a href={LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--orange)' }}>Christian “Chrispy” Ceresato</a>, rider BMX con base a Merano.
         </p>
         <p style={{ margin: 0 }}>

@@ -37,7 +37,7 @@ export default function PrivacySettings() {
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url; link.download = 'ridelokals-profilo-sessioni.json';
+      link.href = url; link.download = 'lokals-maps-profilo-sessioni.json';
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage('Download avviato. Il file contiene dati personali: conservalo in un luogo sicuro.');

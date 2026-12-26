@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => Number(b[4]) - Number(a[4]));
 
     csv = toCsv(['regione', 'disciplina', 'fascia_eta', 'esperienza', 'rider'], out);
-    nomeFile = `ridelokals-aggregato-${oggi}.csv`;
+    nomeFile = `lokals-maps-aggregato-${oggi}.csv`;
   } else {
     /* Anagrafica. L'email va presa da auth.users, non è in rider_details. */
     const emailPerId = new Map<string, string>();
@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
       ['email', 'data_nascita', 'fascia_eta', 'regione', 'discipline', 'inizio_anno', 'anni_esperienza', 'setup', 'newsletter_storico_non_usare_per_invio', 'iscritto_il'],
       out,
     );
-    nomeFile = `ridelokals-ANAGRAFICA-${oggi}.csv`;
+    nomeFile = `lokals-maps-ANAGRAFICA-${oggi}.csv`;
   }
 
   /* Traccia di chi esce e quando: se un file gira, si sa da dove è partito. */

@@ -7,7 +7,7 @@ import styles from '../session-reports/reports.module.css';
 import CloseReport from './CloseReport';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Segnalazioni · RideLokals', robots: { index: false, follow: false } };
+export const metadata = { title: 'Segnalazioni · Lokals Maps', robots: { index: false, follow: false } };
 
 interface Flag { id: string; reason: string; details: string | null; reporter_email: string | null; resolved: boolean | null; created_at: string }
 
@@ -22,7 +22,7 @@ export default async function SegnalazioniPage() {
   const flags = (data ?? []) as Flag[];
 
   return <main className={styles.page}>
-    <header className={styles.header}><div><Link href="/admin" prefetch={false}>← Pannello admin</Link><span>RideLokals</span></div></header>
+    <header className={styles.header}><div><Link href="/admin" prefetch={false}>← Pannello admin</Link><span>Lokals Maps</span></div></header>
     <div className={styles.content}>
       <div className={styles.intro}>
         <h1>Segnalazioni</h1>

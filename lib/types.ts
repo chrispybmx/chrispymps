@@ -1,4 +1,4 @@
-// RideLokals — Tipi TypeScript
+// Lokals Maps — Tipi TypeScript
 
 /** DOVE sei. Un solo valore per spot.
  *
