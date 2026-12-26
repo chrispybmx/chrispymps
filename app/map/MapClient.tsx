@@ -168,21 +168,6 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
      senza, la prima domanda del rider («c'è qualcosa vicino a me?») resta senza risposta. */
   const [userPos, setUserPos] = useState<{ lat: number; lon: number } | null>(null);
 
-  /* ── Stile mappa (chiaro/scuro) ── */
-  /* Chiara di default. Era stata messa scura per uniformarla alla UI, ma
-     Christian la preferisce chiara: sulle tile scure gli spot si leggono
-     peggio quando si gira davvero, e la coerenza cromatica vale meno della
-     leggibilità. Il toggle resta, la preferenza salvata vince. */
-  const [darkMap, setDarkMap] = useState<boolean>(() => {
-    try { return localStorage.getItem('cmaps_dark_map') === '1'; }
-    catch { return false; }
-  });
-  const toggleDarkMap = () => setDarkMap(prev => {
-    const next = !prev;
-    try { localStorage.setItem('cmaps_dark_map', next ? '1' : '0'); } catch { /* */ }
-    return next;
-  });
-
   /* ── Spot Radar — notifica spot vicini ── */
   useEffect(() => {
     if (spots.length === 0) return;
@@ -655,7 +640,6 @@ export default function MapClient({ initialSpots, autoAdd, initialSpotSlug, init
           onLocateError={(m) => { nearPendingRef.current = false; toast(m, 'error'); }}
           onBoundsChanged={setMapBounds}
           listOpen={isDesktop && listOpen}
-          darkMap={darkMap}
           onUserLocated={handleUserLocated}
         />}
         {/* Toast solo quando raggio attivo e nessun centro ancora */}

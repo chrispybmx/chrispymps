@@ -11,7 +11,7 @@ import { hoverPreview } from '@/lib/hover-preview';
 import { coreBounds } from '@/lib/core-bounds';
 import type { MapView } from '@/lib/explore-state';
 import { useLanguage } from '@/components/LanguageProvider';
-import { CARTO_CREDIT, OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
+import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 let L: typeof import('leaflet') | null = null;
 
@@ -51,7 +51,6 @@ interface SpotMapProps {
   listOpen?: boolean;
   onBoundsChanged?: (bounds: { south: number; west: number; north: number; east: number }) => void;
   // Stile mappa
-  darkMap?: boolean;
   /** Emesso quando la posizione dell'utente è nota (avvio automatico o tasto GPS). */
   onUserLocated?: (pos: { lat: number; lon: number }) => void;
 }
@@ -107,7 +106,7 @@ const visibleCenter = (map: import('leaflet').Map, lat: number, lon: number, zoo
 export default function SpotMap({
   spots, filterType, filterRegionBbox, searchQuery, onSpotClick, onAddSpotAt, flyTarget,
   initialView, ipView, onViewChanged, selectedPin, fitAllTrigger, radiusMode, radiusCenter, radiusKm, onMapClick,
-  locateTrigger, onLocatingChange, onLocateError, onBoundsChanged, listOpen, darkMap: darkMapProp, onUserLocated,
+  locateTrigger, onLocatingChange, onLocateError, onBoundsChanged, listOpen, onUserLocated,
 }: SpotMapProps) {
   const { text } = useLanguage();
   const textRef = useRef(text);
@@ -141,7 +140,6 @@ export default function SpotMap({
   const searchQueryRef      = useRef(searchQuery);
   const [locating, setLocating] = useState(false);
   const [zoom, setZoom]         = useState<number>(APP_CONFIG.mapZoom ?? 6);
-  const tileLayerRef = useRef<import('leaflet').TileLayer | null>(null);
 
   const onUserLocatedRef = useRef(onUserLocated);
   useEffect(() => { onUserLocatedRef.current      = onUserLocated; });
@@ -205,15 +203,7 @@ export default function SpotMap({
         minZoom: 3,
       });
 
-      const isDark = darkMapProp ?? false;
-      tileLayerRef.current = L.tileLayer(
-        isDark
-          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-          : OSM_TILES,
-        isDark
-          ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19, noWrap: true }
-          : { attribution: OSM_CREDIT, maxZoom: 19, noWrap: true, className: 'osm-tiles' }
-      ).addTo(map);
+      L.tileLayer(OSM_TILES, { attribution: OSM_CREDIT, maxZoom: 19, noWrap: true, className: 'osm-tiles' }).addTo(map);
 
       zoomControlRef.current = L.control.zoom({ position: 'bottomright', zoomInTitle: textRef.current('Ingrandisci', 'Zoom in'), zoomOutTitle: textRef.current('Riduci', 'Zoom out') }).addTo(map);
       markersRef.current  = L.layerGroup().addTo(map);
@@ -651,20 +641,6 @@ export default function SpotMap({
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }, [onLocatingChange, onLocateError]);
-
-  /* Cambia tile layer quando darkMapProp cambia */
-  useEffect(() => {
-    if (!mapInstance.current || !tileLayerRef.current || !L) return;
-    tileLayerRef.current.remove();
-    tileLayerRef.current = L.tileLayer(
-      darkMapProp
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : OSM_TILES,
-      darkMapProp
-        ? { attribution: CARTO_CREDIT, subdomains: 'abcd', maxZoom: 19 }
-        : { attribution: OSM_CREDIT, maxZoom: 19, className: 'osm-tiles' }
-    ).addTo(mapInstance.current);
-  }, [darkMapProp]);
 
   /* Esegui locateMe quando il trigger esterno cambia */
   const prevLocateTriggerRef = useRef(0);

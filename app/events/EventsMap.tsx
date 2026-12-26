@@ -7,7 +7,7 @@ import { escapeHtml } from '@/lib/escape-html';
 import { formatEventRange } from '@/lib/event-dates';
 import { EVENT_DISCIPLINES, EVENT_LEVELS } from '@/lib/events';
 import styles from './events.module.css';
-import { CARTO_CREDIT } from '@/lib/map-tiles';
+import { OSM_CREDIT, OSM_TILES } from '@/lib/map-tiles';
 
 let L: typeof import('leaflet') | null = null;
 
@@ -44,11 +44,10 @@ export default function EventsMap({ events }: { events: CalendarEvent[] }) {
           attributionControl: true,
         });
 
-        // Dark tile layer (CartoDB Dark Matter)
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: CARTO_CREDIT,
+        L.tileLayer(OSM_TILES, {
+          attribution: OSM_CREDIT,
           maxZoom: 19,
-          subdomains: 'abcd',
+          className: 'osm-tiles',
         }).addTo(mapInstanceRef.current);
       }
 

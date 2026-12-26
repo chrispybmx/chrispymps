@@ -405,15 +405,10 @@ export default function PrivacyPage() {
               di geocoding Nominatim: quando cerchi un luogo o selezioni una
               posizione, le relative coordinate vengono inviate a
               nominatim.openstreetmap.org per ottenere il nome di città e paese.
-              Fornisce inoltre parte delle mappe di sfondo (tile.openstreetmap.org).
+              Fornisce inoltre le mappe di sfondo (tile.openstreetmap.org): il tuo
+              browser chiede i riquadri che stai guardando, e nella richiesta viaggiano
+              l&apos;indirizzo IP e l&apos;area inquadrata.
               Nessun dato identificativo (email, username) viene trasmesso.
-            </li>
-            <li style={styles.li}>
-              <strong>CARTO</strong> (CARTO Inc., USA): mappe di sfondo
-              (basemaps.cartocdn.com). Il tuo browser richiede a CARTO i riquadri
-              della mappa che stai guardando: nella richiesta viaggiano
-              l&apos;indirizzo IP e, implicitamente, l&apos;area geografica
-              inquadrata. Nessun dato del tuo account viene trasmesso.
             </li>
             <li style={styles.li}>
               <strong>Brevo</strong>: fornitore email alternativo previsto dal codice,

@@ -33,12 +33,10 @@ const STATIC_ASSETS = [
 const MAX_TILE  = 600;   // ~15-25 KB l'una → nell'ordine dei 10 MB
 const MAX_PHOTO = 60;
 
-/* Le tile della mappa. Il tema chiaro (predefinito) usa OSM, quello scuro
-   CARTO: prima c'era solo OSM, quindi chi mappava al buio non aveva cache. */
+/* Le tile della mappa: solo OpenStreetMap. */
 function isTile(url) {
   return url.hostname === 'tile.openstreetmap.org'
-      || url.hostname.endsWith('.tile.openstreetmap.org')
-      || url.hostname.endsWith('.basemaps.cartocdn.com');
+      || url.hostname.endsWith('.tile.openstreetmap.org');
 }
 
 /* Solo le foto pubbliche degli spot. Il resto di Supabase — auth, query,
@@ -209,8 +207,8 @@ async function sfoltisci(cache, massimo) {
  *  silenzio — ed e' il motivo per cui la cache delle tile e' rimasta a zero
  *  voci da sempre, anche dopo aver sbloccato il service worker.
  *
- *  Rifacendo la richiesta in `cors` si ottiene una risposta vera: tile.openstreetmap.org,
- *  basemaps.cartocdn.com e lo storage di Supabase rispondono tutti con
+ *  Rifacendo la richiesta in `cors` si ottiene una risposta vera:
+ *  tile.openstreetmap.org e lo storage di Supabase rispondono tutti con
  *  `access-control-allow-origin: *` (verificato).
  *
  *  Se il giro CORS non riesce si lascia passare la richiesta originale senza
